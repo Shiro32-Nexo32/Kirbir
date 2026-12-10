@@ -418,6 +418,8 @@ app.whenReady().then(() => {
       broadcastState();
     });
   }
+  // Pre-warm installed apps cache in background so launching modes is instant
+  setTimeout(() => winBridge.getInstalledApps(), 2000);
 });
 
 app.on('will-quit', () => {
@@ -523,10 +525,8 @@ ipcMain.handle('mode:activate', async (_e, modeId, sleepOptions) => {
       await winBridge.killProcessByNameOrPid({ name: appName });
     }
   }
-  if (Array.isArray(mode.openApps)) {
-    for (const appTarget of mode.openApps) {
-      await winBridge.launchAppTarget(appTarget);
-    }
+  if (Array.isArray(mode.openApps) && mode.openApps.length > 0) {
+    await winBridge.launchAppsBatch(mode.openApps);
   }
   if (Array.isArray(mode.urls)) {
     for (const url of mode.urls) {

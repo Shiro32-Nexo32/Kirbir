@@ -6,16 +6,21 @@ const MONITOR_SCRIPT = path.join(__dirname, 'win-monitor.ps1');
 const AUDIO_SCRIPT = path.join(__dirname, 'win-audio.ps1');
 const MEDIA_SCRIPT = path.join(__dirname, 'win-media.ps1');
 const APPS_SCRIPT = path.join(__dirname, 'win-apps.ps1');
+const LAUNCH_SCRIPT = path.join(__dirname, 'win-launch.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
 
-async function getInstalledApps() {
+let cachedInstalledApps = null;
+
+async function getInstalledApps(forceRefresh = false) {
+  if (cachedInstalledApps && !forceRefresh) return cachedInstalledApps;
   const raw = await runPowerShellFile(APPS_SCRIPT, [], 8000);
-  if (!raw) return [];
+  if (!raw) return cachedInstalledApps || [];
   try {
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [parsed];
+    cachedInstalledApps = Array.isArray(parsed) ? parsed : [parsed];
+    return cachedInstalledApps;
   } catch {
-    return [];
+    return cachedInstalledApps || [];
   }
 }
 
@@ -207,24 +212,28 @@ async function setPowerPlan(plan) {
   await runPowerShellCmd(`powercfg /setactive ${guid}`);
 }
 
-async function launchAppTarget(appTarget) {
-  if (!appTarget || typeof appTarget !== 'string') return false;
-  const trimmed = appTarget.trim();
-  if (!trimmed) return false;
-  const safe = trimmed.replace(/'/g, "''");
-  const cmd = `
-    $t = '${safe}'
-    if (Test-Path $t) {
-      Start-Process -FilePath $t
-    } elseif (Get-Command $t -ErrorAction SilentlyContinue) {
-      Start-Process -FilePath $t
-    } else {
-      $found = Get-ChildItem -Path "$env:LOCALAPPDATA\\Programs", "$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs", "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs" -Include "*$t*.lnk", "*$t*.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-      if ($found) { Start-Process -FilePath $found.FullName }
-    }
-  `;
-  await runPowerShellCmd(cmd, 6000);
+async function launchAppsBatch(appTargets) {
+  const list = (Array.isArray(appTargets) ? appTargets : [appTargets])
+    .map((s) => String(s || '').trim())
+    .filter(Boolean);
+  if (list.length === 0) return false;
+
+  const apps = await getInstalledApps();
+  const payload = list.map((name) => {
+    const lower = name.toLowerCase();
+    const match = apps.find((a) => a.name.toLowerCase() === lower || a.process.toLowerCase() === lower);
+    return {
+      name,
+      target: match ? match.target : name
+    };
+  });
+
+  await runPowerShellFile(LAUNCH_SCRIPT, ['-TargetsJson', JSON.stringify(payload)], 6000);
   return true;
+}
+
+async function launchAppTarget(appTarget) {
+  return launchAppsBatch([appTarget]);
 }
 
 async function killProcessByNameOrPid({ pid, name }) {
@@ -285,6 +294,7 @@ module.exports = {
   setScreenBrightness,
   setPowerPlan,
   launchAppTarget,
+  launchAppsBatch,
   killProcessByNameOrPid,
   minimizeAllWindows,
   getSpotifyNowPlaying,
