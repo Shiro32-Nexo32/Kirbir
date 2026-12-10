@@ -6,6 +6,8 @@ let pendingSleepModeId = null;
 let cachedAudioDevices = [];
 let manualGhost = false;
 let currentBrowsePath = '';
+let driveMode = false;
+let driveStack = [{ id: 'root', name: 'Mi Drive' }];
 let clipFilter = 'all';
 
 function formatMinSec(sec) {
@@ -685,10 +687,19 @@ function renderShelfAndClipboard() {
 
     const moveBtn = document.createElement('button');
     moveBtn.className = 'shelf-move';
-    moveBtn.textContent = '→📁';
-    moveBtn.title = 'Mover a la carpeta abierta';
+    moveBtn.textContent = driveMode ? '→☁️' : '→📁';
+    moveBtn.title = driveMode ? 'Subir a esta carpeta de Google Drive' : 'Mover a la carpeta abierta';
     moveBtn.onclick = async (e) => {
       e.stopPropagation();
+      if (driveMode) {
+        const curDrive = driveStack[driveStack.length - 1];
+        const uploaded = await window.kirbyAPI.uploadToDrive(f.id, f.path, curDrive.id);
+        if (uploaded) {
+          showToastWithKirby(`☁️ Subido a Drive: ${uploaded.name}`, 'chill');
+          refreshDriveBrowser(curDrive.id);
+        }
+        return;
+      }
       const dest = currentBrowsePath || state?.data?.settings?.pinnedFolderPath;
       if (!dest) return openSubview('shelf', 'Bandeja & Carpeta');
       const res = await window.kirbyAPI.moveShelfToFolder(f.id, f.path, dest);
@@ -770,8 +781,54 @@ function renderShelfAndClipboard() {
 }
 
 async function refreshFolderBrowser(dirPath) {
+  if (driveMode) {
+    const cur = driveStack[driveStack.length - 1];
+    return refreshDriveBrowser(cur.id);
+  }
   const res = await window.kirbyAPI.listFolder(dirPath);
   if (res) renderFolderEntries(res);
+}
+
+async function refreshDriveBrowser(folderId = 'root') {
+  const nameEl = document.getElementById('folder-current-name');
+  const listEl = document.getElementById('folder-list');
+  if (!nameEl || !listEl) return;
+  if (!state?.googleStatus?.connected) {
+    nameEl.textContent = 'Drive sin conectar';
+    listEl.innerHTML = '<div class="muted-sub" style="padding:8px 0">Conecta tu cuenta en Ajustes → ☁️ Conectar</div>';
+    return;
+  }
+  const cur = driveStack[driveStack.length - 1];
+  nameEl.textContent = `☁️ ${cur.name}`;
+  listEl.innerHTML = '<div class="muted-sub">Cargando Drive...</div>';
+  const files = await window.kirbyAPI.listDrive(folderId);
+  listEl.innerHTML = '';
+  if (!files || files.length === 0) {
+    listEl.innerHTML = '<div class="muted-sub">Carpeta vacía</div>';
+    return;
+  }
+  files.forEach((f) => {
+    const row = document.createElement('div');
+    row.className = 'c-row';
+    row.style.cursor = 'pointer';
+    row.innerHTML = `<span class="c-row-main">${f.isDir ? '📁' : '☁️'} ${f.name}</span>`;
+    if (f.ext) {
+      const extSpan = document.createElement('span');
+      extSpan.className = 'muted-sub';
+      extSpan.textContent = f.ext;
+      row.appendChild(extSpan);
+    }
+    row.onclick = () => {
+      if (f.isDir) {
+        driveStack.push({ id: f.id, name: f.name });
+        refreshDriveBrowser(f.id);
+      }
+    };
+    row.ondblclick = () => {
+      if (!f.isDir && f.webViewLink) window.kirbyAPI.openUrl(f.webViewLink);
+    };
+    listEl.appendChild(row);
+  });
 }
 
 function renderFolderEntries(res) {
@@ -839,16 +896,21 @@ function renderCalendarAndWatcher() {
     row.className = 'c-row';
     const when = new Date(ev.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
     row.innerHTML = `<span class="c-row-main">📅 ${ev.title} (${when})</span>`;
-    if (ev.source === 'local') {
-      const gBtn = document.createElement('button');
-      gBtn.className = 'dark-pill';
-      gBtn.textContent = 'Google';
-      gBtn.onclick = () => window.kirbyAPI.openEventInGoogle(ev);
+    if (ev.source === 'local' || ev.source === 'google_api') {
+      const actions = [];
+      if (ev.source === 'local') {
+        const gBtn = document.createElement('button');
+        gBtn.className = 'dark-pill';
+        gBtn.textContent = 'Google';
+        gBtn.onclick = () => window.kirbyAPI.openEventInGoogle(ev);
+        actions.push(gBtn);
+      }
       const delBtn = document.createElement('button');
       delBtn.className = 'dark-pill danger';
       delBtn.textContent = '✕';
-      delBtn.onclick = () => window.kirbyAPI.deleteLocalEvent(ev.id);
-      row.append(gBtn, delBtn);
+      delBtn.onclick = () => window.kirbyAPI.deleteLocalEvent(ev.id, ev.source);
+      actions.push(delBtn);
+      row.append(...actions);
     }
     calList.appendChild(row);
   });
@@ -956,6 +1018,16 @@ function populateSettings() {
   document.getElementById('set-panic').value = s.panicShortcut || 'CommandOrControl+Shift+H';
   document.getElementById('set-toggle').value = s.toggleShortcut || 'CommandOrControl+Shift+Space';
   document.getElementById('set-ics-url').value = s.googleIcsUrl || '';
+
+  const credsBtn = document.getElementById('btn-google-creds');
+  const authBtn = document.getElementById('btn-google-auth');
+  if (credsBtn && state?.googleStatus) {
+    credsBtn.textContent = state.googleStatus.hasCreds ? '🔑 JSON ✓' : '🔑 Google JSON';
+  }
+  if (authBtn && state?.googleStatus) {
+    authBtn.textContent = state.googleStatus.connected ? '☁️ Google ✓' : '☁️ Conectar';
+    authBtn.classList.toggle('is-on', state.googleStatus.connected);
+  }
 }
 
 function renderAll() {
@@ -1157,12 +1229,31 @@ document.getElementById('btn-capture-clip').onclick = async () => {
   showToastWithKirby('Guardado en portapapeles', getCurrentKirbyMood());
 };
 
+document.getElementById('btn-toggle-drive').onclick = () => {
+  driveMode = !driveMode;
+  document.getElementById('btn-toggle-drive').classList.toggle('is-on', driveMode);
+  document.getElementById('btn-pick-folder').classList.toggle('hidden', driveMode);
+  renderShelfAndClipboard();
+  if (driveMode) {
+    refreshDriveBrowser(driveStack[driveStack.length - 1].id);
+  } else {
+    refreshFolderBrowser(currentBrowsePath || state?.data?.settings?.pinnedFolderPath);
+  }
+};
+
 document.getElementById('btn-pick-folder').onclick = async () => {
   const res = await window.kirbyAPI.pickPinnedFolder();
   if (res) renderFolderEntries(res);
 };
 
 document.getElementById('btn-folder-up').onclick = () => {
+  if (driveMode) {
+    if (driveStack.length > 1) {
+      driveStack.pop();
+      refreshDriveBrowser(driveStack[driveStack.length - 1].id);
+    }
+    return;
+  }
   if (!currentBrowsePath) return;
   const parts = currentBrowsePath.replace(/\\+$/, '').split('\\');
   if (parts.length <= 1) return;
@@ -1271,6 +1362,23 @@ document.getElementById('btn-delete-mode').onclick = async () => {
 
 document.getElementById('btn-open-kirby-folder').onclick = () => window.kirbyAPI.openKirbyFolder();
 document.getElementById('btn-open-sounds-folder').onclick = () => window.kirbyAPI.openSoundsFolder();
+document.getElementById('btn-google-creds').onclick = async () => {
+  const ok = await window.kirbyAPI.pickGoogleCreds();
+  if (ok) showToastWithKirby('🔑 credentials.json cargado', 'chill');
+};
+document.getElementById('btn-google-auth').onclick = async () => {
+  if (state?.googleStatus?.connected) {
+    await window.kirbyAPI.logoutGoogle();
+    showToastWithKirby('Google desconectado', 'idle');
+    return;
+  }
+  if (!state?.googleStatus?.hasCreds) {
+    showToastWithKirby('Primero carga credentials.json', 'angry');
+    return;
+  }
+  const ok = await window.kirbyAPI.loginGoogle();
+  if (ok) showToastWithKirby('☁️ ¡Google conectado!', 'chill');
+};
 document.getElementById('btn-relaunch-app').onclick = () => window.kirbyAPI.relaunchApp();
 document.getElementById('btn-quit-app').onclick = () => window.kirbyAPI.quitApp();
 document.getElementById('btn-save-settings').onclick = async () => {

@@ -4,6 +4,7 @@ const fs = require('fs');
 const store = require('./store');
 const winBridge = require('./win-bridge');
 const calendar = require('./calendar');
+const googleOAuth = require('./google-oauth');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -131,7 +132,11 @@ function broadcastState() {
     data: appData,
     runtime,
     kirbyAssets: getKirbyAssets(),
-    soundAssets: getSoundAssets()
+    soundAssets: getSoundAssets(),
+    googleStatus: {
+      hasCreds: googleOAuth.hasCredentials(),
+      connected: googleOAuth.isConnected()
+    }
   });
 }
 
@@ -436,12 +441,18 @@ function startTimers() {
   setInterval(runWatcherTick, 8000);
   setTimeout(runWatcherTick, 1500);
 
+async function syncGoogleCalendarEvents() {
+  if (googleOAuth.isConnected()) {
+    runtime.googleEvents = await googleOAuth.listCalendarEvents();
+  } else if (appData.settings.googleIcsUrl) {
+    runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
+  }
+}
+
   // Refresh Google Calendar every 5 minutes
   setInterval(async () => {
-    if (appData.settings.googleIcsUrl) {
-      runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
-      broadcastState();
-    }
+    await syncGoogleCalendarEvents();
+    broadcastState();
   }, 5 * 60 * 1000);
 }
 
@@ -545,12 +556,7 @@ app.whenReady().then(() => {
   registerPanicShortcut();
   startTimers();
 
-  if (appData.settings.googleIcsUrl) {
-    calendar.fetchIcsEvents(appData.settings.googleIcsUrl).then((evs) => {
-      runtime.googleEvents = evs;
-      broadcastState();
-    });
-  }
+  syncGoogleCalendarEvents().then(() => broadcastState());
   // Pre-warm installed apps cache & icons in background
   setTimeout(async () => {
     await refreshQuickAppIcons();
@@ -568,6 +574,10 @@ ipcMain.handle('app:get-state', () => ({
   runtime,
   kirbyAssets: getKirbyAssets(),
   soundAssets: getSoundAssets(),
+  googleStatus: {
+    hasCreds: googleOAuth.hasCredentials(),
+    connected: googleOAuth.isConnected()
+  },
   displays: screen.getAllDisplays().map((d, i) => ({
     index: i,
     label: `Monitor ${i + 1} (${d.size.width}×${d.size.height})`
@@ -877,14 +887,22 @@ ipcMain.handle('stats:open-popup', () => {
 });
 
 ipcMain.handle('calendar:refresh', async () => {
-  if (appData.settings.googleIcsUrl) {
-    runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
-  }
+  await syncGoogleCalendarEvents();
   broadcastState();
   return { googleEvents: runtime.googleEvents, localEvents: appData.localEvents };
 });
 
-ipcMain.handle('calendar:add-local', (_e, ev) => {
+ipcMain.handle('calendar:add-local', async (_e, ev) => {
+  if (googleOAuth.isConnected()) {
+    await googleOAuth.createCalendarEvent({
+      title: ev.title || 'Evento',
+      start: ev.start,
+      end: ev.end
+    });
+    await syncGoogleCalendarEvents();
+    broadcastState();
+    return appData.localEvents;
+  }
   const item = {
     id: String(Date.now()),
     title: ev.title || 'Evento',
@@ -899,11 +917,68 @@ ipcMain.handle('calendar:add-local', (_e, ev) => {
   return appData.localEvents;
 });
 
-ipcMain.handle('calendar:delete-local', (_e, id) => {
+ipcMain.handle('calendar:delete-local', async (_e, id, source) => {
+  if (source === 'google_api' && googleOAuth.isConnected()) {
+    await googleOAuth.deleteCalendarEvent(id);
+    await syncGoogleCalendarEvents();
+    broadcastState();
+    return appData.localEvents;
+  }
   appData.localEvents = appData.localEvents.filter((e) => e.id !== id);
   store.saveData(appData);
   broadcastState();
   return appData.localEvents;
+});
+
+// GOOGLE OAUTH & DRIVE
+ipcMain.handle('google:pick-creds', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: 'Seleccionar credentials.json de Google Cloud',
+    filters: [{ name: 'JSON', extensions: ['json'] }],
+    properties: ['openFile']
+  });
+  if (canceled || !filePaths?.[0]) return false;
+  try {
+    googleOAuth.saveCredentialsFromFile(filePaths[0]);
+    broadcastState();
+    return true;
+  } catch {
+    return false;
+  }
+});
+
+ipcMain.handle('google:login', async () => {
+  try {
+    await googleOAuth.startLogin();
+    await syncGoogleCalendarEvents();
+    broadcastState();
+    return true;
+  } catch {
+    return false;
+  }
+});
+
+ipcMain.handle('google:logout', async () => {
+  googleOAuth.logout();
+  await syncGoogleCalendarEvents();
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('drive:list', (_e, folderId) => {
+  if (!googleOAuth.isConnected()) return [];
+  return googleOAuth.listDriveFiles(folderId || 'root');
+});
+
+ipcMain.handle('drive:upload', async (_e, shelfId, localPath, folderId) => {
+  if (!googleOAuth.isConnected()) return null;
+  const uploaded = await googleOAuth.uploadFileToDrive(localPath, folderId || 'root');
+  if (uploaded) {
+    appData.fileShelf = appData.fileShelf.filter((f) => f.id !== shelfId);
+    store.saveData(appData);
+    broadcastState();
+  }
+  return uploaded;
 });
 
 ipcMain.handle('calendar:export-ics', async (_e, ev) => {

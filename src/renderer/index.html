@@ -247,7 +247,10 @@
                     <button id="btn-folder-up" class="dark-pill" title="Subir carpeta">↑</button>
                     <span id="folder-current-name" class="muted-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sin carpeta</span>
                   </div>
-                  <button id="btn-pick-folder" class="dark-pill accent">📁 Elegir</button>
+                  <div style="display:flex;gap:4px">
+                    <button id="btn-toggle-drive" class="dark-pill" title="Alternar entre carpeta local y Google Drive">☁️ Drive</button>
+                    <button id="btn-pick-folder" class="dark-pill accent">📁 Elegir</button>
+                  </div>
                 </div>
                 <div id="folder-list" class="compact-rows"></div>
               </div>
@@ -279,9 +282,11 @@
                 <label class="chk"><input id="set-autostart" type="checkbox" /> Iniciar con PC</label>
               </div>
               <div class="sub-top">
-                <div style="display:flex;gap:6px">
+                <div style="display:flex;gap:5px;flex-wrap:wrap">
                   <button id="btn-open-kirby-folder" class="dark-pill">📁 Kirbys</button>
                   <button id="btn-open-sounds-folder" class="dark-pill">🔊 Sonidos</button>
+                  <button id="btn-google-creds" class="dark-pill" title="Cargar credentials.json de Google Cloud">🔑 Google JSON</button>
+                  <button id="btn-google-auth" class="dark-pill" title="Conectar Google Calendar & Drive">☁️ Conectar</button>
                   <button class="dark-pill" data-subview="watcher" data-title="Procesos abiertos">🖥️ Procesos</button>
                   <button id="btn-relaunch-app" class="dark-pill">↻ Reiniciar</button>
                   <button id="btn-quit-app" class="dark-pill danger">Salir</button>

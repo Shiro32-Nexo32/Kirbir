@@ -47,9 +47,15 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   getSystemStats: () => ipcRenderer.invoke('stats:get'),
   openStatsPopup: () => ipcRenderer.invoke('stats:open-popup'),
 
+  pickGoogleCreds: () => ipcRenderer.invoke('google:pick-creds'),
+  loginGoogle: () => ipcRenderer.invoke('google:login'),
+  logoutGoogle: () => ipcRenderer.invoke('google:logout'),
+  listDrive: (folderId) => ipcRenderer.invoke('drive:list', folderId),
+  uploadToDrive: (id, localPath, folderId) => ipcRenderer.invoke('drive:upload', id, localPath, folderId),
+
   refreshCalendar: () => ipcRenderer.invoke('calendar:refresh'),
   addLocalEvent: (event) => ipcRenderer.invoke('calendar:add-local', event),
-  deleteLocalEvent: (id) => ipcRenderer.invoke('calendar:delete-local', id),
+  deleteLocalEvent: (id, source) => ipcRenderer.invoke('calendar:delete-local', id, source),
   exportEventIcs: (event) => ipcRenderer.invoke('calendar:export-ics', event),
   openEventInGoogle: (event) => ipcRenderer.invoke('calendar:open-google', event),
 
