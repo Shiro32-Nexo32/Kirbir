@@ -789,10 +789,12 @@ ipcMain.handle('shelf:open', (_e, filePath) => shell.openPath(filePath));
 ipcMain.handle('shelf:reveal', (_e, filePath) => shell.showItemInFolder(filePath));
 ipcMain.on('shelf:start-drag', (event, filePath) => {
   if (!filePath || !fs.existsSync(filePath)) return;
-  const iconPath = path.join(KIRBY_DIR, 'kirby-idle.gif');
-  const icon = fs.existsSync(iconPath)
-    ? nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32 })
-    : nativeImage.createEmpty();
+  const dragPng = path.join(KIRBY_DIR, 'drag-icon.png');
+  let icon = fs.existsSync(dragPng) ? nativeImage.createFromPath(dragPng) : nativeImage.createEmpty();
+  if (icon.isEmpty()) {
+    // 16x16 pink pixel fallback PNG so Windows DoDragDrop never aborts
+    icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHklEQVQ4T2P8z8Dwn4EIwDiqYVQDDQ0Y1TB0DAgAAH4PAwF7f4hKAAAAAElFTkSuQmCC');
+  }
   event.sender.startDrag({ file: filePath, icon });
 });
 ipcMain.handle('shelf:remove', (_e, id) => {

@@ -877,7 +877,6 @@ const dropZone = document.getElementById('drop-zone');
     if (files.length > 0) {
       await window.kirbyAPI.addShelfFiles(files);
       openSubview('shelf', 'Bandeja & Clip');
-      showToastWithKirby(`${files.length} archivo(s) en la mesita`, getCurrentKirbyMood());
     }
   });
 });
