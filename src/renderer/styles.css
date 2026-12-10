@@ -452,24 +452,33 @@ input[type="text"], input[type="number"], input[type="datetime-local"], select {
 .device-pill.active { background: var(--accent); color: #000; font-weight: 700; }
 .app-vol-row { display: grid; grid-template-columns: 110px 1fr 34px; align-items: center; gap: 8px; background: var(--item-bg); padding: 5px 9px; border-radius: 10px; font-size: 11px; }
 
-/* CAROUSEL DOTS */
+/* CAROUSEL DOTS (GENEROUS HIT TARGET) */
 .carousel-dots {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding-top: 2px;
+  gap: 2px;
+  padding-top: 0;
 }
 
 .c-dot {
-  width: 5px;
-  height: 5px;
+  padding: 6px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.c-dot::after {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.28);
   transition: width 0.25s ease, background 0.25s ease;
 }
 
-.c-dot.active {
-  width: 18px;
+.c-dot.active::after {
+  width: 20px;
   background: #ffffff;
 }

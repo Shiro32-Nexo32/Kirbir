@@ -120,14 +120,20 @@ function broadcastState() {
 
 function registerPanicShortcut() {
   globalShortcut.unregisterAll();
-  const shortcut = appData.settings.panicShortcut || 'CommandOrControl+Shift+H';
+  const panic = appData.settings.panicShortcut || 'CommandOrControl+Shift+H';
+  const toggle = appData.settings.toggleShortcut || 'CommandOrControl+Shift+Space';
   try {
-    globalShortcut.register(shortcut, () => {
+    globalShortcut.register(panic, () => {
       winBridge.minimizeAllWindows();
     });
-  } catch {
-    // Ignore invalid shortcut string
-  }
+  } catch {}
+  try {
+    globalShortcut.register(toggle, () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('window:toggle-expand');
+      }
+    });
+  } catch {}
 }
 
 async function runWatcherTick() {

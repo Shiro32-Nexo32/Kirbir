@@ -12,6 +12,7 @@ const DEFAULT_DATA = {
     idleMinutes: 60,
     batteryThreshold: 20,
     panicShortcut: 'CommandOrControl+Shift+H',
+    toggleShortcut: 'CommandOrControl+Shift+Space',
     googleIcsUrl: '',
     calendarAlertMinutes: 10,
     whitelistedApps: ['Spotify', 'Discord', 'Opera', 'chrome', 'msedge', 'Code']

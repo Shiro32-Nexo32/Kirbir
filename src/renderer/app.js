@@ -593,6 +593,7 @@ function populateSettings() {
   document.getElementById('set-idle-min').value = s.idleMinutes || 60;
   document.getElementById('set-battery').value = s.batteryThreshold || 20;
   document.getElementById('set-panic').value = s.panicShortcut || 'CommandOrControl+Shift+H';
+  document.getElementById('set-toggle').value = s.toggleShortcut || 'CommandOrControl+Shift+Space';
   document.getElementById('set-ics-url').value = s.googleIcsUrl || '';
 }
 
@@ -809,6 +810,7 @@ document.getElementById('btn-save-settings').onclick = async () => {
     idleMinutes: Number(document.getElementById('set-idle-min').value) || 60,
     batteryThreshold: Number(document.getElementById('set-battery').value) || 20,
     panicShortcut: document.getElementById('set-panic').value.trim() || 'CommandOrControl+Shift+H',
+    toggleShortcut: document.getElementById('set-toggle').value.trim() || 'CommandOrControl+Shift+Space',
     googleIcsUrl: document.getElementById('set-ics-url').value.trim()
   });
   showToastWithKirby('Ajustes guardados', getCurrentKirbyMood());
@@ -828,5 +830,52 @@ window.kirbyAPI.onAlert((alert) => {
   if (alert?.type === 'reward') {
     if (state?.data?.settings?.soundEnabled) window.playRewardChime(state.data.settings.soundVolume ?? 0.65);
     showToastWithKirby(alert.title || 'Meta conseguida', getCurrentKirbyMood());
+  }
+});
+
+// KEYBOARD (TAB / ARROWS) & WHEEL CAROUSEL NAVIGATION
+function stepCarousel(delta) {
+  const dots = Array.from(document.querySelectorAll('#carousel-dots .c-dot'));
+  if (dots.length === 0) return;
+  let idx = dots.findIndex((d) => d.classList.contains('active'));
+  if (idx < 0) idx = 0;
+  const nextIdx = (idx + delta + dots.length) % dots.length;
+  const target = dots[nextIdx];
+  openSubview(target.dataset.subview, target.dataset.title);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (uiMode !== 'expanded') return;
+  const tag = (document.activeElement?.tagName || '').toLowerCase();
+  const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+  if (e.key === 'Tab' && !isTyping) {
+    e.preventDefault();
+    stepCarousel(e.shiftKey ? -1 : 1);
+  } else if (e.key === 'ArrowRight' && !isTyping) {
+    e.preventDefault();
+    stepCarousel(1);
+  } else if (e.key === 'ArrowLeft' && !isTyping) {
+    e.preventDefault();
+    stepCarousel(-1);
+  } else if (e.key === 'Escape') {
+    openSubview('today', 'Today');
+    setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
+    window.kirbyAPI.setIgnoreMouse(true);
+  }
+});
+
+document.getElementById('carousel-dots').addEventListener('wheel', (e) => {
+  e.preventDefault();
+  stepCarousel(e.deltaY > 0 || e.deltaX > 0 ? 1 : -1);
+}, { passive: false });
+
+window.kirbyAPI.onToggleExpand(() => {
+  if (uiMode === 'expanded') {
+    openSubview('today', 'Today');
+    setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
+    window.kirbyAPI.setIgnoreMouse(true);
+  } else {
+    setUiMode('expanded');
   }
 });

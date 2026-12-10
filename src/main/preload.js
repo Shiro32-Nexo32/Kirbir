@@ -65,5 +65,6 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   stopPomodoro: () => ipcRenderer.invoke('pomodoro:stop'),
 
   onStateUpdate: (cb) => ipcRenderer.on('state:update', (_e, payload) => cb(payload)),
-  onAlert: (cb) => ipcRenderer.on('alert:push', (_e, alert) => cb(alert))
+  onAlert: (cb) => ipcRenderer.on('alert:push', (_e, alert) => cb(alert)),
+  onToggleExpand: (cb) => ipcRenderer.on('window:toggle-expand', () => cb())
 });
