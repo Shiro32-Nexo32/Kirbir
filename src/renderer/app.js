@@ -835,9 +835,18 @@ window.kirbyAPI.onStateUpdate((nextState) => {
   renderAll();
 });
 
+// Soft cozy "pum" tap on any button click inside the notch
+document.getElementById('view-expanded').addEventListener('click', (e) => {
+  if (!state?.data?.settings?.soundEnabled) return;
+  const hit = e.target.closest('button, .today-tasks-card');
+  if (hit) {
+    window.playSoftTap(state.data.settings.soundVolume ?? 0.18);
+  }
+});
+
 window.kirbyAPI.onAlert((alert) => {
   if (alert?.type === 'reward') {
-    if (state?.data?.settings?.soundEnabled) window.playRewardChime(state.data.settings.soundVolume ?? 0.65);
+    if (state?.data?.settings?.soundEnabled) window.playRewardChime(state.data.settings.soundVolume ?? 0.18);
     showToastWithKirby(alert.title || 'Meta conseguida', getCurrentKirbyMood());
   }
 });

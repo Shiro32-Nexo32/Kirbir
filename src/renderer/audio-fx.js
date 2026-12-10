@@ -11,20 +11,43 @@ function getCtx() {
   return audioCtx;
 }
 
-window.playCustomOrDefaultSound = function (key, volume = 0.65, fallbackFn) {
+window.playCustomOrDefaultSound = function (key, volume = 0.18, fallbackFn) {
+  const safeVol = Math.max(0, Math.min(0.45, Number(volume) || 0.18));
   try {
     const customUrl = window.__customSoundAssets && window.__customSoundAssets[key];
     if (customUrl) {
       const audio = new Audio(customUrl);
-      audio.volume = Math.max(0, Math.min(1, volume));
-      audio.play().catch(() => { if (fallbackFn) fallbackFn(volume); });
+      audio.volume = safeVol;
+      audio.play().catch(() => { if (fallbackFn) fallbackFn(safeVol); });
       return;
     }
   } catch {}
-  if (fallbackFn) fallbackFn(volume);
+  if (fallbackFn) fallbackFn(safeVol);
 };
 
-window.playFiumChum = function (volume = 0.65) {
+window.playSoftTap = function (volume = 0.18) {
+  try {
+    const ctx = getCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.045);
+
+    const v = Math.max(0.01, Math.min(0.15, (Number(volume) || 0.18) * 0.35));
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(v, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  } catch {}
+};
+
+window.playFiumChum = function (volume = 0.18) {
   window.playCustomOrDefaultSound('mode-change', volume, playProceduralFiumChum);
 };
 

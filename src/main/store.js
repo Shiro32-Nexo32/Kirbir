@@ -9,7 +9,7 @@ const DEFAULT_DATA = {
     dockMode: 'smart', // 'smart' (Kirby) | 'hairline' (5px bar) | 'fixed' (always pill)
     displayIndex: 0,
     soundEnabled: true,
-    soundVolume: 0.65,
+    soundVolume: 0.18,
     idleMinutes: 60,
     batteryThreshold: 20,
     panicShortcut: 'CommandOrControl+Shift+H',

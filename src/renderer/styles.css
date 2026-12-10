@@ -201,6 +201,21 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  animation: notchReveal 0.34s cubic-bezier(0.16, 1.12, 0.3, 1);
+  transform-origin: top center;
+}
+
+@keyframes notchReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
 }
 
 .notch-top {
