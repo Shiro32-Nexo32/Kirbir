@@ -11,7 +11,24 @@ function getCtx() {
   return audioCtx;
 }
 
+window.playCustomOrDefaultSound = function (key, volume = 0.65, fallbackFn) {
+  try {
+    const customUrl = window.__customSoundAssets && window.__customSoundAssets[key];
+    if (customUrl) {
+      const audio = new Audio(customUrl);
+      audio.volume = Math.max(0, Math.min(1, volume));
+      audio.play().catch(() => { if (fallbackFn) fallbackFn(volume); });
+      return;
+    }
+  } catch {}
+  if (fallbackFn) fallbackFn(volume);
+};
+
 window.playFiumChum = function (volume = 0.65) {
+  window.playCustomOrDefaultSound('mode-change', volume, playProceduralFiumChum);
+};
+
+function playProceduralFiumChum(volume = 0.65) {
   try {
     const ctx = getCtx();
     const now = ctx.currentTime;
@@ -68,6 +85,10 @@ window.playFiumChum = function (volume = 0.65) {
 };
 
 window.playRewardChime = function (volume = 0.65) {
+  window.playCustomOrDefaultSound('reward', volume, playProceduralRewardChime);
+};
+
+function playProceduralRewardChime(volume = 0.65) {
   try {
     const ctx = getCtx();
     const now = ctx.currentTime;

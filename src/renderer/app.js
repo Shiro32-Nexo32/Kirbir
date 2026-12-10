@@ -561,11 +561,55 @@ function populateSettings() {
   document.getElementById('set-ics-url').value = s.googleIcsUrl || '';
 }
 
+function renderNotifications() {
+  const list = document.getElementById('notifications-list');
+  const badge = document.getElementById('notif-badge');
+  if (!list) return;
+  list.innerHTML = '';
+
+  const all = [
+    ...(state.runtime.kirbyNotifications || []),
+    ...(state.runtime.windowsNotifications || [])
+  ].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+  if (badge) badge.classList.toggle('hidden', all.length === 0);
+
+  if (all.length === 0) {
+    list.innerHTML = '<div class="small-dim" style="padding:12px 0">No hay notificaciones recientes.</div>';
+    return;
+  }
+
+  all.slice(0, 20).forEach((n) => {
+    const row = document.createElement('div');
+    row.className = 'list-row';
+    const timeStr = n.timestamp
+      ? new Date(n.timestamp).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+      : '';
+    const left = document.createElement('div');
+    left.style.cssText = 'display:flex;align-items:center;gap:10px;flex:1;min-width:0';
+    const kSlot = document.createElement('div');
+    kSlot.className = 'kirby-mini';
+    renderKirbyInto(kSlot, n.mood || 'idle');
+
+    const main = document.createElement('div');
+    main.className = 'list-row-main';
+    main.innerHTML = `
+      <div class="list-row-title">${n.title}</div>
+      <div class="list-row-sub">${n.app}${n.body ? ' · ' + n.body : ''}${timeStr ? ' · ' + timeStr : ''}</div>
+    `;
+    left.append(kSlot, main);
+    row.appendChild(left);
+    list.appendChild(row);
+  });
+}
+
 function renderAll() {
   if (!state) return;
+  window.__customSoundAssets = state.soundAssets || {};
   applyTheme();
   syncBaseViewMode();
   renderTopViews();
+  renderNotifications();
   renderModes();
   renderShelfAndWebs();
   renderNotesAndTodos();
@@ -781,6 +825,9 @@ document.getElementById('btn-delete-mode').onclick = async () => {
 };
 
 document.getElementById('btn-open-kirby-folder').onclick = () => window.kirbyAPI.openKirbyFolder();
+document.getElementById('btn-open-sounds-folder').onclick = () => window.kirbyAPI.openSoundsFolder();
+document.getElementById('btn-refresh-notifs').onclick = () => window.kirbyAPI.refreshNotifications();
+document.getElementById('btn-clear-notifs').onclick = () => window.kirbyAPI.clearNotifications();
 document.getElementById('btn-save-settings').onclick = async () => {
   await window.kirbyAPI.saveSettings({
     pillTheme: document.getElementById('set-theme').value,

@@ -46,12 +46,13 @@
 
           <nav class="top-tabs">
             <button class="top-tab active" data-subview="home">Inicio</button>
+            <button class="top-tab" data-subview="notifications">Notif.<span id="notif-badge" class="notif-dot hidden"></span></button>
             <button class="top-tab" data-subview="modes-view">Modos</button>
             <button class="top-tab" data-subview="shelf">Bandeja</button>
             <button class="top-tab" data-subview="notes">Notas</button>
-            <button class="top-tab" data-subview="clipboard">Portapapeles</button>
-            <button class="top-tab" data-subview="calendar">Calendario</button>
-            <button class="top-tab" data-subview="watcher">Procesos</button>
+            <button class="top-tab" data-subview="clipboard">Clip</button>
+            <button class="top-tab" data-subview="calendar">Agenda</button>
+            <button class="top-tab" data-subview="watcher">Apps</button>
             <button class="top-tab" data-subview="settings">Ajustes</button>
           </nav>
 
@@ -137,6 +138,18 @@
               <span id="brightness-val" class="mono small-dim">--%</span>
             </div>
           </footer>
+        </div>
+
+        <!-- SUBVIEW: NOTIFICATIONS CENTER -->
+        <div id="subview-notifications" class="subview">
+          <div class="sub-head">
+            <span class="eyebrow">Notificaciones (Windows + Kirby)</span>
+            <div style="display:flex;gap:6px">
+              <button id="btn-refresh-notifs" class="ghost-btn">Actualizar</button>
+              <button id="btn-clear-notifs" class="ghost-btn danger">Limpiar</button>
+            </div>
+          </div>
+          <div id="notifications-list" class="clean-list"></div>
         </div>
 
         <!-- SUBVIEW: MODES MANAGER -->
@@ -274,7 +287,10 @@
               <input id="set-ics-url" type="text" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />
             </div>
             <div class="sub-head" style="margin-top:6px">
-              <button id="btn-open-kirby-folder" class="ghost-btn">Carpeta de imágenes Kirby (.png)</button>
+              <div style="display:flex;gap:8px">
+                <button id="btn-open-kirby-folder" class="ghost-btn">Carpeta imágenes Kirby (.png)</button>
+                <button id="btn-open-sounds-folder" class="ghost-btn">Carpeta sonidos (.mp3/.wav)</button>
+              </div>
               <button id="btn-save-settings" class="ghost-btn accent">Guardar ajustes</button>
             </div>
           </div>

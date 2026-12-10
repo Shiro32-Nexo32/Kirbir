@@ -36,6 +36,10 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
 
   openKirbyFolder: () => ipcRenderer.invoke('assets:open-kirby-folder'),
   reloadKirbyAssets: () => ipcRenderer.invoke('assets:list-kirby'),
+  openSoundsFolder: () => ipcRenderer.invoke('assets:open-sounds-folder'),
+
+  refreshNotifications: () => ipcRenderer.invoke('notifications:refresh'),
+  clearNotifications: () => ipcRenderer.invoke('notifications:clear'),
 
   getQuickStatus: () => ipcRenderer.invoke('quick:status'),
   toggleDnd: (enabled) => ipcRenderer.invoke('quick:toggle-dnd', enabled),

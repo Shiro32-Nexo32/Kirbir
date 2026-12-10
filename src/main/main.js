@@ -27,7 +27,9 @@ const runtime = {
   procrastinationAlertApp: null,
   procrastinationKeywordAlert: null,
   upcomingEvent: null,
-  googleEvents: []
+  googleEvents: [],
+  kirbyNotifications: [],
+  windowsNotifications: []
 };
 
 const lastSeenActive = new Map(); // processName.toLowerCase() -> timestamp
@@ -35,6 +37,41 @@ const ignoredIdleApps = new Set();
 const snoozedForbiddenApps = new Set();
 
 const KIRBY_DIR = path.join(__dirname, '..', '..', 'assets', 'kirby');
+const SOUNDS_DIR = path.join(__dirname, '..', '..', 'assets', 'sounds');
+
+function getSoundAssets() {
+  const names = ['mode-change', 'reward', 'alert'];
+  const exts = ['.mp3', '.wav', '.ogg'];
+  const result = {};
+  for (const name of names) {
+    for (const ext of exts) {
+      const candidate = path.join(SOUNDS_DIR, `${name}${ext}`);
+      if (fs.existsSync(candidate)) {
+        result[name] = `file:///${candidate.replace(/\\/g, '/')}`;
+        break;
+      }
+    }
+  }
+  return result;
+}
+
+function pushKirbyNotification(app, title, body = '', mood = 'idle') {
+  const key = `${app}:${title}`;
+  const recent = runtime.kirbyNotifications[0];
+  if (recent && `${recent.app}:${recent.title}` === key && Date.now() - recent.timestamp < 60000) return;
+  runtime.kirbyNotifications.unshift({
+    id: `k_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+    app,
+    title,
+    body,
+    mood,
+    timestamp: Date.now(),
+    source: 'kirby'
+  });
+  if (runtime.kirbyNotifications.length > 25) {
+    runtime.kirbyNotifications.length = 25;
+  }
+}
 
 function getKirbyAssets() {
   const moods = ['idle', 'study', 'sleep', 'angry', 'battery', 'gaming', 'code', 'chill'];
@@ -56,7 +93,7 @@ function getKirbyAssets() {
 function getOverlayBounds() {
   const display = screen.getPrimaryDisplay();
   const { x: areaX, y: areaY, width: screenW } = display.workArea;
-  const w = 720;
+  const w = 760;
   const h = 420;
   const x = Math.round(areaX + (screenW - w) / 2);
   return { x, y: areaY, width: w, height: h };
@@ -76,7 +113,8 @@ function broadcastState() {
   mainWindow.webContents.send('state:update', {
     data: appData,
     runtime,
-    kirbyAssets: getKirbyAssets()
+    kirbyAssets: getKirbyAssets(),
+    soundAssets: getSoundAssets()
   });
 }
 
@@ -168,6 +206,17 @@ async function runWatcherTick() {
   }
   runtime.procrastinationAlertApp = foundForbidden;
   runtime.procrastinationKeywordAlert = foundKeyword;
+  if (foundKeyword) {
+    pushKirbyNotification('Kirby Estudio', '¡Tienes que estudiar!', `${foundKeyword.keyword} detectado`, 'angry');
+  } else if (foundForbidden) {
+    pushKirbyNotification('Kirby Escudo', `${foundForbidden.name} abierto`, 'Modo activo en curso', 'angry');
+  }
+  if (foundIdle) {
+    pushKirbyNotification('Vigilante PC', `${foundIdle.name} sin uso`, `${foundIdle.idleMinutes} min · ${foundIdle.ramMb} MB RAM`, 'idle');
+  }
+
+  // Refresh Windows Toast Notifications
+  runtime.windowsNotifications = await winBridge.getWindowsNotifications();
 
   // Spotify now playing
   runtime.nowPlaying = await winBridge.getSpotifyNowPlaying();
@@ -292,7 +341,8 @@ app.on('will-quit', () => {
 ipcMain.handle('app:get-state', () => ({
   data: appData,
   runtime,
-  kirbyAssets: getKirbyAssets()
+  kirbyAssets: getKirbyAssets(),
+  soundAssets: getSoundAssets()
 }));
 
 ipcMain.on('window:set-mode', (_e, mode) => {
@@ -517,6 +567,23 @@ ipcMain.handle('assets:open-kirby-folder', () => {
 });
 
 ipcMain.handle('assets:list-kirby', () => getKirbyAssets());
+
+ipcMain.handle('assets:open-sounds-folder', () => {
+  fs.mkdirSync(SOUNDS_DIR, { recursive: true });
+  return shell.openPath(SOUNDS_DIR);
+});
+
+ipcMain.handle('notifications:refresh', async () => {
+  runtime.windowsNotifications = await winBridge.getWindowsNotifications();
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('notifications:clear', () => {
+  runtime.kirbyNotifications = [];
+  broadcastState();
+  return true;
+});
 
 // BLOOM QUICK CONTROLS
 ipcMain.handle('quick:status', () => winBridge.getSystemQuickStatus());

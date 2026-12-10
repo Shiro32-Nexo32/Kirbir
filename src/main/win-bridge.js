@@ -4,6 +4,21 @@ const path = require('path');
 
 const MONITOR_SCRIPT = path.join(__dirname, 'win-monitor.ps1');
 const AUDIO_SCRIPT = path.join(__dirname, 'win-audio.ps1');
+const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
+
+function getWindowsNotifications() {
+  return new Promise((resolve) => {
+    execFile('python', [NOTIFS_SCRIPT], { timeout: 4000, windowsHide: true }, (err, stdout) => {
+      if (err || !stdout) return resolve([]);
+      try {
+        const parsed = JSON.parse(stdout.trim());
+        resolve(Array.isArray(parsed) ? parsed : []);
+      } catch {
+        resolve([]);
+      }
+    });
+  });
+}
 
 function runPowerShellFile(scriptPath, args = [], timeout = 8000) {
   return new Promise((resolve) => {
@@ -245,5 +260,6 @@ module.exports = {
   killProcessByNameOrPid,
   minimizeAllWindows,
   getSpotifyNowPlaying,
-  executeSleepAction
+  executeSleepAction,
+  getWindowsNotifications
 };
