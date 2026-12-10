@@ -466,14 +466,6 @@ function renderTodayPage() {
 
   renderQuickLaunchDock();
 
-  const strip = document.getElementById('week-strip');
-  strip.innerHTML = '';
-  const now = new Date();
-  const mondayOffset = (now.getDay() + 6) % 7;
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - mondayOffset);
-  const labels = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-  const allEvents = [...(state.runtime.googleEvents || []), ...(state.data.localEvents || [])];
   // Week strip (L M X J V S D) with weekOffset navigation & day selection
   const strip = document.getElementById('week-strip');
   strip.innerHTML = '';
