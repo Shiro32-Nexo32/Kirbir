@@ -95,20 +95,22 @@
               <div class="week-col">
                 <div class="today-top-meta">
                   <div id="today-clock" class="today-clock mono">00:00:00</div>
+                  <div class="today-pomo-mini">
+                    <span>🍅</span>
+                    <input id="today-pomo-min" type="text" inputmode="numeric" maxlength="3" value="25" />
+                    <span id="today-pomo-status" class="mono muted-sub hidden">25:00</span>
+                    <button id="btn-today-pomo-start" class="dark-pill accent" style="padding:2px 7px">▶</button>
+                    <button id="btn-today-pomo-stop" class="dark-pill danger hidden" style="padding:2px 7px">■</button>
+                  </div>
                   <div class="modes-dropdown-wrap">
                     <button id="btn-today-modes" class="dark-pill">⚡ Modos ▾</button>
                     <div id="today-modes-menu" class="modes-dropdown hidden"></div>
                   </div>
                 </div>
-                <div class="today-pomo-row">
-                  <span class="muted-sub">🍅</span>
-                  <input id="today-pomo-min" type="text" inputmode="numeric" maxlength="3" value="25" />
-                  <span id="today-pomo-status" class="mono muted-sub">25:00</span>
-                  <button id="btn-today-pomo-start" class="dark-pill accent">▶</button>
-                  <button id="btn-today-pomo-stop" class="dark-pill danger hidden">■</button>
-                  <div class="week-nav">
+                <div class="week-nav-row">
+                  <span id="week-month-lbl" class="muted-sub"></span>
+                  <div style="display:flex;gap:4px">
                     <button id="btn-week-prev" class="week-nav-btn" title="Semana anterior">‹</button>
-                    <span id="week-month-lbl" class="muted-sub"></span>
                     <button id="btn-week-next" class="week-nav-btn" title="Siguiente semana">›</button>
                   </div>
                 </div>
@@ -215,11 +217,10 @@
                     <div id="todo-ratio" class="big-ratio">0/0</div>
                     <div id="todo-date-sub" class="muted-sub">Hoy</div>
                   </div>
-                  <button id="btn-clear-done" class="dark-pill">Limpiar ✓</button>
-                </div>
-                <div class="inline-add">
-                  <input id="todo-input" type="text" placeholder="Nueva tarea..." />
-                  <button id="btn-add-todo" class="dark-pill">+</button>
+                  <div style="display:flex;gap:4px">
+                    <button id="btn-open-task-popup" class="dark-pill accent">+ Añadir</button>
+                    <button id="btn-clear-done" class="dark-pill">Limpiar ✓</button>
+                  </div>
                 </div>
                 <div id="todos-list" class="todo-items-col"></div>
               </div>
@@ -228,11 +229,9 @@
                 <span id="note-saved-badge" class="muted-sub"></span>
               </div>
               <div class="col-scroll">
-                <div class="inline-add">
-                  <input id="cal-title" type="text" placeholder="Evento o alarma..." />
-                  <input id="cal-start" type="datetime-local" style="max-width:112px" />
-                  <button id="btn-add-cal" class="dark-pill" title="Añadir evento">📅</button>
-                  <button id="btn-add-alarm" class="dark-pill accent" title="Crear alarma/recordatorio con Kirby">⏰</button>
+                <div class="sub-top">
+                  <span class="muted-sub">Agenda & Alarmas</span>
+                  <button id="btn-open-alarm-popup" class="dark-pill">+ ⏰/📅</button>
                 </div>
                 <div id="calendar-list" class="compact-rows"></div>
               </div>

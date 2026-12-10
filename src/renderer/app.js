@@ -232,12 +232,16 @@ function renderTopViews() {
   const tPomoStop = document.getElementById('btn-today-pomo-stop');
   if (runtime.pomodoroRemaining > 0) {
     const remStr = formatSeconds(runtime.pomodoroRemaining);
-    if (tPomoText) tPomoText.textContent = remStr;
+    if (tPomoText) {
+      tPomoText.textContent = remStr;
+      tPomoText.classList.remove('hidden');
+    }
+    document.getElementById('today-pomo-min')?.classList.add('hidden');
     if (tPomoStart) tPomoStart.classList.add('hidden');
     if (tPomoStop) tPomoStop.classList.remove('hidden');
   } else {
-    const idleStr = `${document.getElementById('today-pomo-min')?.value || 25}:00`;
-    if (tPomoText) tPomoText.textContent = idleStr;
+    if (tPomoText) tPomoText.classList.add('hidden');
+    document.getElementById('today-pomo-min')?.classList.remove('hidden');
     if (tPomoStart) tPomoStart.classList.remove('hidden');
     if (tPomoStop) tPomoStop.classList.add('hidden');
   }
@@ -1188,13 +1192,14 @@ document.getElementById('quick-note-area').addEventListener('input', (e) => {
     document.getElementById('note-saved-badge').textContent = '✓';
   }, 400);
 });
-document.getElementById('btn-add-todo').onclick = async () => {
-  const inp = document.getElementById('todo-input');
-  if (!inp.value.trim()) return;
-  await window.kirbyAPI.addTodo(inp.value);
-  inp.value = '';
-};
+function openTaskCreatorPopup() {
+  window.kirbyAPI.openTaskPopup();
+  setUiMode(getIdleBaseMode());
+  window.kirbyAPI.setIgnoreMouse(true);
+}
 
+document.getElementById('btn-open-task-popup').onclick = openTaskCreatorPopup;
+document.getElementById('btn-open-alarm-popup').onclick = openTaskCreatorPopup;
 document.getElementById('btn-clear-done').onclick = () => window.kirbyAPI.clearDoneTodos();
 
 document.getElementById('btn-capture-clip').onclick = async () => {
@@ -1241,25 +1246,6 @@ document.querySelectorAll('.clip-filter').forEach((btn) => {
   };
 });
 document.getElementById('clip-search')?.addEventListener('input', renderShelfAndClipboard);
-
-document.getElementById('btn-add-alarm').onclick = async () => {
-  const title = document.getElementById('cal-title').value.trim();
-  const startRaw = document.getElementById('cal-start').value;
-  if (!title || !startRaw) return;
-  await window.kirbyAPI.addReminder({ title, triggerAt: new Date(startRaw).toISOString() });
-  document.getElementById('cal-title').value = '';
-  showToastWithKirby(`⏰ Alarma puesta: ${title}`, getCurrentKirbyMood());
-};
-
-document.getElementById('btn-add-cal').onclick = async () => {
-  const title = document.getElementById('cal-title').value.trim();
-  const startRaw = document.getElementById('cal-start').value;
-  if (!title || !startRaw) return;
-  const start = new Date(startRaw);
-  const end = new Date(start.getTime() + 60 * 60 * 1000);
-  await window.kirbyAPI.addLocalEvent({ title, start: start.toISOString(), end: end.toISOString() });
-  document.getElementById('cal-title').value = '';
-};
 
 document.getElementById('sleep-action').onchange = (e) => {
   document.getElementById('sleep-action-url').classList.toggle('hidden', e.target.value !== 'open_url');

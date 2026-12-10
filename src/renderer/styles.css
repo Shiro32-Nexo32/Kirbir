@@ -315,10 +315,10 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 .subview { display: none; width: 100%; height: 100%; flex-direction: column; gap: 6px; }
 .subview.active { display: flex; }
 
-/* PAGE 0: TODAY (BALANCED GRID WITH GENEROUS CALENDAR) */
+/* PAGE 0: TODAY (COMPACT NOTIFS/APPS LEFT, WIDE CALENDAR RIGHT) */
 .today-grid {
   display: grid;
-  grid-template-columns: 1fr 1.18fr;
+  grid-template-columns: 0.78fr 1.45fr;
   gap: 14px;
   height: 100%;
 }
@@ -454,16 +454,28 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   letter-spacing: -0.02em;
 }
 
-.today-pomo-row {
+.today-pomo-mini {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  background: var(--item-bg);
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 11px;
 }
 
-.today-pomo-row input {
-  width: 36px;
-  padding: 2px 4px;
+.today-pomo-mini input {
+  width: 28px;
+  padding: 1px 2px;
   text-align: center;
+  border: none;
+  background: transparent;
+}
+
+.week-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .c-row[draggable="true"] {

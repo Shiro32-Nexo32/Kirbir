@@ -14,6 +14,7 @@ if (!gotLock) {
 let mainWindow = null;
 let modeEditorWindow = null;
 let statsWindow = null;
+let taskWindow = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -883,6 +884,30 @@ ipcMain.handle('stats:open-popup', () => {
   });
   statsWindow.loadFile(path.join(__dirname, '..', 'renderer', 'stats-popup.html'));
   statsWindow.on('closed', () => { statsWindow = null; });
+  return true;
+});
+
+ipcMain.handle('tasks:open-popup', () => {
+  if (taskWindow && !taskWindow.isDestroyed()) {
+    taskWindow.focus();
+    return true;
+  }
+  taskWindow = new BrowserWindow({
+    width: 460,
+    height: 390,
+    center: true,
+    resizable: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Añadir · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  taskWindow.loadFile(path.join(__dirname, '..', 'renderer', 'task-popup.html'));
+  taskWindow.on('closed', () => { taskWindow = null; });
   return true;
 });
 

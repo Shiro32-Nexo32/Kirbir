@@ -92,6 +92,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
 
   saveQuickNote: (text) => ipcRenderer.invoke('notes:save', text),
   addTodo: (text) => ipcRenderer.invoke('todos:add', text),
+  openTaskPopup: () => ipcRenderer.invoke('tasks:open-popup'),
   toggleTodo: (id) => ipcRenderer.invoke('todos:toggle', id),
   deleteTodo: (id) => ipcRenderer.invoke('todos:delete', id),
   clearDoneTodos: () => ipcRenderer.invoke('todos:clear-done'),
