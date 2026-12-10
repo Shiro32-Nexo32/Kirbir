@@ -16,6 +16,8 @@ let mainWindow = null;
 let modeEditorWindow = null;
 let statsWindow = null;
 let taskWindow = null;
+let detailWindow = null;
+let pendingDetailItem = null;
 let mobileWindow = null;
 let tray = null;
 let appData = null;
@@ -914,6 +916,105 @@ ipcMain.handle('tasks:open-popup', () => {
   return true;
 });
 
+ipcMain.handle('detail:open-popup', (_e, payload) => {
+  pendingDetailItem = payload;
+  if (detailWindow && !detailWindow.isDestroyed()) {
+    detailWindow.webContents.send('detail:update', payload);
+    detailWindow.focus();
+    return true;
+  }
+  detailWindow = new BrowserWindow({
+    width: 480,
+    height: 430,
+    center: true,
+    resizable: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Detalle · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  detailWindow.loadFile(path.join(__dirname, '..', 'renderer', 'detail-popup.html'));
+  detailWindow.on('closed', () => { detailWindow = null; });
+  return true;
+});
+
+ipcMain.handle('detail:get-item', () => pendingDetailItem);
+
+function openMobilePopupWindow() {
+  ensureMobileServerStarted();
+  if (mobileWindow && !mobileWindow.isDestroyed()) {
+    mobileWindow.focus();
+    return true;
+  }
+  mobileWindow = new BrowserWindow({
+    width: 410,
+    height: 410,
+    center: true,
+    resizable: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Móvil & QR · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  mobileWindow.loadFile(path.join(__dirname, '..', 'renderer', 'mobile-popup.html'));
+  mobileWindow.on('closed', () => { mobileWindow = null; });
+  return true;
+}
+
+ipcMain.handle('mobile:send-file-to-phone', async (_e, filePath) => {
+  let paths = [];
+  if (filePath && fs.existsSync(filePath)) {
+    paths = [filePath];
+  } else {
+    const res = await dialog.showOpenDialog({
+      title: 'Enviar archivo al móvil',
+      properties: ['openFile', 'multiSelections']
+    });
+    if (res.canceled || !res.filePaths.length) return false;
+    paths = res.filePaths;
+  }
+
+  const shelfDir = getShelfDir();
+  const addedNames = [];
+  for (const src of paths) {
+    if (!fs.existsSync(src)) continue;
+    const base = path.basename(src);
+    let dest = src;
+    if (path.dirname(src) !== shelfDir) {
+      dest = path.join(shelfDir, base);
+      if (fs.existsSync(dest)) {
+        const ext = path.extname(base);
+        const stem = path.basename(base, ext);
+        dest = path.join(shelfDir, `${stem}_${Date.now()}${ext}`);
+      }
+      fs.copyFileSync(src, dest);
+    }
+    if (!appData.fileShelf.some((x) => x.path === dest)) {
+      appData.fileShelf.unshift({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: base,
+        path: dest
+      });
+    }
+    addedNames.push(base);
+  }
+  if (addedNames.length > 0) {
+    store.saveData(appData);
+    broadcastState();
+    pushKirbyNotification('📱 Listo para el móvil', addedNames.join(', '), 'Descárgalo desde Kirby Remote', 'chill');
+    openMobilePopupWindow();
+  }
+  return addedNames.length > 0;
+});
+
 function ensureMobileServerStarted() {
   return mobileRemote.startMobileServer({
     getState: async () => {
@@ -973,30 +1074,7 @@ function ensureMobileServerStarted() {
   });
 }
 
-ipcMain.handle('mobile:open-popup', () => {
-  ensureMobileServerStarted();
-  if (mobileWindow && !mobileWindow.isDestroyed()) {
-    mobileWindow.focus();
-    return true;
-  }
-  mobileWindow = new BrowserWindow({
-    width: 410,
-    height: 410,
-    center: true,
-    resizable: false,
-    autoHideMenuBar: true,
-    backgroundColor: '#09090b',
-    title: 'Móvil & QR · Kirby Island',
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false
-    }
-  });
-  mobileWindow.loadFile(path.join(__dirname, '..', 'renderer', 'mobile-popup.html'));
-  mobileWindow.on('closed', () => { mobileWindow = null; });
-  return true;
-});
+ipcMain.handle('mobile:open-popup', () => openMobilePopupWindow());
 
 ipcMain.handle('mobile:get-qr', async () => {
   const url = ensureMobileServerStarted();

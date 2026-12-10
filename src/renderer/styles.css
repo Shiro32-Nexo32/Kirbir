@@ -356,8 +356,13 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 2px 0;
+  padding: 3px 2px;
+  border-radius: 5px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.today-mini-item:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .today-right-top {
@@ -619,8 +624,24 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 }
 
 .shelf-tile:hover .shelf-del,
-.shelf-tile:hover .shelf-move {
+.shelf-tile:hover .shelf-move,
+.shelf-tile:hover .shelf-mobile {
   display: flex;
+}
+
+.shelf-mobile {
+  position: absolute;
+  bottom: 22px;
+  right: 4px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 5px;
+  background: rgba(56, 189, 248, 0.85);
+  color: #000;
+  font-size: 8.5px;
+  display: none;
+  align-items: center;
+  justify-content: center;
 }
 
 .shelf-move {

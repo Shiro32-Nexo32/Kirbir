@@ -245,7 +245,10 @@
           <div id="subview-shelf" class="subview">
             <div class="shelf-split">
               <div class="col-scroll">
-                <div id="drop-zone" class="drop-pill">📁 Suelta archivos aquí · →📁 mueve a tu carpeta</div>
+                <div style="display:flex;gap:6px;align-items:center">
+                  <div id="drop-zone" class="drop-pill" style="flex:1">📁 Suelta archivos · →📁 mueve</div>
+                  <button id="btn-send-to-mobile" class="dark-pill accent" title="Elegir archivo del PC para enviar al móvil">📱 Enviar al móvil</button>
+                </div>
                 <div id="shelf-list" class="shelf-grid"></div>
               </div>
               <div class="col-scroll">

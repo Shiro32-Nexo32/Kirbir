@@ -49,6 +49,11 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
 
   openMobilePopup: () => ipcRenderer.invoke('mobile:open-popup'),
   getMobileQr: () => ipcRenderer.invoke('mobile:get-qr'),
+  sendFileToMobile: (filePath) => ipcRenderer.invoke('mobile:send-file-to-phone', filePath),
+
+  openItemDetailPopup: (payload) => ipcRenderer.invoke('detail:open-popup', payload),
+  getItemDetail: () => ipcRenderer.invoke('detail:get-item'),
+  onItemDetailUpdate: (cb) => ipcRenderer.on('detail:update', (_e, payload) => cb(payload)),
 
   pickGoogleCreds: () => ipcRenderer.invoke('google:pick-creds'),
   loginGoogle: () => ipcRenderer.invoke('google:login'),

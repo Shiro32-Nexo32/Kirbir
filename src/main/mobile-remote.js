@@ -165,7 +165,7 @@ function getMobileHtml() {
   </div>
 
   <div class="card">
-    <div class="label">Archivos en la Mesita del PC</div>
+    <div class="label"><span>Archivos en la Mesita del PC</span><button class="mini" onclick="loadState()">↻</button></div>
     <div id="shelf-box" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
 
@@ -347,6 +347,7 @@ function getMobileHtml() {
     }
 
     loadState().then(() => { loadWindows(); loadApps(); });
+    setInterval(loadState, 4000);
   </script>
 </body>
 </html>`;
