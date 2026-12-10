@@ -4,6 +4,7 @@ let hoverTimer = null;
 let leaveTimer = null;
 let pendingSleepModeId = null;
 let cachedAudioDevices = [];
+let manualGhost = false;
 
 const shell = document.getElementById('island-shell');
 
@@ -87,8 +88,13 @@ function setUiMode(next) {
 }
 
 function syncFullscreenGhost() {
-  const isFs = Boolean(state?.runtime?.isFullscreen);
+  const isFs = Boolean(state?.runtime?.isFullscreen) || manualGhost;
   shell.classList.toggle('is-fullscreen-ghost', isFs && uiMode !== 'expanded');
+  const ghostBtn = document.getElementById('btn-ghost-mode');
+  if (ghostBtn) {
+    ghostBtn.textContent = manualGhost ? '👁️‍🗨️ Invisible ON' : '👁️ Invisible';
+    ghostBtn.style.color = manualGhost ? 'var(--accent)' : '';
+  }
 }
 
 function syncBaseViewMode() {
@@ -758,6 +764,10 @@ document.addEventListener('click', (e) => {
 document.getElementById('btn-stop-mode').onclick = () => {
   if (state?.data?.settings?.soundEnabled) window.playFiumChum(state.data.settings.soundVolume ?? 0.18);
   window.kirbyAPI.stopMode();
+};
+document.getElementById('btn-ghost-mode').onclick = () => {
+  manualGhost = !manualGhost;
+  syncFullscreenGhost();
 };
 document.getElementById('btn-panic').onclick = () => window.kirbyAPI.panicMinimize();
 document.getElementById('btn-collapse-notch').onclick = () => {

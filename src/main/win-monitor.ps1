@@ -27,8 +27,12 @@ public class WinMonitorNative {
 
     [DllImport("user32.dll")]
     public static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern bool SetProcessDPIAware();
 }
 "@
+[void][WinMonitorNative]::SetProcessDPIAware()
 
 $fgHwnd = [WinMonitorNative]::GetForegroundWindow()
 $fgPid = [uint32]0
@@ -58,8 +62,8 @@ if ($fgHwnd -ne [IntPtr]::Zero) {
 
         $ignoreShell = @("explorer", "ShellExperienceHost", "SearchHost", "StartMenuExperienceHost", "TextInputHost", "electron")
         if ($ignoreShell -notcontains $fgName -and $title -ne "Program Manager") {
-            # True fullscreen (games, F11 video) aligns with monitor Bounds (unlike maximized windows which have negative -8px DWM borders)
-            if ($rect.Left -eq $bounds.Left -and $rect.Top -eq $bounds.Top -and $rect.Right -ge $bounds.Right -and $rect.Bottom -ge $bounds.Bottom) {
+            # True fullscreen aligns with monitor Bounds (unlike maximized windows which have negative -8px DWM borders)
+            if ($rect.Left -ge ($bounds.Left - 2) -and $rect.Top -ge ($bounds.Top - 2) -and $rect.Left -le ($bounds.Left + 2) -and $rect.Top -le ($bounds.Top + 2) -and $rect.Right -ge ($bounds.Right - 4) -and $rect.Bottom -ge ($bounds.Bottom - 4)) {
                 $isFullscreen = $true
             }
         }
