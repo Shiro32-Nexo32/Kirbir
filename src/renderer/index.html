@@ -107,28 +107,22 @@
             </div>
           </div>
 
-          <!-- PAGE 1: MODOS & POMODORO -->
+          <!-- PAGE 4: MODOS (CLICK TO EDIT MODE DIRECTLY) -->
           <div id="subview-modes" class="subview">
             <div class="modes-split">
               <div class="timer-col">
+                <div class="muted-sub">Sesión activa</div>
                 <div id="home-big-timer" class="big-timer mono">00:00:00</div>
-                <div class="pomo-row">
-                  <span class="muted-sub">Pomodoro</span>
-                  <input id="pomo-minutes" type="text" inputmode="numeric" maxlength="3" value="25" />
-                  <span id="pomo-status-text" class="mono muted-sub">25:00</span>
-                  <button id="btn-pomo-start" class="dark-pill accent">▶</button>
-                  <button id="btn-pomo-stop" class="dark-pill danger hidden">■</button>
-                </div>
                 <div id="sleep-active-bar" class="pomo-row hidden">
                   <span class="muted-sub">Dormir: <strong id="sleep-countdown-text" class="mono">00:00</strong></span>
                   <button id="btn-cancel-sleep" class="dark-pill danger">✕</button>
                 </div>
+                <div class="muted-sub">Activa modos desde <strong>Today</strong> · Aquí los editas</div>
               </div>
               <div class="modes-col">
                 <div id="home-modes-pills" class="mode-pills-grid"></div>
                 <div class="modes-footer">
-                  <button id="btn-new-mode" class="dark-pill">+ Nuevo modo</button>
-                  <button id="btn-edit-active-mode" class="dark-pill">✎ Editar modos</button>
+                  <button id="btn-new-mode" class="dark-pill accent">+ Nuevo modo</button>
                 </div>
               </div>
             </div>

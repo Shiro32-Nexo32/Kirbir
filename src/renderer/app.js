@@ -196,25 +196,16 @@ function renderTopViews() {
     sleepBar.classList.add('hidden');
   }
 
-  const pomoText = document.getElementById('pomo-status-text');
-  const pomoStart = document.getElementById('btn-pomo-start');
-  const pomoStop = document.getElementById('btn-pomo-stop');
   const tPomoText = document.getElementById('today-pomo-status');
   const tPomoStart = document.getElementById('btn-today-pomo-start');
   const tPomoStop = document.getElementById('btn-today-pomo-stop');
   if (runtime.pomodoroRemaining > 0) {
     const remStr = formatSeconds(runtime.pomodoroRemaining);
-    pomoText.textContent = remStr;
-    pomoStart.classList.add('hidden');
-    pomoStop.classList.remove('hidden');
     if (tPomoText) tPomoText.textContent = remStr;
     if (tPomoStart) tPomoStart.classList.add('hidden');
     if (tPomoStop) tPomoStop.classList.remove('hidden');
   } else {
-    const idleStr = `${document.getElementById('today-pomo-min')?.value || document.getElementById('pomo-minutes').value || 25}:00`;
-    pomoText.textContent = idleStr;
-    pomoStart.classList.remove('hidden');
-    pomoStop.classList.add('hidden');
+    const idleStr = `${document.getElementById('today-pomo-min')?.value || 25}:00`;
     if (tPomoText) tPomoText.textContent = idleStr;
     if (tPomoStart) tPomoStart.classList.remove('hidden');
     if (tPomoStop) tPomoStop.classList.add('hidden');
@@ -390,10 +381,15 @@ function renderModes() {
       };
       todayMenu.appendChild(item);
     }
+    // In Modos tab: clicking a mode opens its config popup & collapses the island immediately
     const pill = document.createElement('button');
     pill.className = `mode-pill ${isActive ? 'is-active' : ''}`;
-    pill.textContent = `${mode.emoji || ''} ${mode.name}`.trim();
-    pill.onclick = () => handleModeClick(mode);
+    pill.textContent = `✎ ${mode.emoji || ''} ${mode.name}`.trim();
+    pill.onclick = () => {
+      openModeEditor(mode);
+      setUiMode(getIdleBaseMode());
+      window.kirbyAPI.setIgnoreMouse(true);
+    };
     homePills.appendChild(pill);
 
     const row = document.createElement('div');
@@ -762,7 +758,6 @@ document.getElementById('btn-collapse-notch').onclick = () => {
   window.kirbyAPI.setIgnoreMouse(true);
 };
 document.getElementById('btn-cancel-sleep').onclick = () => window.kirbyAPI.cancelSleepTimer();
-document.getElementById('btn-edit-active-mode').onclick = () => openSubview('modes-view', 'Editar Modos');
 
 function startPomodoroFromInput(inputEl) {
   const raw = (inputEl?.value || '').replace(/\D/g, '');
@@ -772,8 +767,6 @@ function startPomodoroFromInput(inputEl) {
   window.kirbyAPI.startPomodoro(mins);
 }
 
-document.getElementById('btn-pomo-start').onclick = () => startPomodoroFromInput(document.getElementById('pomo-minutes'));
-document.getElementById('btn-pomo-stop').onclick = () => window.kirbyAPI.stopPomodoro();
 document.getElementById('btn-today-pomo-start').onclick = () => startPomodoroFromInput(document.getElementById('today-pomo-min'));
 document.getElementById('btn-today-pomo-stop').onclick = () => window.kirbyAPI.stopPomodoro();
 
@@ -887,7 +880,11 @@ document.getElementById('btn-sleep-confirm').onclick = async () => {
   openSubview('today', 'Today');
 };
 
-document.getElementById('btn-new-mode').onclick = () => openModeEditor(null);
+document.getElementById('btn-new-mode').onclick = () => {
+  openModeEditor(null);
+  setUiMode(getIdleBaseMode());
+  window.kirbyAPI.setIgnoreMouse(true);
+};
 document.getElementById('btn-new-mode-2').onclick = () => openModeEditor(null);
 document.getElementById('btn-cancel-mode').onclick = () => openSubview('modes', 'Modos');
 document.getElementById('btn-save-mode').onclick = async () => {
