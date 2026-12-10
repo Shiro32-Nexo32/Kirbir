@@ -844,6 +844,7 @@ document.getElementById('btn-delete-mode').onclick = async () => {
 
 document.getElementById('btn-open-kirby-folder').onclick = () => window.kirbyAPI.openKirbyFolder();
 document.getElementById('btn-open-sounds-folder').onclick = () => window.kirbyAPI.openSoundsFolder();
+document.getElementById('btn-relaunch-app').onclick = () => window.kirbyAPI.relaunchApp();
 document.getElementById('btn-save-settings').onclick = async () => {
   await window.kirbyAPI.saveSettings({
     pillTheme: document.getElementById('set-theme').value,

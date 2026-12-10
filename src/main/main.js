@@ -520,6 +520,10 @@ ipcMain.handle('sleep:cancel', () => {
 
 ipcMain.handle('system:open-url', (_e, url) => winBridge.openExternalTarget(url));
 ipcMain.handle('system:panic', () => winBridge.minimizeAllWindows());
+ipcMain.handle('app:relaunch', () => {
+  app.relaunch({ args: [app.getAppPath()] });
+  app.exit(0);
+});
 
 ipcMain.handle('watcher:kill-app', async (_e, target) => {
   await winBridge.killProcessByNameOrPid(target);

@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
 
   openUrl: (url) => ipcRenderer.invoke('system:open-url', url),
   panicMinimize: () => ipcRenderer.invoke('system:panic'),
+  relaunchApp: () => ipcRenderer.invoke('app:relaunch'),
   killApp: (target) => ipcRenderer.invoke('watcher:kill-app', target),
   ignoreIdleApp: (name) => ipcRenderer.invoke('watcher:ignore-idle', name),
   snoozeForbiddenApp: (name) => ipcRenderer.invoke('watcher:snooze-forbidden', name),
