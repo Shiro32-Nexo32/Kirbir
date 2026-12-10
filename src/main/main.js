@@ -982,34 +982,31 @@ ipcMain.handle('mobile:send-file-to-phone', async (_e, filePath) => {
     paths = res.filePaths;
   }
 
-  const shelfDir = getShelfDir();
+  const outboxDir = path.join(app.getPath('userData'), 'mobile-outbox');
+  fs.mkdirSync(outboxDir, { recursive: true });
   const addedNames = [];
   for (const src of paths) {
     if (!fs.existsSync(src)) continue;
     const base = path.basename(src);
-    let dest = src;
-    if (path.dirname(src) !== shelfDir) {
-      dest = path.join(shelfDir, base);
-      if (fs.existsSync(dest)) {
-        const ext = path.extname(base);
-        const stem = path.basename(base, ext);
-        dest = path.join(shelfDir, `${stem}_${Date.now()}${ext}`);
-      }
-      fs.copyFileSync(src, dest);
+    let dest = path.join(outboxDir, base);
+    if (fs.existsSync(dest)) {
+      const ext = path.extname(base);
+      const stem = path.basename(base, ext);
+      dest = path.join(outboxDir, `${stem}_${Date.now()}${ext}`);
     }
-    if (!appData.fileShelf.some((x) => x.path === dest)) {
-      appData.fileShelf.unshift({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        name: base,
-        path: dest
-      });
-    }
+    fs.copyFileSync(src, dest);
+    appData.mobileOutbox.unshift({
+      id: `mob_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: base,
+      path: dest,
+      sentAt: Date.now()
+    });
     addedNames.push(base);
   }
   if (addedNames.length > 0) {
     store.saveData(appData);
     broadcastState();
-    pushKirbyNotification('📱 Enviado al móvil', addedNames.join(', '), 'Copia lista en Mesita y Kirby Mobile', 'auch');
+    pushKirbyNotification('📱 Enviado al móvil', addedNames.join(', '), 'Disponible en Kirby Mobile', 'auch');
   }
   return addedNames.length > 0;
 });
@@ -1025,12 +1022,22 @@ function ensureMobileServerStarted() {
         masterVolume: audio?.masterVolume ?? 50,
         quickApps: appData.quickApps || [],
         monitors: displays.map((d, i) => ({ index: i, label: `Pantalla ${i + 1} (${d.size.width}x${d.size.height})` })),
-        fileShelf: appData.fileShelf
+        mobileOutbox: appData.mobileOutbox || [],
+        fileShelf: appData.fileShelf || []
       };
     },
     getWindows: () => winBridge.getOpenWindowsList(),
     getApps: () => winBridge.getInstalledApps(),
-    getShelfFile: (id) => appData.fileShelf.find((f) => f.id === id),
+    getShelfFile: (id) => (appData.mobileOutbox || []).find((f) => f.id === id) || (appData.fileShelf || []).find((f) => f.id === id),
+    deleteOutboxFile: (id) => {
+      const target = (appData.mobileOutbox || []).find((f) => f.id === id);
+      appData.mobileOutbox = (appData.mobileOutbox || []).filter((f) => f.id !== id);
+      if (target?.path && fs.existsSync(target.path)) {
+        try { fs.unlinkSync(target.path); } catch {}
+      }
+      store.saveData(appData);
+      broadcastState();
+    },
     saveUploadedFile: (name, buf) => {
       const shelfDir = getShelfDir();
       let dest = path.join(shelfDir, name);

@@ -158,10 +158,16 @@ function getMobileHtml() {
   </div>
 
   <div class="card">
+    <div class="label"><span>Archivos enviados desde Ordenador</span><button class="mini" onclick="loadState()">↻</button></div>
+    <div id="outbox-box" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+
+  <div class="card">
     <div class="label">Enviar archivo al PC (Mesita Kirby)</div>
     <input id="file-inp" type="file" multiple />
-    <button class="accent" onclick="uploadFiles()">⬆️ Subir al PC</button>
+    <button class="accent" onclick="uploadFiles()">⬆️ Subir al PC (o guardar en cola)</button>
     <div id="up-status" class="status"></div>
+    <div id="queue-box" style="display:flex;flex-direction:column;gap:6px"></div>
   </div>
 
   <div class="card">
@@ -182,46 +188,81 @@ function getMobileHtml() {
     }
 
     async function loadState() {
-      const res = await fetch('/api/state?t=' + Date.now(), { cache: 'no-store' });
-      const data = await res.json();
-      allMonitors = data.monitors || [{ index: 0, label: 'Pantalla 1' }];
-      if (typeof data.masterVolume === 'number') {
-        document.getElementById('vol').value = data.masterVolume;
-        document.getElementById('vol-lbl').textContent = data.masterVolume + '%';
-      }
+      const badge = document.getElementById('conn-badge');
+      try {
+        const res = await fetch('/api/state?t=' + Date.now(), { cache: 'no-store' });
+        const data = await res.json();
+        badge.textContent = 'En línea';
+        badge.style.background = 'rgba(74,222,128,0.15)';
+        badge.style.color = '#4ade80';
+        flushOfflineQueue();
 
-      const mBox = document.getElementById('modes-box');
-      mBox.innerHTML = '';
-      (data.modes || []).forEach((m) => {
-        const b = document.createElement('button');
-        b.textContent = (m.emoji || '') + ' ' + m.name;
-        if (m.id === data.activeModeId) b.className = 'accent';
-        b.onclick = () => cmd('mode', m.id).then(loadState);
-        mBox.appendChild(b);
-      });
+        allMonitors = data.monitors || [{ index: 0, label: 'Pantalla 1' }];
+        if (typeof data.masterVolume === 'number') {
+          document.getElementById('vol').value = data.masterVolume;
+          document.getElementById('vol-lbl').textContent = data.masterVolume + '%';
+        }
 
-      const qBox = document.getElementById('quick-apps-box');
-      qBox.innerHTML = '';
-      (data.quickApps || []).forEach((name) => {
-        const b = document.createElement('button');
-        b.className = 'mini';
-        b.textContent = '🚀 ' + name;
-        b.onclick = () => cmd('launch_app', name).then(() => setTimeout(loadWindows, 700));
-        qBox.appendChild(b);
-      });
-
-      const sBox = document.getElementById('shelf-box');
-      sBox.innerHTML = '';
-      if (!data.fileShelf || data.fileShelf.length === 0) {
-        sBox.innerHTML = '<div style="color:#71717a;font-size:13px">No hay archivos en la mesita</div>';
-      } else {
-        data.fileShelf.forEach((f) => {
-          const r = document.createElement('div');
-          r.className = 'file-row';
-          r.innerHTML = '<span>📄 ' + esc(f.name) + '</span><a class="dl" href="/api/download?id=' + encodeURIComponent(f.id) + '">Descargar</a>';
-          sBox.appendChild(r);
+        const mBox = document.getElementById('modes-box');
+        mBox.innerHTML = '';
+        (data.modes || []).forEach((m) => {
+          const b = document.createElement('button');
+          b.textContent = (m.emoji || '') + ' ' + m.name;
+          if (m.id === data.activeModeId) b.className = 'accent';
+          b.onclick = () => cmd('mode', m.id).then(loadState);
+          mBox.appendChild(b);
         });
+
+        const qBox = document.getElementById('quick-apps-box');
+        qBox.innerHTML = '';
+        (data.quickApps || []).forEach((name) => {
+          const b = document.createElement('button');
+          b.className = 'mini';
+          b.textContent = '🚀 ' + name;
+          b.onclick = () => cmd('launch_app', name).then(() => setTimeout(loadWindows, 700));
+          qBox.appendChild(b);
+        });
+
+        const oBox = document.getElementById('outbox-box');
+        oBox.innerHTML = '';
+        if (!data.mobileOutbox || data.mobileOutbox.length === 0) {
+          oBox.innerHTML = '<div style="color:#71717a;font-size:13px">Sin archivos enviados todavía</div>';
+        } else {
+          data.mobileOutbox.forEach((f) => {
+            const r = document.createElement('div');
+            r.className = 'file-row';
+            r.innerHTML = '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📄 ' + esc(f.name) + '</span>' +
+              '<div style="display:flex;gap:6px;flex-shrink:0">' +
+              '<a class="dl" target="_blank" href="/api/view?id=' + encodeURIComponent(f.id) + '">👁️ Ver</a>' +
+              '<a class="dl" href="/api/download?id=' + encodeURIComponent(f.id) + '">⬇️</a>' +
+              '<button class="mini danger" onclick="delOutbox(\\'' + esc(f.id) + '\\')">🗑</button>' +
+              '</div>';
+            oBox.appendChild(r);
+          });
+        }
+
+        const sBox = document.getElementById('shelf-box');
+        sBox.innerHTML = '';
+        if (!data.fileShelf || data.fileShelf.length === 0) {
+          sBox.innerHTML = '<div style="color:#71717a;font-size:13px">No hay archivos en la mesita</div>';
+        } else {
+          data.fileShelf.forEach((f) => {
+            const r = document.createElement('div');
+            r.className = 'file-row';
+            r.innerHTML = '<span>📄 ' + esc(f.name) + '</span><a class="dl" href="/api/download?id=' + encodeURIComponent(f.id) + '">Descargar</a>';
+            sBox.appendChild(r);
+          });
+        }
+      } catch {
+        badge.textContent = 'PC desconectado';
+        badge.style.background = 'rgba(239,68,68,0.2)';
+        badge.style.color = '#f87171';
       }
+    }
+
+    async function delOutbox(id) {
+      await fetch('/api/outbox-delete?id=' + encodeURIComponent(id), { method: 'POST' });
+      loadState();
     }
 
     async function loadWindows() {
@@ -325,20 +366,94 @@ function getMobileHtml() {
       });
     }
 
+    function openQueueDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('kirby_mobile_queue', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('files', { keyPath: 'id', autoIncrement: true });
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function queueFileOffline(name, buf) {
+      const db = await openQueueDb();
+      return new Promise((resolve) => {
+        const tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').add({ name, buf });
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    async function renderQueue() {
+      const box = document.getElementById('queue-box');
+      if (!box) return;
+      try {
+        const db = await openQueueDb();
+        const items = await new Promise((resolve) => {
+          const tx = db.transaction('files', 'readonly');
+          const req = tx.objectStore('files').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+        });
+        box.innerHTML = '';
+        items.forEach((it) => {
+          const d = document.createElement('div');
+          d.className = 'item-sub';
+          d.textContent = '⏳ En cola: ' + it.name;
+          box.appendChild(d);
+        });
+      } catch {}
+    }
+
+    let flushing = false;
+    async function flushOfflineQueue() {
+      if (flushing) return;
+      flushing = true;
+      try {
+        const db = await openQueueDb();
+        const items = await new Promise((resolve) => {
+          const tx = db.transaction('files', 'readonly');
+          const req = tx.objectStore('files').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+        });
+        for (const it of items) {
+          const r = await fetch('/api/upload?name=' + encodeURIComponent(it.name), { method: 'POST', body: it.buf });
+          if (r.ok) {
+            await new Promise((resolve) => {
+              const tx = db.transaction('files', 'readwrite');
+              tx.objectStore('files').delete(it.id);
+              tx.oncomplete = () => resolve();
+            });
+          }
+        }
+        renderQueue();
+      } catch {}
+      flushing = false;
+    }
+
     async function uploadFiles() {
       const inp = document.getElementById('file-inp');
       const st = document.getElementById('up-status');
       if (!inp.files.length) return;
       st.textContent = 'Subiendo...';
+      let queued = 0;
       for (const file of inp.files) {
         const buf = await file.arrayBuffer();
-        await fetch('/api/upload?name=' + encodeURIComponent(file.name), {
-          method: 'POST',
-          body: buf
-        });
+        try {
+          const r = await fetch('/api/upload?name=' + encodeURIComponent(file.name), {
+            method: 'POST',
+            body: buf
+          });
+          if (!r.ok) throw new Error('offline');
+        } catch {
+          await queueFileOffline(file.name, buf);
+          queued++;
+        }
       }
       inp.value = '';
-      st.textContent = '✓ ¡Enviado a la Mesita de Kirby!';
+      st.textContent = queued > 0
+        ? '⏳ PC desconectado: ' + queued + ' archivo(s) en cola (se enviarán al conectar)'
+        : '✓ ¡Enviado a la Mesita de Kirby!';
+      renderQueue();
       loadState();
     }
 
@@ -387,6 +502,33 @@ function startMobileServer(handlers) {
       const results = await searchDuckDuckGo(q);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ results }));
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/view') {
+      const id = url.searchParams.get('id');
+      const file = handlers.getShelfFile(id);
+      if (!file || !fs.existsSync(file.path)) {
+        res.writeHead(404);
+        return res.end('Not found');
+      }
+      const ext = path.extname(file.name).toLowerCase();
+      const mimeMap = {
+        '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
+        '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8',
+        '.json': 'application/json; charset=utf-8', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg'
+      };
+      res.writeHead(200, {
+        'Content-Disposition': `inline; filename="${encodeURIComponent(file.name)}"`,
+        'Content-Type': mimeMap[ext] || 'application/octet-stream'
+      });
+      return fs.createReadStream(file.path).pipe(res);
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/outbox-delete') {
+      const id = url.searchParams.get('id');
+      if (handlers.deleteOutboxFile) handlers.deleteOutboxFile(id);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: true }));
     }
 
     if (req.method === 'GET' && url.pathname === '/api/download') {

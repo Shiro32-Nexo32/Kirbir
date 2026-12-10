@@ -124,6 +124,7 @@ const DEFAULT_DATA = {
   ],
   todos: [],
   reminders: [],
+  mobileOutbox: [],
   quickNote: ''
 };
 
@@ -158,6 +159,7 @@ function loadData() {
       clipboardVault: Array.isArray(parsed.clipboardVault) ? parsed.clipboardVault : [],
       localEvents: Array.isArray(parsed.localEvents) ? parsed.localEvents : [],
       fileShelf: Array.isArray(parsed.fileShelf) ? parsed.fileShelf : [],
+      mobileOutbox: Array.isArray(parsed.mobileOutbox) ? parsed.mobileOutbox : [],
       pinnedWebs: Array.isArray(parsed.pinnedWebs) ? parsed.pinnedWebs : structuredClone(DEFAULT_DATA.pinnedWebs),
       todos: Array.isArray(parsed.todos) ? parsed.todos : [],
       reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
