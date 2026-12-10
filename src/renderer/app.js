@@ -303,7 +303,7 @@ function renderQuickLaunchDock() {
   if (!box) return;
   box.innerHTML = '';
   const icons = state.runtime.quickAppIcons || {};
-  (state.data.quickLaunchApps || []).slice(0, 8).forEach((appName) => {
+  (state.data.quickLaunchApps || []).forEach((appName) => {
     const btn = document.createElement('button');
     btn.className = 'quick-app-btn';
     btn.title = `Abrir ${appName}`;

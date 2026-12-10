@@ -347,7 +347,7 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 
 .quick-dock-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   padding-top: 2px;
 }
@@ -355,9 +355,17 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 .quick-dock-icons {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: nowrap;
-  overflow: hidden;
+  gap: 5px;
+  flex-wrap: wrap;
+  max-height: 62px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.quick-dock-icons::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .quick-app-btn, .quick-app-add {
