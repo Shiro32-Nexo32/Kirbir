@@ -4,6 +4,7 @@ const path = require('path');
 
 const MONITOR_SCRIPT = path.join(__dirname, 'win-monitor.ps1');
 const AUDIO_SCRIPT = path.join(__dirname, 'win-audio.ps1');
+const MEDIA_SCRIPT = path.join(__dirname, 'win-media.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
 
 function getWindowsNotifications() {
@@ -234,14 +235,8 @@ async function minimizeAllWindows() {
 }
 
 async function getSpotifyNowPlaying() {
-  const cmd = `
-    $p = Get-Process -Name 'Spotify' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -ne '' } | Select-Object -First 1
-    if ($p) { $p.MainWindowTitle } else { '' }
-  `;
-  const title = await runPowerShellCmd(cmd);
-  if (!title || title === 'Spotify' || title === 'Spotify Free' || title === 'Spotify Premium') {
-    return null;
-  }
+  const title = await runPowerShellFile(MEDIA_SCRIPT, [], 5000);
+  if (!title) return null;
   return title;
 }
 
