@@ -511,39 +511,44 @@ ipcMain.handle('mode:activate', async (_e, modeId, sleepOptions) => {
   runtime.elapsedSeconds = 0;
   runtime.rewardAchieved = false;
 
-  await winBridge.setDoNotDisturb(Boolean(mode.doNotDisturb));
-  if (mode.powerPlan && mode.powerPlan !== 'keep') {
-    await winBridge.setPowerPlan(mode.powerPlan);
-  }
-  if (Array.isArray(mode.closeApps)) {
-    for (const appName of mode.closeApps) {
-      await winBridge.killProcessByNameOrPid({ name: appName });
-    }
-  }
+  broadcastState();
+
+  // Fire everything in parallel so switching modes feels instantaneous
+  const tasks = [];
   if (Array.isArray(mode.openApps) && mode.openApps.length > 0) {
-    await winBridge.launchAppsBatch(mode.openApps);
+    tasks.push(winBridge.launchAppsBatch(mode.openApps));
   }
   if (Array.isArray(mode.urls)) {
     for (const url of mode.urls) {
-      await winBridge.openExternalTarget(url);
+      tasks.push(winBridge.openExternalTarget(url));
     }
   }
   if (mode.spotifyUri) {
-    await winBridge.openExternalTarget(mode.spotifyUri);
+    tasks.push(winBridge.openExternalTarget(mode.spotifyUri));
+  }
+  tasks.push(winBridge.setDoNotDisturb(Boolean(mode.doNotDisturb)));
+  if (mode.powerPlan && mode.powerPlan !== 'keep') {
+    tasks.push(winBridge.setPowerPlan(mode.powerPlan));
+  }
+  if (Array.isArray(mode.closeApps) && mode.closeApps.length > 0) {
+    for (const appName of mode.closeApps) {
+      tasks.push(winBridge.killProcessByNameOrPid({ name: appName }));
+    }
   }
 
   if (mode.isSleepMode && sleepOptions) {
     if (sleepOptions.immediateUrl) {
-      await winBridge.openExternalTarget(sleepOptions.immediateUrl);
+      tasks.push(winBridge.openExternalTarget(sleepOptions.immediateUrl));
     }
     if (sleepOptions.minutes > 0 && sleepOptions.action && sleepOptions.action !== 'none') {
       runtime.sleepTimerRemaining = sleepOptions.minutes * 60;
       runtime.sleepTimerAction = sleepOptions.action;
       runtime.sleepTimerUrl = sleepOptions.actionUrl || '';
+      broadcastState();
     }
   }
 
-  broadcastState();
+  Promise.allSettled(tasks);
   return true;
 });
 

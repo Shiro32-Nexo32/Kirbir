@@ -3,52 +3,33 @@ param(
     [string]$TargetsJson
 )
 
-Add-Type @"
-using System;
-using System.Runtime.InteropServices;
-
-public class WinFocusNative {
-    [DllImport("user32.dll")]
-    public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-
-    [DllImport("user32.dll")]
-    public static extern bool SetForegroundWindow(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    public static extern bool IsIconic(IntPtr hWnd);
-}
-"@
-
+$ErrorActionPreference = 'SilentlyContinue'
 $items = $TargetsJson | ConvertFrom-Json
 if (-not ($items -is [System.Array])) { $items = @($items) }
 
+$ws = New-Object -ComObject WScript.Shell
 $allProcs = Get-Process | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero }
 
 foreach ($item in $items) {
     $name = [string]$item.name
+    $procKey = ([string]$item.process -replace '\.exe$','')
     $path = [string]$item.target
-    $clean = ($name -replace '\.exe$','')
+    if (-not $procKey) { $procKey = ($name -replace '\.exe$','') }
 
-    # 1. Check if already open -> bring to foreground!
     $running = $allProcs | Where-Object {
-        $_.ProcessName -ieq $clean -or
-        $_.ProcessName -ilike "*$clean*" -or
-        $_.MainWindowTitle -ilike "*$clean*"
+        $_.ProcessName -ieq $procKey -or
+        $_.ProcessName -ieq ($name -replace '\.exe$','') -or
+        $_.MainWindowTitle -ilike "*$name*"
     } | Select-Object -First 1
 
     if ($running) {
-        $hwnd = $running.MainWindowHandle
-        if ([WinFocusNative]::IsIconic($hwnd)) {
-            [void][WinFocusNative]::ShowWindow($hwnd, 9) # SW_RESTORE
-        }
-        [void][WinFocusNative]::SetForegroundWindow($hwnd)
+        [void]$ws.AppActivate($running.Id)
         continue
     }
 
-    # 2. Otherwise launch immediately
     if ($path -and (Test-Path $path)) {
         Start-Process -FilePath $path
     } elseif ($name) {
-        try { Start-Process -FilePath $name } catch {}
+        Start-Process -FilePath $name
     }
 }

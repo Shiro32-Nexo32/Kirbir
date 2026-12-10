@@ -224,6 +224,7 @@ async function launchAppsBatch(appTargets) {
     const match = apps.find((a) => a.name.toLowerCase() === lower || a.process.toLowerCase() === lower);
     return {
       name,
+      process: match ? match.process : name,
       target: match ? match.target : name
     };
   });

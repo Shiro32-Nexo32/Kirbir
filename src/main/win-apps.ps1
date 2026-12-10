@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'SilentlyContinue'
 $apps = @{}
+$ws = New-Object -ComObject WScript.Shell
 
 $roots = @(
     "$env:APPDATA\Microsoft\Windows\Start Menu\Programs",
@@ -12,10 +13,17 @@ foreach ($root in $roots) {
             $name = $_.BaseName
             if ($name -notmatch 'Uninstall|Desinstalar|Readme|Help|Manual|Website|Update') {
                 if (-not $apps.ContainsKey($name.ToLower())) {
+                    $procName = $name
+                    try {
+                        $sc = $ws.CreateShortcut($_.FullName)
+                        if ($sc.TargetPath) {
+                            $procName = [System.IO.Path]::GetFileNameWithoutExtension($sc.TargetPath)
+                        }
+                    } catch {}
                     $apps[$name.ToLower()] = [PSCustomObject]@{
                         name = $name
                         target = $_.FullName
-                        process = $name
+                        process = $procName
                     }
                 }
             }
