@@ -250,6 +250,10 @@ function createWindow() {
 
   mainWindow.setAlwaysOnTop(true, 'screen-saver');
   mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.showInactive();
+    mainWindow.setAlwaysOnTop(true, 'screen-saver');
+  });
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 }
 
