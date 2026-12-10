@@ -410,9 +410,10 @@ async function refreshQuickAppIcons() {
   for (const name of (appData.quickLaunchApps || [])) {
     const lower = name.toLowerCase();
     const match = apps.find((a) => a.name.toLowerCase() === lower || a.process.toLowerCase() === lower);
-    if (match && match.target && !match.target.startsWith('shell:')) {
+    const iconTarget = match?.exePath && match.exePath.toLowerCase().endsWith('.exe') ? match.exePath : null;
+    if (iconTarget && fs.existsSync(iconTarget)) {
       try {
-        const img = await app.getFileIcon(match.target, { size: 'normal' });
+        const img = await app.getFileIcon(iconTarget, { size: 'normal' });
         if (!img.isEmpty()) icons[name] = img.toDataURL();
       } catch {}
     }

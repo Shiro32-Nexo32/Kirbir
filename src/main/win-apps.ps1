@@ -14,15 +14,18 @@ foreach ($root in $roots) {
             if ($name -notmatch 'Uninstall|Desinstalar|Readme|Help|Manual|Website|Update') {
                 if (-not $apps.ContainsKey($name.ToLower())) {
                     $procName = $name
+                    $exePath = ""
                     try {
                         $sc = $ws.CreateShortcut($_.FullName)
                         if ($sc.TargetPath) {
+                            $exePath = $sc.TargetPath
                             $procName = [System.IO.Path]::GetFileNameWithoutExtension($sc.TargetPath)
                         }
                     } catch {}
                     $apps[$name.ToLower()] = [PSCustomObject]@{
                         name = $name
                         target = $_.FullName
+                        exePath = $exePath
                         process = $procName
                     }
                 }
@@ -39,6 +42,7 @@ if (Test-Path "$env:LOCALAPPDATA\Programs") {
                 $apps[$name.ToLower()] = [PSCustomObject]@{
                     name = $name
                     target = $_.FullName
+                    exePath = $_.FullName
                     process = $name
                 }
             }

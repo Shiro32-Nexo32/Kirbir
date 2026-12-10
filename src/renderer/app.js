@@ -308,7 +308,15 @@ function renderQuickLaunchDock() {
     btn.className = 'quick-app-btn';
     btn.title = `Abrir ${appName}`;
     if (icons[appName]) {
-      btn.innerHTML = `<img src="${icons[appName]}" alt="${appName}" />`;
+      const img = document.createElement('img');
+      img.src = icons[appName];
+      img.alt = appName;
+      img.onerror = () => {
+        btn.style.background = getAppBadgeColor(appName);
+        btn.style.color = '#fff';
+        btn.textContent = appName[0].toUpperCase();
+      };
+      btn.appendChild(img);
     } else {
       btn.style.background = getAppBadgeColor(appName);
       btn.style.color = '#fff';
