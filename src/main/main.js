@@ -52,25 +52,20 @@ function getKirbyAssets() {
   return result;
 }
 
-function getBoundsForMode(mode) {
+function getOverlayBounds() {
   const display = screen.getPrimaryDisplay();
   const { x: areaX, y: areaY, width: screenW } = display.workArea;
-  const sizes = {
-    collapsed: { w: 72, h: 72 },
-    pill: { w: 430, h: 56 },
-    expanded: { w: 560, h: 570 }
-  };
-  const { w, h } = sizes[mode] || sizes.collapsed;
+  const w = 640;
+  const h = 420;
   const x = Math.round(areaX + (screenW - w) / 2);
-  return { x, y: areaY + 8, width: w, height: h };
+  return { x, y: areaY, width: w, height: h };
 }
 
 function applyWindowMode(mode) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   currentWindowMode = mode;
-  const bounds = getBoundsForMode(mode);
-  mainWindow.setBounds(bounds, true);
   if (mode === 'expanded') {
+    mainWindow.setIgnoreMouseEvents(false);
     mainWindow.focus();
   }
 }
@@ -230,7 +225,7 @@ function startTimers() {
 }
 
 function createWindow() {
-  const bounds = getBoundsForMode('collapsed');
+  const bounds = getOverlayBounds();
   mainWindow = new BrowserWindow({
     ...bounds,
     frame: false,
@@ -249,6 +244,7 @@ function createWindow() {
 
   mainWindow.setAlwaysOnTop(true, 'screen-saver');
   mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
+  mainWindow.setIgnoreMouseEvents(true, { forward: true });
   mainWindow.once('ready-to-show', () => {
     mainWindow.showInactive();
     mainWindow.setAlwaysOnTop(true, 'screen-saver');
@@ -283,6 +279,15 @@ ipcMain.handle('app:get-state', () => ({
 
 ipcMain.on('window:set-mode', (_e, mode) => {
   applyWindowMode(mode);
+});
+
+ipcMain.on('window:ignore-mouse', (_e, ignore) => {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (ignore) {
+    mainWindow.setIgnoreMouseEvents(true, { forward: true });
+  } else {
+    mainWindow.setIgnoreMouseEvents(false);
+  }
 });
 
 ipcMain.handle('settings:save', async (_e, newSettings) => {

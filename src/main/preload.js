@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('kirbyAPI', {
   getInitialState: () => ipcRenderer.invoke('app:get-state'),
   setWindowMode: (mode) => ipcRenderer.send('window:set-mode', mode),
+  setIgnoreMouse: (ignore) => ipcRenderer.send('window:ignore-mouse', ignore),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   saveModes: (modes) => ipcRenderer.invoke('modes:save', modes),
   activateMode: (modeId, sleepOptions) => ipcRenderer.invoke('mode:activate', modeId, sleepOptions),
