@@ -106,14 +106,19 @@ html, body {
   box-shadow: 0 2px 10px rgba(244, 114, 182, 0.45);
 }
 
-/* 2. PILL (FLUSH TOP HARDWARE NOTCH) */
+/* 2. PILL (FLUSH TOP HARDWARE NOTCH - SLEEK & COMPACT) */
 .island-shell.state-pill {
-  width: 320px;
-  height: 32px;
-  border-radius: 0 0 18px 18px;
+  width: 264px;
+  height: 28px;
+  border-radius: 0 0 16px 16px;
   background: var(--notch-bg);
   cursor: pointer;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.2s ease, width 0.36s cubic-bezier(0.22, 1.15, 0.36, 1), height 0.36s cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+
+.island-shell.is-peeking {
+  opacity: 0.22 !important;
 }
 
 /* 3. EXPANDED (EXACT LOW-PROFILE HARDWARE NOTCH PROPORTIONS) */

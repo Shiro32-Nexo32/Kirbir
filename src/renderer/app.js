@@ -611,19 +611,26 @@ function renderAll() {
 
 shell.addEventListener('mouseenter', () => {
   clearTimeout(leaveTimer);
-  window.kirbyAPI.setIgnoreMouse(false);
   if (uiMode !== 'expanded') {
-    hoverTimer = setTimeout(() => setUiMode('expanded'), 450);
+    // Keep click-through active & fade to 22% so user sees & clicks Opera tabs underneath!
+    shell.classList.add('is-peeking');
+    hoverTimer = setTimeout(() => {
+      shell.classList.remove('is-peeking');
+      setUiMode('expanded');
+    }, 2000);
+  } else {
+    window.kirbyAPI.setIgnoreMouse(false);
   }
 });
 
 shell.addEventListener('mouseleave', () => {
   clearTimeout(hoverTimer);
+  shell.classList.remove('is-peeking');
   if (uiMode === 'expanded') {
     leaveTimer = setTimeout(() => {
       setUiMode(getIdleBaseMode());
       window.kirbyAPI.setIgnoreMouse(true);
-    }, 3000);
+    }, 2000);
   } else {
     window.kirbyAPI.setIgnoreMouse(true);
   }
