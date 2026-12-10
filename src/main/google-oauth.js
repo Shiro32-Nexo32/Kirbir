@@ -198,27 +198,39 @@ function normalizeGCalDate(startObj) {
   return new Date(y, (m || 1) - 1, d || 1, 0, 0, 0).toISOString();
 }
 
-// CALENDAR API
+// CALENDAR API (ALL CALENDARS: primary + secondary calendars like Entregas/Universidad/Festivos)
 async function listCalendarEvents() {
   const min = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const max = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
-  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(min)}&timeMax=${encodeURIComponent(max)}&singleEvents=true&orderBy=startTime&maxResults=250`;
-  const data = await googleFetch(url);
-  if (!data?.items) return [];
-  return data.items.map((item) => {
-    const title = item.summary || 'Sin título';
-    let color = GCAL_COLORS[item.colorId] || '#3b82f6';
-    if (!item.colorId && /entrega|test|examen|pec/i.test(title)) color = '#ef4444';
-    return {
-      id: item.id,
-      title,
-      start: normalizeGCalDate(item.start),
-      end: normalizeGCalDate(item.end),
-      allDay: Boolean(item.start?.date && !item.start?.dateTime),
-      color,
-      source: 'google_api'
-    };
-  });
+
+  const calList = await googleFetch('https://www.googleapis.com/calendar/v3/users/me/calendarList');
+  const calendars = calList?.items?.length
+    ? calList.items
+    : [{ id: 'primary', backgroundColor: '#3b82f6' }];
+
+  const allEvents = [];
+  await Promise.allSettled(calendars.map(async (cal) => {
+    const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal.id)}/events?timeMin=${encodeURIComponent(min)}&timeMax=${encodeURIComponent(max)}&singleEvents=true&orderBy=startTime&maxResults=120`;
+    const data = await googleFetch(url);
+    if (!data?.items) return;
+    for (const item of data.items) {
+      const title = item.summary || 'Sin título';
+      let color = GCAL_COLORS[item.colorId] || cal.backgroundColor || '#3b82f6';
+      if (!item.colorId && !cal.backgroundColor && /entrega|test|examen|pec/i.test(title)) color = '#ef4444';
+      allEvents.push({
+        id: item.id,
+        title,
+        start: normalizeGCalDate(item.start),
+        end: normalizeGCalDate(item.end),
+        allDay: Boolean(item.start?.date && !item.start?.dateTime),
+        color,
+        source: 'google_api'
+      });
+    }
+  }));
+
+  allEvents.sort((a, b) => new Date(a.start) - new Date(b.start));
+  return allEvents;
 }
 
 async function createCalendarEvent({ title, start, end }) {

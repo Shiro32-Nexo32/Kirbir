@@ -1363,8 +1363,9 @@ document.getElementById('btn-google-auth').onclick = async () => {
     showToastWithKirby('Primero carga credentials.json', 'angry');
     return;
   }
-  const ok = await window.kirbyAPI.loginGoogle();
-  if (ok) showToastWithKirby('☁️ ¡Google conectado!', 'chill');
+  const res = await window.kirbyAPI.loginGoogle();
+  if (res === true || res?.ok) showToastWithKirby('☁️ ¡Google conectado!', 'chill');
+  else showToastWithKirby(`Error Google: ${res?.error || 'cancelado'}`, 'angry');
 };
 document.getElementById('btn-relaunch-app').onclick = () => window.kirbyAPI.relaunchApp();
 document.getElementById('btn-quit-app').onclick = () => window.kirbyAPI.quitApp();

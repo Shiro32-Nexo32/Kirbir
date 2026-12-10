@@ -1059,9 +1059,9 @@ ipcMain.handle('google:login', async () => {
     await googleOAuth.startLogin();
     await syncGoogleCalendarEvents();
     broadcastState();
-    return true;
-  } catch {
-    return false;
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Error OAuth' };
   }
 });
 
