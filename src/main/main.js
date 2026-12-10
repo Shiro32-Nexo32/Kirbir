@@ -96,7 +96,7 @@ function getOverlayBounds() {
   const idx = Number(appData?.settings?.displayIndex) || 0;
   const display = displays[idx] || screen.getPrimaryDisplay();
   const { x: areaX, y: areaY, width: screenW } = display.workArea;
-  const w = 680;
+  const w = 740;
   const h = 280;
   const x = Math.round(areaX + (screenW - w) / 2);
   return { x, y: areaY, width: w, height: h };

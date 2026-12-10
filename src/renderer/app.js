@@ -81,6 +81,8 @@ function setUiMode(next) {
     window.kirbyAPI.setIgnoreMouse(false);
     refreshQuickAndAudio();
   }
+  const outside = document.getElementById('kirby-outside-slot');
+  if (outside) outside.classList.toggle('hidden', next !== 'expanded');
 }
 
 function syncBaseViewMode() {
@@ -130,7 +132,8 @@ function renderTopViews() {
   const mood = getCurrentKirbyMood();
   renderKirbyInto(document.getElementById('kirby-ball-slot'), mood);
   renderKirbyInto(document.getElementById('kirby-pill-slot'), mood);
-  renderKirbyInto(document.getElementById('kirby-header-slot'), mood);
+  renderKirbyInto(document.getElementById('kirby-outside-slot'), mood);
+  document.getElementById('kirby-outside-slot').classList.toggle('hidden', uiMode !== 'expanded');
 
   const now = new Date();
   const datePart = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -635,6 +638,11 @@ shell.addEventListener('mouseleave', () => {
     window.kirbyAPI.setIgnoreMouse(true);
   }
 });
+
+document.getElementById('kirby-outside-slot').onclick = () => {
+  setUiMode(getIdleBaseMode());
+  window.kirbyAPI.setIgnoreMouse(true);
+};
 
 document.querySelectorAll('[data-subview]').forEach((btn) => {
   btn.addEventListener('click', () => openSubview(btn.dataset.subview, btn.dataset.title));

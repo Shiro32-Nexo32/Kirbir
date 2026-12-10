@@ -49,6 +49,27 @@ html, body {
   padding-top: 0;
 }
 
+.island-anchor {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.kirby-outside {
+  position: absolute;
+  left: -46px;
+  top: 10px;
+  width: 38px;
+  height: 38px;
+  cursor: pointer;
+  z-index: 5;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+  transition: transform 0.2s ease;
+}
+
+.kirby-outside:hover { transform: scale(1.1); }
+.kirby-outside img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+
 .island-shell {
   position: relative;
   overflow: hidden;

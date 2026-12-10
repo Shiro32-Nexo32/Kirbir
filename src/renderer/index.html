@@ -11,7 +11,9 @@
 </head>
 <body>
   <div id="stage" class="stage">
-    <div id="island-shell" class="island-shell state-collapsed theme-neon">
+    <div class="island-anchor">
+      <div id="kirby-outside-slot" class="kirby-outside hidden" title="Clic para recoger"></div>
+      <div id="island-shell" class="island-shell state-collapsed theme-neon">
 
       <!-- 1. COLLAPSED: KIRBY -->
       <div id="view-collapsed" class="view-collapsed">
@@ -41,7 +43,6 @@
         <!-- TOP BAR -->
         <header class="notch-top">
           <div class="top-left">
-            <div class="kirby-mini" id="kirby-header-slot"></div>
             <span id="page-title" class="page-title">Today</span>
           </div>
 
@@ -320,6 +321,7 @@
           <button class="c-dot" data-subview="settings" data-title="Ajustes" title="Ajustes"></button>
         </footer>
       </div>
+    </div>
     </div>
   </div>
 
