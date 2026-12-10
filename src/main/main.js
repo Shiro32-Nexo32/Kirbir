@@ -1,0 +1,475 @@
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, clipboard, shell, dialog } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const store = require('./store');
+const winBridge = require('./win-bridge');
+const calendar = require('./calendar');
+
+let mainWindow = null;
+let appData = null;
+let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
+let isHiddenByFullscreen = false;
+
+const runtime = {
+  activeModeId: null,
+  modeStartedAt: null,
+  elapsedSeconds: 0,
+  rewardAchieved: false,
+  sleepTimerRemaining: 0,
+  sleepTimerAction: null,
+  sleepTimerUrl: '',
+  nowPlaying: null,
+  battery: { hasBattery: false, percent: 100, charging: true },
+  processes: [],
+  idleAlertApp: null,
+  procrastinationAlertApp: null,
+  upcomingEvent: null,
+  googleEvents: []
+};
+
+const lastSeenActive = new Map(); // processName.toLowerCase() -> timestamp
+const ignoredIdleApps = new Set();
+const snoozedForbiddenApps = new Set();
+
+const KIRBY_DIR = path.join(__dirname, '..', '..', 'assets', 'kirby');
+
+function getKirbyAssets() {
+  const moods = ['idle', 'study', 'sleep', 'angry', 'battery', 'gaming', 'code', 'chill'];
+  const exts = ['.png', '.gif', '.webp', '.jpg', '.jpeg'];
+  const result = {};
+
+  for (const mood of moods) {
+    for (const ext of exts) {
+      const candidate = path.join(KIRBY_DIR, `kirby-${mood}${ext}`);
+      if (fs.existsSync(candidate)) {
+        result[mood] = `file:///${candidate.replace(/\\/g, '/')}`;
+        break;
+      }
+    }
+  }
+  return result;
+}
+
+function getBoundsForMode(mode) {
+  const display = screen.getPrimaryDisplay();
+  const { width: screenW } = display.workAreaSize;
+  const sizes = {
+    collapsed: { w: 72, h: 72 },
+    pill: { w: 430, h: 56 },
+    expanded: { w: 560, h: 570 }
+  };
+  const { w, h } = sizes[mode] || sizes.collapsed;
+  const x = Math.round((screenW - w) / 2);
+  return { x, y: 8, width: w, height: h };
+}
+
+function applyWindowMode(mode) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  currentWindowMode = mode;
+  const bounds = getBoundsForMode(mode);
+  mainWindow.setFocusable(mode === 'expanded');
+  mainWindow.setBounds(bounds, true);
+  if (mode === 'expanded') {
+    mainWindow.focus();
+  }
+}
+
+function broadcastState() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send('state:update', {
+    data: appData,
+    runtime,
+    kirbyAssets: getKirbyAssets()
+  });
+}
+
+function registerPanicShortcut() {
+  globalShortcut.unregisterAll();
+  const shortcut = appData.settings.panicShortcut || 'CommandOrControl+Shift+H';
+  try {
+    globalShortcut.register(shortcut, () => {
+      winBridge.minimizeAllWindows();
+    });
+  } catch {
+    // Ignore invalid shortcut string
+  }
+}
+
+async function runWatcherTick() {
+  const snap = await winBridge.getMonitorSnapshot();
+  if (!snap) return;
+
+  if (snap.isFullscreen && currentWindowMode !== 'expanded') {
+    if (!isHiddenByFullscreen) {
+      isHiddenByFullscreen = true;
+      mainWindow.hide();
+    }
+    return;
+  } else if (isHiddenByFullscreen) {
+    isHiddenByFullscreen = false;
+    mainWindow.showInactive();
+  }
+
+  runtime.battery = snap.battery || runtime.battery;
+  runtime.processes = snap.processes || [];
+
+  const now = Date.now();
+  const fgLower = (snap.foregroundName || '').toLowerCase();
+  if (fgLower) {
+    lastSeenActive.set(fgLower, now);
+  }
+
+  // Track running windowed processes
+  const whitelist = new Set((appData.settings.whitelistedApps || []).map((s) => s.toLowerCase()));
+  const idleThresholdMs = (Number(appData.settings.idleMinutes) || 60) * 60 * 1000;
+  let foundIdle = null;
+
+  for (const proc of runtime.processes) {
+    const key = proc.name.toLowerCase();
+    if (!lastSeenActive.has(key)) {
+      lastSeenActive.set(key, now);
+    }
+    if (whitelist.has(key) || ignoredIdleApps.has(key)) continue;
+    const elapsed = now - lastSeenActive.get(key);
+    if (elapsed >= idleThresholdMs && proc.ramMb >= 40) {
+      foundIdle = { ...proc, idleMinutes: Math.floor(elapsed / 60000) };
+      break;
+    }
+  }
+  runtime.idleAlertApp = foundIdle;
+
+  // Anti-procrastination check
+  let foundForbidden = null;
+  if (runtime.activeModeId) {
+    const mode = appData.modes.find((m) => m.id === runtime.activeModeId);
+    if (mode && Array.isArray(mode.forbiddenApps) && mode.forbiddenApps.length > 0) {
+      const forbiddenSet = new Set(mode.forbiddenApps.map((s) => s.toLowerCase()));
+      for (const proc of runtime.processes) {
+        const key = proc.name.toLowerCase();
+        if (forbiddenSet.has(key) && !snoozedForbiddenApps.has(key)) {
+          foundForbidden = proc;
+          break;
+        }
+      }
+    }
+  }
+  runtime.procrastinationAlertApp = foundForbidden;
+
+  // Spotify now playing
+  runtime.nowPlaying = await winBridge.getSpotifyNowPlaying();
+
+  // Upcoming calendar alert
+  const allEvents = [...runtime.googleEvents, ...(appData.localEvents || [])];
+  const alertWindowMs = (Number(appData.settings.calendarAlertMinutes) || 10) * 60 * 1000;
+  runtime.upcomingEvent = allEvents.find((ev) => {
+    const diff = new Date(ev.start).getTime() - now;
+    return diff > -60000 && diff <= alertWindowMs;
+  }) || null;
+
+  broadcastState();
+}
+
+function startTimers() {
+  setInterval(() => {
+    let changed = false;
+
+    if (runtime.activeModeId && runtime.modeStartedAt) {
+      runtime.elapsedSeconds = Math.floor((Date.now() - runtime.modeStartedAt) / 1000);
+      const mode = appData.modes.find((m) => m.id === runtime.activeModeId);
+      if (mode && mode.rewardMinutes > 0 && !runtime.rewardAchieved) {
+        if (runtime.elapsedSeconds >= mode.rewardMinutes * 60) {
+          runtime.rewardAchieved = true;
+          mainWindow.webContents.send('alert:push', {
+            type: 'reward',
+            title: `¡Meta conseguida! ${mode.rewardEmoji || '🎉'} ${mode.rewardLabel || ''}`
+          });
+        }
+      }
+      changed = true;
+    }
+
+    if (runtime.sleepTimerRemaining > 0) {
+      runtime.sleepTimerRemaining -= 1;
+      changed = true;
+      if (runtime.sleepTimerRemaining === 0) {
+        const action = runtime.sleepTimerAction;
+        const url = runtime.sleepTimerUrl;
+        runtime.sleepTimerAction = null;
+        runtime.sleepTimerUrl = '';
+        winBridge.executeSleepAction(action, url);
+      }
+    }
+
+    if (changed) {
+      broadcastState();
+    }
+  }, 1000);
+
+  setInterval(runWatcherTick, 8000);
+  setTimeout(runWatcherTick, 1500);
+
+  // Refresh Google Calendar every 5 minutes
+  setInterval(async () => {
+    if (appData.settings.googleIcsUrl) {
+      runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
+      broadcastState();
+    }
+  }, 5 * 60 * 1000);
+}
+
+function createWindow() {
+  const bounds = getBoundsForMode('collapsed');
+  mainWindow = new BrowserWindow({
+    ...bounds,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    focusable: false,
+    hasShadow: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  mainWindow.setAlwaysOnTop(true, 'screen-saver');
+  mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
+  mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+}
+
+app.whenReady().then(async () => {
+  appData = store.loadData();
+  if (appData.settings.googleIcsUrl) {
+    runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
+  }
+  createWindow();
+  registerPanicShortcut();
+  startTimers();
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+});
+
+// IPC Handlers
+ipcMain.handle('app:get-state', () => ({
+  data: appData,
+  runtime,
+  kirbyAssets: getKirbyAssets()
+}));
+
+ipcMain.on('window:set-mode', (_e, mode) => {
+  applyWindowMode(mode);
+});
+
+ipcMain.handle('settings:save', async (_e, newSettings) => {
+  const prevIcs = appData.settings.googleIcsUrl;
+  appData.settings = { ...appData.settings, ...newSettings };
+  store.saveData(appData);
+  registerPanicShortcut();
+  if (appData.settings.googleIcsUrl && appData.settings.googleIcsUrl !== prevIcs) {
+    runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
+  }
+  broadcastState();
+  return appData.settings;
+});
+
+ipcMain.handle('modes:save', (_e, newModes) => {
+  appData.modes = newModes;
+  store.saveData(appData);
+  broadcastState();
+  return appData.modes;
+});
+
+ipcMain.handle('mode:activate', async (_e, modeId, sleepOptions) => {
+  const mode = appData.modes.find((m) => m.id === modeId);
+  if (!mode) return false;
+
+  snoozedForbiddenApps.clear();
+  runtime.activeModeId = mode.id;
+  runtime.modeStartedAt = Date.now();
+  runtime.elapsedSeconds = 0;
+  runtime.rewardAchieved = false;
+
+  await winBridge.setDoNotDisturb(Boolean(mode.doNotDisturb));
+  if (mode.powerPlan && mode.powerPlan !== 'keep') {
+    await winBridge.setPowerPlan(mode.powerPlan);
+  }
+  if (Array.isArray(mode.closeApps)) {
+    for (const appName of mode.closeApps) {
+      await winBridge.killProcessByNameOrPid({ name: appName });
+    }
+  }
+  if (Array.isArray(mode.urls)) {
+    for (const url of mode.urls) {
+      await winBridge.openExternalTarget(url);
+    }
+  }
+  if (mode.spotifyUri) {
+    await winBridge.openExternalTarget(mode.spotifyUri);
+  }
+
+  if (mode.isSleepMode && sleepOptions) {
+    if (sleepOptions.immediateUrl) {
+      await winBridge.openExternalTarget(sleepOptions.immediateUrl);
+    }
+    if (sleepOptions.minutes > 0 && sleepOptions.action && sleepOptions.action !== 'none') {
+      runtime.sleepTimerRemaining = sleepOptions.minutes * 60;
+      runtime.sleepTimerAction = sleepOptions.action;
+      runtime.sleepTimerUrl = sleepOptions.actionUrl || '';
+    }
+  }
+
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('mode:stop', async () => {
+  runtime.activeModeId = null;
+  runtime.modeStartedAt = null;
+  runtime.elapsedSeconds = 0;
+  runtime.rewardAchieved = false;
+  runtime.procrastinationAlertApp = null;
+  snoozedForbiddenApps.clear();
+  await winBridge.setDoNotDisturb(false);
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('sleep:cancel', () => {
+  runtime.sleepTimerRemaining = 0;
+  runtime.sleepTimerAction = null;
+  runtime.sleepTimerUrl = '';
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('system:open-url', (_e, url) => winBridge.openExternalTarget(url));
+ipcMain.handle('system:panic', () => winBridge.minimizeAllWindows());
+
+ipcMain.handle('watcher:kill-app', async (_e, target) => {
+  await winBridge.killProcessByNameOrPid(target);
+  runtime.idleAlertApp = null;
+  runtime.procrastinationAlertApp = null;
+  await runWatcherTick();
+  return true;
+});
+
+ipcMain.handle('watcher:ignore-idle', (_e, name) => {
+  if (name) ignoredIdleApps.add(name.toLowerCase());
+  runtime.idleAlertApp = null;
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('watcher:snooze-forbidden', (_e, name) => {
+  if (name) snoozedForbiddenApps.add(name.toLowerCase());
+  runtime.procrastinationAlertApp = null;
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('audio:status', () => winBridge.getAudioStatus());
+ipcMain.handle('audio:set-master', (_e, val) => winBridge.setMasterVolume(val));
+ipcMain.handle('audio:toggle-mic', () => winBridge.toggleMicMute());
+ipcMain.handle('audio:set-app', (_e, pid, val) => winBridge.setAppVolume(pid, val));
+ipcMain.handle('audio:switch-device', (_e, id) => winBridge.switchAudioDevice(id));
+ipcMain.handle('audio:media-key', (_e, key) => winBridge.sendMediaKey(key));
+
+ipcMain.handle('clipboard:capture', () => {
+  const text = clipboard.readText();
+  if (!text || !text.trim()) return appData.clipboardVault;
+  appData.clipboardVault.unshift({
+    id: String(Date.now()),
+    label: text.trim().slice(0, 36),
+    text: text.trim(),
+    createdAt: new Date().toISOString()
+  });
+  store.saveData(appData);
+  broadcastState();
+  return appData.clipboardVault;
+});
+
+ipcMain.handle('clipboard:add', (_e, text, label) => {
+  if (!text || !text.trim()) return appData.clipboardVault;
+  appData.clipboardVault.unshift({
+    id: String(Date.now()),
+    label: (label && label.trim()) || text.trim().slice(0, 36),
+    text: text.trim(),
+    createdAt: new Date().toISOString()
+  });
+  store.saveData(appData);
+  broadcastState();
+  return appData.clipboardVault;
+});
+
+ipcMain.handle('clipboard:copy', (_e, text) => {
+  clipboard.writeText(text || '');
+  return true;
+});
+
+ipcMain.handle('clipboard:delete', (_e, id) => {
+  appData.clipboardVault = appData.clipboardVault.filter((i) => i.id !== id);
+  store.saveData(appData);
+  broadcastState();
+  return appData.clipboardVault;
+});
+
+ipcMain.handle('calendar:refresh', async () => {
+  if (appData.settings.googleIcsUrl) {
+    runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
+  }
+  broadcastState();
+  return { googleEvents: runtime.googleEvents, localEvents: appData.localEvents };
+});
+
+ipcMain.handle('calendar:add-local', (_e, ev) => {
+  const item = {
+    id: String(Date.now()),
+    title: ev.title || 'Evento',
+    start: ev.start,
+    end: ev.end,
+    source: 'local'
+  };
+  appData.localEvents.push(item);
+  appData.localEvents.sort((a, b) => new Date(a.start) - new Date(b.start));
+  store.saveData(appData);
+  broadcastState();
+  return appData.localEvents;
+});
+
+ipcMain.handle('calendar:delete-local', (_e, id) => {
+  appData.localEvents = appData.localEvents.filter((e) => e.id !== id);
+  store.saveData(appData);
+  broadcastState();
+  return appData.localEvents;
+});
+
+ipcMain.handle('calendar:export-ics', async (_e, ev) => {
+  const content = calendar.buildIcsContent(ev);
+  const { filePath } = await dialog.showSaveDialog({
+    title: 'Exportar evento (.ics)',
+    defaultPath: `${(ev.title || 'evento').replace(/[^a-zA-Z0-9_-]/g, '_')}.ics`,
+    filters: [{ name: 'Calendario ICS', extensions: ['ics'] }]
+  });
+  if (filePath) {
+    fs.writeFileSync(filePath, content, 'utf-8');
+    return true;
+  }
+  return false;
+});
+
+ipcMain.handle('calendar:open-google', (_e, ev) => {
+  const url = calendar.buildGoogleCalendarTemplateUrl(ev);
+  return winBridge.openExternalTarget(url);
+});
+
+ipcMain.handle('assets:open-kirby-folder', () => {
+  fs.mkdirSync(KIRBY_DIR, { recursive: true });
+  return shell.openPath(KIRBY_DIR);
+});
+
+ipcMain.handle('assets:list-kirby', () => getKirbyAssets());

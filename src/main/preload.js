@@ -1,0 +1,41 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('kirbyAPI', {
+  getInitialState: () => ipcRenderer.invoke('app:get-state'),
+  setWindowMode: (mode) => ipcRenderer.send('window:set-mode', mode),
+  saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
+  saveModes: (modes) => ipcRenderer.invoke('modes:save', modes),
+  activateMode: (modeId, sleepOptions) => ipcRenderer.invoke('mode:activate', modeId, sleepOptions),
+  stopMode: () => ipcRenderer.invoke('mode:stop'),
+  cancelSleepTimer: () => ipcRenderer.invoke('sleep:cancel'),
+
+  openUrl: (url) => ipcRenderer.invoke('system:open-url', url),
+  panicMinimize: () => ipcRenderer.invoke('system:panic'),
+  killApp: (target) => ipcRenderer.invoke('watcher:kill-app', target),
+  ignoreIdleApp: (name) => ipcRenderer.invoke('watcher:ignore-idle', name),
+  snoozeForbiddenApp: (name) => ipcRenderer.invoke('watcher:snooze-forbidden', name),
+
+  getAudioStatus: () => ipcRenderer.invoke('audio:status'),
+  setMasterVolume: (val) => ipcRenderer.invoke('audio:set-master', val),
+  toggleMicMute: () => ipcRenderer.invoke('audio:toggle-mic'),
+  setAppVolume: (pid, val) => ipcRenderer.invoke('audio:set-app', pid, val),
+  switchAudioDevice: (id) => ipcRenderer.invoke('audio:switch-device', id),
+  sendMediaKey: (key) => ipcRenderer.invoke('audio:media-key', key),
+
+  captureClipboard: () => ipcRenderer.invoke('clipboard:capture'),
+  addClipboardItem: (text, label) => ipcRenderer.invoke('clipboard:add', text, label),
+  copyClipboardItem: (text) => ipcRenderer.invoke('clipboard:copy', text),
+  deleteClipboardItem: (id) => ipcRenderer.invoke('clipboard:delete', id),
+
+  refreshCalendar: () => ipcRenderer.invoke('calendar:refresh'),
+  addLocalEvent: (event) => ipcRenderer.invoke('calendar:add-local', event),
+  deleteLocalEvent: (id) => ipcRenderer.invoke('calendar:delete-local', id),
+  exportEventIcs: (event) => ipcRenderer.invoke('calendar:export-ics', event),
+  openEventInGoogle: (event) => ipcRenderer.invoke('calendar:open-google', event),
+
+  openKirbyFolder: () => ipcRenderer.invoke('assets:open-kirby-folder'),
+  reloadKirbyAssets: () => ipcRenderer.invoke('assets:list-kirby'),
+
+  onStateUpdate: (cb) => ipcRenderer.on('state:update', (_e, payload) => cb(payload)),
+  onAlert: (cb) => ipcRenderer.on('alert:push', (_e, alert) => cb(alert))
+});

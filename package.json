@@ -1,0 +1,17 @@
+{
+  "name": "kirby-island",
+  "version": "1.0.0",
+  "description": "Personal Jarvis-style Dynamic Island assistant for Windows with Kirby moods, programmable modes, app watcher, audio controls, clipboard vault, and calendar.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": ["dynamic-island", "windows", "productivity", "kirby"],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^41.2.1"
+  },
+  "dependencies": {
+    "node-ical": "^0.25.2"
+  }
+}
