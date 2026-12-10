@@ -622,10 +622,9 @@ shell.addEventListener('mouseleave', () => {
   clearTimeout(hoverTimer);
   if (uiMode === 'expanded') {
     leaveTimer = setTimeout(() => {
-      openSubview('today', 'Today');
       setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
       window.kirbyAPI.setIgnoreMouse(true);
-    }, 340);
+    }, 3000);
   } else {
     window.kirbyAPI.setIgnoreMouse(true);
   }
@@ -859,7 +858,6 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     stepCarousel(-1);
   } else if (e.key === 'Escape') {
-    openSubview('today', 'Today');
     setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
     window.kirbyAPI.setIgnoreMouse(true);
   }
@@ -872,7 +870,6 @@ document.getElementById('carousel-dots').addEventListener('wheel', (e) => {
 
 window.kirbyAPI.onToggleExpand(() => {
   if (uiMode === 'expanded') {
-    openSubview('today', 'Today');
     setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
     window.kirbyAPI.setIgnoreMouse(true);
   } else {
