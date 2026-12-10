@@ -796,6 +796,11 @@ ipcMain.on('shelf:start-drag', (event, filePath) => {
     icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHklEQVQ4T2P8z8Dwn4EIwDiqYVQDDQ0Y1TB0DAgAAH4PAwF7f4hKAAAAAElFTkSuQmCC');
   }
   event.sender.startDrag({ file: filePath, icon });
+
+  // startDrag blocks until the drop finishes; remove the tile from the desk afterwards
+  appData.fileShelf = appData.fileShelf.filter((f) => f.path !== filePath);
+  store.saveData(appData);
+  broadcastState();
 });
 ipcMain.handle('shelf:remove', (_e, id) => {
   appData.fileShelf = appData.fileShelf.filter((f) => f.id !== id);
