@@ -123,6 +123,7 @@ const DEFAULT_DATA = {
     { id: 'w2', title: 'YouTube', url: 'https://youtube.com' }
   ],
   todos: [],
+  reminders: [],
   quickNote: ''
 };
 
@@ -159,6 +160,7 @@ function loadData() {
       fileShelf: Array.isArray(parsed.fileShelf) ? parsed.fileShelf : [],
       pinnedWebs: Array.isArray(parsed.pinnedWebs) ? parsed.pinnedWebs : structuredClone(DEFAULT_DATA.pinnedWebs),
       todos: Array.isArray(parsed.todos) ? parsed.todos : [],
+      reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
       quickNote: typeof parsed.quickNote === 'string' ? parsed.quickNote : '',
       quickLaunchApps: Array.isArray(parsed.quickLaunchApps) ? parsed.quickLaunchApps : structuredClone(DEFAULT_DATA.quickLaunchApps)
     };

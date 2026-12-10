@@ -6,6 +6,14 @@ let pendingSleepModeId = null;
 let cachedAudioDevices = [];
 let manualGhost = false;
 let currentBrowsePath = '';
+let clipFilter = 'all';
+
+function formatMinSec(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const m = Math.floor(s / 60);
+  const r = String(s % 60).padStart(2, '0');
+  return `${m}:${r}`;
+}
 
 const shell = document.getElementById('island-shell');
 
@@ -169,19 +177,25 @@ function renderTopViews() {
   else if (runtime.pomodoroRemaining > 0) mainTimeText = formatSeconds(runtime.pomodoroRemaining);
   else if (activeMode) mainTimeText = formatSeconds(runtime.elapsedSeconds);
 
+  const np = runtime.nowPlaying;
+  const npText = np && typeof np === 'object' ? `${np.artist ? np.artist + ' - ' : ''}${np.title}` : (np || '');
+
   document.getElementById('pill-timer').textContent = mainTimeText;
   document.getElementById('home-big-timer').textContent = mainTimeText;
   const todayClockEl = document.getElementById('today-clock');
   if (todayClockEl) {
     todayClockEl.textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   }
-  document.getElementById('pill-eq').classList.toggle('hidden', !runtime.nowPlaying);
-  document.getElementById('top-eq').classList.toggle('hidden', !runtime.nowPlaying);
+  document.getElementById('pill-eq').classList.toggle('hidden', !npText);
+  document.getElementById('top-eq').classList.toggle('hidden', !npText);
 
   const subEl = document.getElementById('pill-subtext');
   if (runtime.upcomingEvent) subEl.textContent = runtime.upcomingEvent.title;
-  else if (runtime.nowPlaying) subEl.textContent = runtime.nowPlaying;
+  else if (npText) subEl.textContent = npText;
   else subEl.textContent = '';
+
+  const callEl = document.getElementById('pill-call');
+  if (callEl) callEl.classList.toggle('hidden', !runtime.inCall);
 
   const rewardEl = document.getElementById('pill-reward');
   if (activeMode && runtime.rewardAchieved && activeMode.rewardLabel) {
@@ -226,7 +240,29 @@ function renderTopViews() {
     if (tPomoStop) tPomoStop.classList.add('hidden');
   }
 
-  document.getElementById('audio-now-playing').textContent = runtime.nowPlaying || 'Nada sonando en Spotify';
+  // Imagen 1 Music Player
+  const npObj = typeof np === 'object' && np ? np : null;
+  document.getElementById('audio-now-playing').textContent = npObj?.title || npText || 'Nada sonando';
+  document.getElementById('media-artist').textContent = npObj?.artist || (npObj?.isSpotify ? 'Spotify' : 'Windows Media');
+  const coverEl = document.getElementById('media-cover');
+  if (coverEl) {
+    coverEl.innerHTML = npObj?.thumbnail ? `<img src="${npObj.thumbnail}" alt="" />` : '🎵';
+  }
+  document.getElementById('media-spotify-dot')?.classList.toggle('hidden', !npObj?.isSpotify);
+  document.getElementById('media-eq')?.classList.toggle('hidden', !npObj?.isPlaying);
+  document.getElementById('media-pos').textContent = formatMinSec(npObj?.posSec || 0);
+  document.getElementById('media-dur').textContent = formatMinSec(npObj?.durSec || 0);
+  const pct = npObj?.durSec > 0 ? Math.min(100, (npObj.posSec / npObj.durSec) * 100) : 0;
+  const fillEl = document.getElementById('media-progress-fill');
+  if (fillEl) fillEl.style.width = `${pct}%`;
+
+  const batMedia = document.getElementById('media-bat-pill');
+  if (batMedia) {
+    batMedia.textContent = runtime.battery?.hasBattery
+      ? `${runtime.battery.charging ? '⚡' : '🔋'}${runtime.battery.percent}%`
+      : '';
+  }
+
   renderAlertBanner();
 }
 
@@ -671,20 +707,51 @@ function renderShelfAndClipboard() {
 
   const clipList = document.getElementById('clipboard-list');
   clipList.innerHTML = '';
-  (state.data.clipboardVault || []).forEach((item) => {
+  const q = (document.getElementById('clip-search')?.value || '').toLowerCase().trim();
+  const filteredClips = (state.data.clipboardVault || []).filter((item) => {
+    if (clipFilter === 'image' && item.type !== 'image') return false;
+    if (clipFilter === 'pinned' && !item.pinned) return false;
+    if (q && !(item.label || '').toLowerCase().includes(q) && !(item.text || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  filteredClips.forEach((item) => {
     const row = document.createElement('div');
     row.className = 'c-row';
-    const isUrl = /^https?:\/\//i.test(item.text);
-    row.innerHTML = `<span class="c-row-main">${isUrl ? '🌐 ' : ''}${item.label}</span>`;
+    const isUrl = item.type !== 'image' && /^https?:\/\//i.test(item.text);
+
+    if (item.type === 'image' && item.imagePath) {
+      row.draggable = true;
+      row.addEventListener('dragstart', (e) => {
+        e.preventDefault();
+        window.kirbyAPI.startShelfDrag(item.imagePath);
+      });
+      const thumb = document.createElement('img');
+      thumb.className = 'clip-thumb';
+      thumb.src = `file:///${item.imagePath.replace(/\\/g, '/')}`;
+      row.appendChild(thumb);
+    }
+
+    const title = document.createElement('span');
+    title.className = 'c-row-main';
+    title.textContent = `${isUrl ? '🌐 ' : ''}${item.label}`;
+    row.appendChild(title);
+
+    const pinBtn = document.createElement('button');
+    pinBtn.className = `dark-pill ${item.pinned ? 'accent' : ''}`;
+    pinBtn.textContent = '📌';
+    pinBtn.title = 'Fijar';
+    pinBtn.onclick = () => window.kirbyAPI.pinClipboardItem(item.id);
+
     const copyBtn = document.createElement('button');
     copyBtn.className = 'dark-pill';
     copyBtn.textContent = 'Copiar';
     copyBtn.onclick = () => {
-      window.kirbyAPI.copyClipboardItem(item.text);
+      window.kirbyAPI.copyClipboardItem(item);
       copyBtn.textContent = '✓';
       setTimeout(() => (copyBtn.textContent = 'Copiar'), 700);
     };
-    const acts = [copyBtn];
+    const acts = [pinBtn, copyBtn];
     if (isUrl) {
       const openBtn = document.createElement('button');
       openBtn.className = 'dark-pill accent';
@@ -753,6 +820,18 @@ function renderFolderEntries(res) {
 function renderCalendarAndWatcher() {
   const calList = document.getElementById('calendar-list');
   calList.innerHTML = '';
+  (state.data.reminders || []).filter((r) => !r.fired).forEach((rem) => {
+    const row = document.createElement('div');
+    row.className = 'c-row';
+    const when = new Date(rem.triggerAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    row.innerHTML = `<span class="c-row-main">⏰ ${rem.title} (${when})</span>`;
+    const delBtn = document.createElement('button');
+    delBtn.className = 'dark-pill danger';
+    delBtn.textContent = '✕';
+    delBtn.onclick = () => window.kirbyAPI.deleteReminder(rem.id);
+    row.appendChild(delBtn);
+    calList.appendChild(row);
+  });
   const all = [...(state.runtime.googleEvents || []), ...(state.data.localEvents || [])];
   all.sort((a, b) => new Date(a.start) - new Date(b.start));
   all.slice(0, 4).forEach((ev) => {
@@ -1098,6 +1177,26 @@ document.getElementById('btn-add-clip').onclick = async () => {
   document.getElementById('clip-text').value = '';
 };
 
+document.getElementById('btn-open-stats').onclick = () => window.kirbyAPI.openStatsPopup();
+
+document.querySelectorAll('.clip-filter').forEach((btn) => {
+  btn.onclick = () => {
+    clipFilter = btn.dataset.filter;
+    document.querySelectorAll('.clip-filter').forEach((b) => b.classList.toggle('active', b === btn));
+    renderShelfAndClipboard();
+  };
+});
+document.getElementById('clip-search')?.addEventListener('input', renderShelfAndClipboard);
+
+document.getElementById('btn-add-alarm').onclick = async () => {
+  const title = document.getElementById('cal-title').value.trim();
+  const startRaw = document.getElementById('cal-start').value;
+  if (!title || !startRaw) return;
+  await window.kirbyAPI.addReminder({ title, triggerAt: new Date(startRaw).toISOString() });
+  document.getElementById('cal-title').value = '';
+  showToastWithKirby(`⏰ Alarma puesta: ${title}`, getCurrentKirbyMood());
+};
+
 document.getElementById('btn-add-cal').onclick = async () => {
   const title = document.getElementById('cal-title').value.trim();
   const startRaw = document.getElementById('cal-start').value;
@@ -1215,6 +1314,9 @@ window.kirbyAPI.onAlert((alert) => {
   if (alert?.type === 'reward') {
     if (state?.data?.settings?.soundEnabled) window.playRewardChime(state.data.settings.soundVolume ?? 0.18);
     showToastWithKirby(alert.title || 'Meta conseguida', getCurrentKirbyMood());
+  } else if (alert?.type === 'alarm') {
+    if (state?.data?.settings?.soundEnabled) window.playAlertSound(state.data.settings.soundVolume ?? 0.18);
+    showToastWithKirby(alert.title || '⏰ ¡Recordatorio!', 'angry');
   } else if (alert?.type === 'alert') {
     if (state?.data?.settings?.soundEnabled) window.playAlertSound(state.data.settings.soundVolume ?? 0.18);
   }

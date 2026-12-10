@@ -7,6 +7,7 @@ const AUDIO_SCRIPT = path.join(__dirname, 'win-audio.ps1');
 const MEDIA_SCRIPT = path.join(__dirname, 'win-media.ps1');
 const APPS_SCRIPT = path.join(__dirname, 'win-apps.ps1');
 const LAUNCH_SCRIPT = path.join(__dirname, 'win-launch.ps1');
+const STATS_SCRIPT = path.join(__dirname, 'win-stats.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
 
 let cachedInstalledApps = null;
@@ -257,9 +258,23 @@ async function minimizeAllWindows() {
 }
 
 async function getSpotifyNowPlaying() {
-  const title = await runPowerShellFile(MEDIA_SCRIPT, [], 5000);
-  if (!title) return null;
-  return title;
+  const raw = await runPowerShellFile(MEDIA_SCRIPT, [], 5000);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { title: raw, artist: '', isPlaying: true, posSec: 0, durSec: 0, thumbnail: '', isSpotify: true };
+  }
+}
+
+async function getSystemStats() {
+  const raw = await runPowerShellFile(STATS_SCRIPT, [], 6000);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
 async function executeSleepAction(action, customUrl) {
@@ -299,6 +314,7 @@ module.exports = {
   killProcessByNameOrPid,
   minimizeAllWindows,
   getSpotifyNowPlaying,
+  getSystemStats,
   executeSleepAction,
   getWindowsNotifications,
   getInstalledApps

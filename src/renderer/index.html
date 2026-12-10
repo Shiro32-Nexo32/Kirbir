@@ -32,6 +32,7 @@
           <span id="pill-subtext" class="pill-subtext"></span>
         </div>
         <div class="pill-right">
+          <span id="pill-call" class="pill-badge hidden" style="background:rgba(34,197,94,0.22);color:#4ade80">📞</span>
           <span id="pill-battery" class="pill-badge hidden"></span>
           <span id="pill-alert-dot" class="pill-alert-dot hidden">!</span>
           <span id="pill-reward" class="pill-reward hidden"></span>
@@ -118,7 +119,7 @@
             </div>
           </div>
 
-          <!-- PAGE 4: MODOS & CLIPS (MODOS LEFT, CLIPS/WEBS RIGHT) -->
+          <!-- PAGE 4: MODOS & SMART CLIPBOARD -->
           <div id="subview-modes" class="subview">
             <div class="modes-split">
               <div class="modes-col">
@@ -134,32 +135,47 @@
               </div>
               <div class="col-scroll">
                 <div class="inline-add">
+                  <input id="clip-search" type="text" placeholder="Buscar en portapapeles..." style="flex:1" />
+                  <button class="dark-pill clip-filter active" data-filter="all">Todo</button>
+                  <button class="dark-pill clip-filter" data-filter="image">Img</button>
+                  <button class="dark-pill clip-filter" data-filter="pinned">📌</button>
+                  <button id="btn-capture-clip" class="dark-pill accent" title="Capturar ahora">📋</button>
+                </div>
+                <div class="inline-add">
                   <input id="clip-text" type="text" placeholder="Guardar texto o web (https://...)" />
                   <button id="btn-add-clip" class="dark-pill">+</button>
-                  <button id="btn-capture-clip" class="dark-pill accent" title="Guardar lo copiado">📋</button>
                 </div>
                 <div id="clipboard-list" class="compact-rows"></div>
               </div>
             </div>
           </div>
 
-          <!-- PAGE 2: MEDIA & CONTROL -->
+          <!-- PAGE 3: MEDIA & CONTROL (IMAGEN 1 PLAYER + CONTROLS + STATS POPUP) -->
           <div id="subview-media" class="subview">
             <div class="media-split">
-              <div class="media-col">
-                <div id="audio-now-playing" class="track-name">Nada sonando en Spotify</div>
-                <div class="transport-row">
+              <div class="player-card">
+                <div class="player-top">
+                  <div class="album-wrap">
+                    <div id="media-cover" class="album-cover">🎵</div>
+                    <span id="media-spotify-dot" class="spotify-badge hidden"></span>
+                  </div>
+                  <div class="track-meta">
+                    <div id="audio-now-playing" class="track-name">Nada sonando</div>
+                    <div id="media-artist" class="muted-sub">Spotify</div>
+                  </div>
+                  <div id="media-eq" class="eq-bars hidden"><span></span><span></span><span></span><span></span></div>
+                </div>
+                <div class="progress-row">
+                  <span id="media-pos" class="mono muted-sub">0:00</span>
+                  <div class="progress-track"><div id="media-progress-fill" class="progress-fill"></div></div>
+                  <span id="media-dur" class="mono muted-sub">0:00</span>
+                </div>
+                <div class="player-controls">
                   <button class="t-circle" id="btn-media-prev">⏮</button>
                   <button class="t-circle main" id="btn-media-play">⏯</button>
                   <button class="t-circle" id="btn-media-next">⏭</button>
-                  <input id="master-vol-slider" type="range" min="0" max="100" value="100" />
+                  <input id="master-vol-slider" type="range" min="0" max="100" value="100" style="max-width:78px;margin-left:6px" />
                   <span id="master-vol-val" class="mono muted-sub">100%</span>
-                </div>
-                <div class="controls-row">
-                  <button id="btn-cycle-audio" class="dark-pill">🔊 <span id="active-device-name">Salida</span></button>
-                  <button id="btn-mic-mute" class="dark-pill">🎙️ ON</button>
-                  <button id="btn-open-spotify" class="dark-pill">🎵 Spotify</button>
-                  <button class="dark-pill" data-subview="audio-apps">Volumen apps</button>
                 </div>
               </div>
               <div class="sys-col">
@@ -167,12 +183,19 @@
                   <button id="btn-quick-wifi" class="dark-pill">📶 <span id="quick-wifi-state">Wi-Fi</span></button>
                   <button id="btn-quick-bt" class="dark-pill">🦷 <span id="quick-bt-state">BT</span></button>
                   <button id="btn-quick-dnd" class="dark-pill">🌙 <span id="quick-dnd-state">DND</span></button>
+                  <button id="btn-open-stats" class="dark-pill accent">📊 Stats PC</button>
+                </div>
+                <div class="controls-row">
+                  <button id="btn-cycle-audio" class="dark-pill">🔊 <span id="active-device-name">Salida</span></button>
+                  <button id="btn-mic-mute" class="dark-pill">🎙️ ON</button>
+                  <button id="btn-open-spotify" class="dark-pill">🎵 Spotify</button>
                   <button id="btn-quick-dock" class="dark-pill">🏝️ <span id="btn-quick-dock-label">Smart</span></button>
                 </div>
                 <div id="brightness-card" class="bright-row">
                   <span class="muted-sub">☀️</span>
                   <input id="brightness-slider" type="range" min="5" max="100" value="80" />
                   <span id="brightness-val" class="mono muted-sub">--%</span>
+                  <span id="media-bat-pill" class="mono muted-sub"></span>
                 </div>
               </div>
             </div>
@@ -201,9 +224,10 @@
               </div>
               <div class="col-scroll">
                 <div class="inline-add">
-                  <input id="cal-title" type="text" placeholder="Evento..." />
-                  <input id="cal-start" type="datetime-local" style="max-width:118px" />
-                  <button id="btn-add-cal" class="dark-pill">+</button>
+                  <input id="cal-title" type="text" placeholder="Evento o alarma..." />
+                  <input id="cal-start" type="datetime-local" style="max-width:112px" />
+                  <button id="btn-add-cal" class="dark-pill" title="Añadir evento">📅</button>
+                  <button id="btn-add-alarm" class="dark-pill accent" title="Crear alarma/recordatorio con Kirby">⏰</button>
                 </div>
                 <div id="calendar-list" class="compact-rows"></div>
               </div>

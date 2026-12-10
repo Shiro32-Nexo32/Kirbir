@@ -12,6 +12,7 @@ if (!gotLock) {
 
 let mainWindow = null;
 let modeEditorWindow = null;
+let statsWindow = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -29,6 +30,7 @@ const runtime = {
   pomodoroTotal: 0,
   nowPlaying: null,
   isFullscreen: false,
+  inCall: false,
   battery: { hasBattery: false, percent: 100, charging: true },
   processes: [],
   idleAlertApp: null,
@@ -45,6 +47,9 @@ const lastSeenActive = new Map(); // processName.toLowerCase() -> timestamp
 const ignoredIdleApps = new Set();
 const snoozedForbiddenApps = new Set();
 const dismissedNotifIds = new Set();
+let prevChargingState = null;
+let prevAudioDeviceIds = null;
+let lastClipSignature = '';
 
 const KIRBY_DIR = path.join(__dirname, '..', '..', 'assets', 'kirby');
 const SOUNDS_DIR = path.join(__dirname, '..', '..', 'assets', 'sounds');
@@ -169,6 +174,48 @@ async function runWatcherTick() {
 
   runtime.battery = snap.battery || runtime.battery;
   runtime.processes = snap.processes || [];
+
+  // Charger connect/disconnect alert
+  if (runtime.battery?.hasBattery) {
+    if (prevChargingState !== null && prevChargingState !== runtime.battery.charging) {
+      const msg = runtime.battery.charging
+        ? `Cargador conectado (${runtime.battery.percent}%)`
+        : `Cargador desconectado (${runtime.battery.percent}%)`;
+      pushKirbyNotification('Batería', msg, '', runtime.battery.charging ? 'chill' : 'battery');
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('alert:push', { type: 'reward', title: `🔌 ${msg}` });
+      }
+    }
+    prevChargingState = runtime.battery.charging;
+  }
+
+  // Active call detection (Discord voice, Zoom, Teams, Meet)
+  const callRegex = /discord.*voice|zoom meeting|microsoft teams|meet\.google|llamada/i;
+  runtime.inCall = runtime.processes.some((p) => callRegex.test(p.title || ''));
+
+  // Audio device connect/disconnect detection
+  try {
+    const audioSt = await winBridge.getAudioStatus();
+    if (audioSt && Array.isArray(audioSt.devices)) {
+      const curIds = new Set(audioSt.devices.map((d) => d.id));
+      if (prevAudioDeviceIds) {
+        for (const d of audioSt.devices) {
+          if (!prevAudioDeviceIds.has(d.id)) {
+            pushKirbyNotification('Audio', `Conectado: ${d.name.split('(')[0].trim()}`, '', 'chill');
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('alert:push', { type: 'reward', title: `🎧 Conectado: ${d.name.split('(')[0].trim()}` });
+            }
+          }
+        }
+        for (const oldId of prevAudioDeviceIds) {
+          if (!curIds.has(oldId)) {
+            pushKirbyNotification('Audio', 'Dispositivo de audio desconectado', '', 'idle');
+          }
+        }
+      }
+      prevAudioDeviceIds = curIds;
+    }
+  } catch {}
 
   const now = Date.now();
   const fgLower = (snap.foregroundName || '').toLowerCase();
@@ -313,10 +360,78 @@ function startTimers() {
       }
     }
 
+    // Check Reminders / Alarms
+    const nowTs = Date.now();
+    if (Array.isArray(appData.reminders)) {
+      for (const rem of appData.reminders) {
+        if (!rem.fired && new Date(rem.triggerAt).getTime() <= nowTs) {
+          rem.fired = true;
+          changed = true;
+          store.saveData(appData);
+          pushKirbyNotification('⏰ Alarma', rem.title, 'Recordatorio activado', 'angry');
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('alert:push', { type: 'alarm', title: `⏰ ${rem.title}` });
+          }
+        }
+      }
+    }
+
     if (changed) {
       broadcastState();
     }
   }, 1000);
+
+  // Smart Clipboard History Watcher (texts & images)
+  setInterval(() => {
+    try {
+      const img = clipboard.readImage();
+      if (img && !img.isEmpty()) {
+        const pngBuf = img.toPNG();
+        const sig = `img:${pngBuf.length}:${pngBuf.slice(0, 24).toString('hex')}`;
+        if (sig !== lastClipSignature) {
+          lastClipSignature = sig;
+          const clipsDir = path.join(app.getPath('userData'), 'clips');
+          fs.mkdirSync(clipsDir, { recursive: true });
+          const imgPath = path.join(clipsDir, `clip_${Date.now()}.png`);
+          fs.writeFileSync(imgPath, pngBuf);
+          appData.clipboardVault.unshift({
+            id: String(Date.now()),
+            type: 'image',
+            label: `Imagen (${img.getSize().width}×${img.getSize().height})`,
+            text: '',
+            imagePath: imgPath,
+            pinned: false,
+            createdAt: new Date().toISOString()
+          });
+          trimUnpinnedClipboard();
+          store.saveData(appData);
+          broadcastState();
+        }
+        return;
+      }
+
+      const text = (clipboard.readText() || '').trim();
+      if (text) {
+        const sig = `txt:${text.slice(0, 80)}:${text.length}`;
+        if (sig !== lastClipSignature) {
+          lastClipSignature = sig;
+          if (!appData.clipboardVault.some((c) => c.type !== 'image' && c.text === text)) {
+            appData.clipboardVault.unshift({
+              id: String(Date.now()),
+              type: 'text',
+              label: text.slice(0, 42),
+              text,
+              pinned: false,
+              createdAt: new Date().toISOString()
+            });
+            trimUnpinnedClipboard();
+            store.saveData(appData);
+            broadcastState();
+          }
+        }
+      }
+    } catch {}
+  }, 1500);
 
   setInterval(runWatcherTick, 8000);
   setTimeout(runWatcherTick, 1500);
@@ -639,15 +754,24 @@ ipcMain.handle('audio:set-app', (_e, pid, val) => winBridge.setAppVolume(pid, va
 ipcMain.handle('audio:switch-device', (_e, id) => winBridge.switchAudioDevice(id));
 ipcMain.handle('audio:media-key', (_e, key) => winBridge.sendMediaKey(key));
 
+function trimUnpinnedClipboard() {
+  const pinned = appData.clipboardVault.filter((c) => c.pinned);
+  const unpinned = appData.clipboardVault.filter((c) => !c.pinned).slice(0, 35);
+  appData.clipboardVault = [...pinned, ...unpinned];
+}
+
 ipcMain.handle('clipboard:capture', () => {
   const text = clipboard.readText();
   if (!text || !text.trim()) return appData.clipboardVault;
   appData.clipboardVault.unshift({
     id: String(Date.now()),
-    label: text.trim().slice(0, 36),
+    type: 'text',
+    label: text.trim().slice(0, 42),
     text: text.trim(),
+    pinned: false,
     createdAt: new Date().toISOString()
   });
+  trimUnpinnedClipboard();
   store.saveData(appData);
   broadcastState();
   return appData.clipboardVault;
@@ -657,18 +781,45 @@ ipcMain.handle('clipboard:add', (_e, text, label) => {
   if (!text || !text.trim()) return appData.clipboardVault;
   appData.clipboardVault.unshift({
     id: String(Date.now()),
-    label: (label && label.trim()) || text.trim().slice(0, 36),
+    type: 'text',
+    label: (label && label.trim()) || text.trim().slice(0, 42),
     text: text.trim(),
+    pinned: false,
     createdAt: new Date().toISOString()
   });
+  trimUnpinnedClipboard();
   store.saveData(appData);
   broadcastState();
   return appData.clipboardVault;
 });
 
-ipcMain.handle('clipboard:copy', (_e, text) => {
-  clipboard.writeText(text || '');
+ipcMain.handle('clipboard:copy', (_e, item) => {
+  if (typeof item === 'string') {
+    clipboard.writeText(item);
+    return true;
+  }
+  if (item?.type === 'image' && item.imagePath && fs.existsSync(item.imagePath)) {
+    clipboard.writeImage(nativeImage.createFromPath(item.imagePath));
+    return true;
+  }
+  clipboard.writeText(item?.text || '');
   return true;
+});
+
+ipcMain.handle('clipboard:pin', (_e, id) => {
+  const item = appData.clipboardVault.find((i) => i.id === id);
+  if (item) item.pinned = !item.pinned;
+  appData.clipboardVault.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+  store.saveData(appData);
+  broadcastState();
+  return appData.clipboardVault;
+});
+
+ipcMain.handle('clipboard:clear-unpinned', () => {
+  appData.clipboardVault = appData.clipboardVault.filter((i) => i.pinned);
+  store.saveData(appData);
+  broadcastState();
+  return appData.clipboardVault;
 });
 
 ipcMain.handle('clipboard:delete', (_e, id) => {
@@ -676,6 +827,53 @@ ipcMain.handle('clipboard:delete', (_e, id) => {
   store.saveData(appData);
   broadcastState();
   return appData.clipboardVault;
+});
+
+ipcMain.handle('reminders:add', (_e, rem) => {
+  if (!rem?.title || !rem?.triggerAt) return appData.reminders;
+  appData.reminders.push({
+    id: String(Date.now()),
+    title: rem.title.trim(),
+    triggerAt: rem.triggerAt,
+    fired: false
+  });
+  appData.reminders.sort((a, b) => new Date(a.triggerAt) - new Date(b.triggerAt));
+  store.saveData(appData);
+  broadcastState();
+  return appData.reminders;
+});
+
+ipcMain.handle('reminders:delete', (_e, id) => {
+  appData.reminders = appData.reminders.filter((r) => r.id !== id);
+  store.saveData(appData);
+  broadcastState();
+  return appData.reminders;
+});
+
+ipcMain.handle('stats:get', () => winBridge.getSystemStats());
+
+ipcMain.handle('stats:open-popup', () => {
+  if (statsWindow && !statsWindow.isDestroyed()) {
+    statsWindow.focus();
+    return true;
+  }
+  statsWindow = new BrowserWindow({
+    width: 460,
+    height: 430,
+    center: true,
+    resizable: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Estadísticas del PC · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  statsWindow.loadFile(path.join(__dirname, '..', 'renderer', 'stats-popup.html'));
+  statsWindow.on('closed', () => { statsWindow = null; });
+  return true;
 });
 
 ipcMain.handle('calendar:refresh', async () => {

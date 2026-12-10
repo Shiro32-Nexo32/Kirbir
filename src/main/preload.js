@@ -36,8 +36,16 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
 
   captureClipboard: () => ipcRenderer.invoke('clipboard:capture'),
   addClipboardItem: (text, label) => ipcRenderer.invoke('clipboard:add', text, label),
-  copyClipboardItem: (text) => ipcRenderer.invoke('clipboard:copy', text),
+  copyClipboardItem: (item) => ipcRenderer.invoke('clipboard:copy', item),
+  pinClipboardItem: (id) => ipcRenderer.invoke('clipboard:pin', id),
   deleteClipboardItem: (id) => ipcRenderer.invoke('clipboard:delete', id),
+  clearUnpinnedClipboard: () => ipcRenderer.invoke('clipboard:clear-unpinned'),
+
+  addReminder: (rem) => ipcRenderer.invoke('reminders:add', rem),
+  deleteReminder: (id) => ipcRenderer.invoke('reminders:delete', id),
+
+  getSystemStats: () => ipcRenderer.invoke('stats:get'),
+  openStatsPopup: () => ipcRenderer.invoke('stats:open-popup'),
 
   refreshCalendar: () => ipcRenderer.invoke('calendar:refresh'),
   addLocalEvent: (event) => ipcRenderer.invoke('calendar:add-local', event),
