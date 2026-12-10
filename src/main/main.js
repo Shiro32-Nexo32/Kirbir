@@ -93,8 +93,8 @@ function getKirbyAssets() {
 function getOverlayBounds() {
   const display = screen.getPrimaryDisplay();
   const { x: areaX, y: areaY, width: screenW } = display.workArea;
-  const w = 760;
-  const h = 420;
+  const w = 680;
+  const h = 280;
   const x = Math.round(areaX + (screenW - w) / 2);
   return { x, y: areaY, width: w, height: h };
 }

@@ -6,26 +6,26 @@
   <title>Kirby Island</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="stage" class="stage">
     <div id="island-shell" class="island-shell state-collapsed theme-neon">
 
-      <!-- 1. COLLAPSED: MINIMAL KIRBY SLOT (36px) -->
+      <!-- 1. COLLAPSED: KIRBY -->
       <div id="view-collapsed" class="view-collapsed">
         <div class="kirby-ball" id="kirby-ball-slot"></div>
       </div>
 
-      <!-- 2. PILL: ACTIVE CAPSULE -->
+      <!-- 2. PILL: NOTCH CAPSULE -->
       <div id="view-pill" class="view-pill">
         <div class="pill-left">
           <div class="kirby-mini" id="kirby-pill-slot"></div>
           <span id="pill-mode-name" class="pill-mode-name">Kirby</span>
         </div>
         <div class="pill-center">
-          <div id="pill-eq" class="eq-bars hidden"><span></span><span></span><span></span></div>
+          <div id="pill-eq" class="eq-bars hidden"><span></span><span></span><span></span><span></span></div>
           <span id="pill-timer" class="pill-timer mono"></span>
           <span id="pill-subtext" class="pill-subtext"></span>
         </div>
@@ -36,33 +36,28 @@
         </div>
       </div>
 
-      <!-- 3. EXPANDED: AIRY NATIVE NOTCH -->
+      <!-- 3. EXPANDED: TRUE BLACK HARDWARE NOTCH -->
       <div id="view-expanded" class="view-expanded">
+        <!-- TOP BAR -->
         <header class="notch-top">
-          <div class="brand">
+          <div class="top-left">
             <div class="kirby-mini" id="kirby-header-slot"></div>
-            <span id="header-status" class="status-text">En reposo</span>
+            <span id="page-title" class="page-title">Today</span>
           </div>
 
-          <nav class="top-tabs">
-            <button class="top-tab active" data-subview="home">Inicio</button>
-            <button class="top-tab" data-subview="notifications">Notif.<span id="notif-badge" class="notif-dot hidden"></span></button>
-            <button class="top-tab" data-subview="modes-view">Modos</button>
-            <button class="top-tab" data-subview="shelf">Bandeja</button>
-            <button class="top-tab" data-subview="notes">Notas</button>
-            <button class="top-tab" data-subview="clipboard">Clip</button>
-            <button class="top-tab" data-subview="calendar">Agenda</button>
-            <button class="top-tab" data-subview="watcher">Apps</button>
-            <button class="top-tab" data-subview="settings">Ajustes</button>
-          </nav>
+          <div class="top-center">
+            <span id="status-ring" class="status-ring"></span>
+            <span id="notch-datetime" class="notch-datetime"></span>
+          </div>
 
-          <div class="top-actions">
-            <button id="btn-stop-mode" class="text-btn danger hidden">Parar</button>
-            <button id="btn-panic" class="text-btn warn" title="Minimizar todo (Ctrl+Shift+H)">Pánico</button>
+          <div class="top-right">
+            <div id="top-eq" class="eq-bars"><span></span><span></span><span></span><span></span></div>
+            <button id="btn-stop-mode" class="pill-action danger hidden">Parar</button>
+            <button id="btn-panic" class="pill-action warn" title="Minimizar todo (Ctrl+Shift+H)">Pánico</button>
           </div>
         </header>
 
-        <!-- NOTIFICATION STRIP WITH KIRBY -->
+        <!-- ALERT STRIP (ONLY WHEN ACTIVE, WITH KIRBY) -->
         <div id="alert-banner" class="alert-strip hidden">
           <div class="alert-left">
             <div class="kirby-mini" id="kirby-alert-slot"></div>
@@ -76,320 +71,237 @@
           <span id="toast-banner-text" class="alert-text"></span>
         </div>
 
-        <!-- SUBVIEW: HOME (CLEAN, UNBOXED, AIRY) -->
-        <div id="subview-home" class="subview active">
-          <div class="home-split">
-            <!-- LEFT: MEDIA & SOUND -->
-            <div class="home-col">
-              <div class="eyebrow">Reproduciendo</div>
-              <div id="audio-now-playing" class="hero-track">Nada sonando en Spotify</div>
-              <div class="transport">
-                <button class="t-btn" id="btn-media-prev">⏮</button>
-                <button class="t-btn main" id="btn-media-play">⏯</button>
-                <button class="t-btn" id="btn-media-next">⏭</button>
-                <div class="vol-inline">
+        <!-- CAROUSEL PAGES -->
+        <div class="pages-wrap">
+
+          <!-- PAGE 0: TODAY (Notifications + Week Strip + Tasks Summary) -->
+          <div id="subview-today" class="subview active">
+            <div class="today-grid">
+              <div id="today-notifs" class="notifs-col"></div>
+              <div class="week-col">
+                <div id="week-strip" class="week-strip"></div>
+                <div class="today-tasks-card" data-subview="todos">
+                  <div class="task-dot-row">
+                    <span class="green-dot"></span>
+                    <strong id="today-tasks-count">0 tasks today</strong>
+                  </div>
+                  <div id="today-next-event" class="muted-sub">Sin eventos próximos</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PAGE 1: MODOS & POMODORO -->
+          <div id="subview-modes" class="subview">
+            <div class="modes-split">
+              <div class="timer-col">
+                <div id="home-big-timer" class="big-timer mono">00:00:00</div>
+                <div class="pomo-row">
+                  <span class="muted-sub">Pomodoro</span>
+                  <input id="pomo-minutes" type="text" inputmode="numeric" maxlength="3" value="25" />
+                  <span id="pomo-status-text" class="mono muted-sub">25:00</span>
+                  <button id="btn-pomo-start" class="dark-pill accent">▶</button>
+                  <button id="btn-pomo-stop" class="dark-pill danger hidden">■</button>
+                </div>
+                <div id="sleep-active-bar" class="pomo-row hidden">
+                  <span class="muted-sub">Dormir: <strong id="sleep-countdown-text" class="mono">00:00</strong></span>
+                  <button id="btn-cancel-sleep" class="dark-pill danger">✕</button>
+                </div>
+              </div>
+              <div class="modes-col">
+                <div id="home-modes-pills" class="mode-pills-grid"></div>
+                <div class="modes-footer">
+                  <button id="btn-new-mode" class="dark-pill">+ Nuevo modo</button>
+                  <button id="btn-edit-active-mode" class="dark-pill">✎ Editar modos</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PAGE 2: MEDIA & CONTROL -->
+          <div id="subview-media" class="subview">
+            <div class="media-split">
+              <div class="media-col">
+                <div id="audio-now-playing" class="track-name">Nada sonando en Spotify</div>
+                <div class="transport-row">
+                  <button class="t-circle" id="btn-media-prev">⏮</button>
+                  <button class="t-circle main" id="btn-media-play">⏯</button>
+                  <button class="t-circle" id="btn-media-next">⏭</button>
                   <input id="master-vol-slider" type="range" min="0" max="100" value="100" />
-                  <span id="master-vol-val" class="mono small-dim">100%</span>
+                  <span id="master-vol-val" class="mono muted-sub">100%</span>
+                </div>
+                <div class="controls-row">
+                  <button id="btn-cycle-audio" class="dark-pill">🔊 <span id="active-device-name">Salida</span></button>
+                  <button id="btn-mic-mute" class="dark-pill">🎙️ ON</button>
+                  <button class="dark-pill" data-subview="audio-apps">Volumen apps</button>
                 </div>
               </div>
-              <div class="inline-meta">
-                <button id="btn-cycle-audio" class="ghost-btn" title="Clic para cambiar salida de audio">Salida: <span id="active-device-name">...</span></button>
-                <button id="btn-mic-mute" class="ghost-btn">Micro: ON</button>
-                <button class="ghost-btn" data-subview="audio-apps">Apps / Audio</button>
-              </div>
-            </div>
-
-            <div class="v-divider"></div>
-
-            <!-- RIGHT: ACTIVE SESSION & QUICK MODES -->
-            <div class="home-col">
-              <div class="eyebrow-row">
-                <span class="eyebrow">Sesión</span>
-                <span id="pomo-status-text" class="mono small-dim">25:00</span>
-              </div>
-              <div id="home-big-timer" class="hero-timer mono">00:00:00</div>
-              <div id="home-modes-pills" class="mode-pills-wrap"></div>
-              <div id="sleep-active-bar" class="sleep-inline hidden">
-                <span>Dormir en <strong id="sleep-countdown-text" class="mono">00:00</strong></span>
-                <button id="btn-cancel-sleep" class="text-btn danger">Cancelar</button>
-              </div>
-              <div class="pomo-inline">
-                <span class="small-dim">Pomodoro (min)</span>
-                <input id="pomo-minutes" type="text" inputmode="numeric" maxlength="3" value="25" />
-                <button id="btn-pomo-start" class="ghost-btn accent">Iniciar</button>
-                <button id="btn-pomo-stop" class="ghost-btn danger hidden">Parar</button>
+              <div class="sys-col">
+                <div class="sys-grid">
+                  <button id="btn-quick-wifi" class="dark-pill">📶 <span id="quick-wifi-state">Wi-Fi</span></button>
+                  <button id="btn-quick-bt" class="dark-pill">🦷 <span id="quick-bt-state">BT</span></button>
+                  <button id="btn-quick-dnd" class="dark-pill">🌙 <span id="quick-dnd-state">DND</span></button>
+                  <button id="btn-quick-dock" class="dark-pill">🏝️ <span id="btn-quick-dock-label">Smart</span></button>
+                </div>
+                <div id="brightness-card" class="bright-row">
+                  <span class="muted-sub">☀️</span>
+                  <input id="brightness-slider" type="range" min="5" max="100" value="80" />
+                  <span id="brightness-val" class="mono muted-sub">--%</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="h-divider"></div>
-
-          <!-- BOTTOM SYSTEM BAR (PURE INLINE TEXT/CONTROLS, NO BOXES) -->
-          <footer class="system-strip">
-            <div class="sys-toggles">
-              <button id="btn-quick-wifi" class="sys-btn">Wi-Fi · <span id="quick-wifi-state">--</span></button>
-              <button id="btn-quick-bt" class="sys-btn">Bluetooth · <span id="quick-bt-state">--</span></button>
-              <button id="btn-quick-dnd" class="sys-btn">No Molestar · <span id="quick-dnd-state">Off</span></button>
-              <button id="btn-quick-dock" class="sys-btn">Isla · <span id="btn-quick-dock-label">Smart</span></button>
-            </div>
-            <div id="brightness-card" class="bright-inline">
-              <span class="small-dim">Brillo</span>
-              <input id="brightness-slider" type="range" min="5" max="100" value="80" />
-              <span id="brightness-val" class="mono small-dim">--%</span>
-            </div>
-          </footer>
-        </div>
-
-        <!-- SUBVIEW: NOTIFICATIONS CENTER -->
-        <div id="subview-notifications" class="subview">
-          <div class="sub-head">
-            <span class="eyebrow">Notificaciones (Windows + Kirby)</span>
-            <div style="display:flex;gap:6px">
-              <button id="btn-refresh-notifs" class="ghost-btn">Actualizar</button>
-              <button id="btn-clear-notifs" class="ghost-btn danger">Limpiar</button>
-            </div>
-          </div>
-          <div id="notifications-list" class="clean-list"></div>
-        </div>
-
-        <!-- SUBVIEW: MODES MANAGER -->
-        <div id="subview-modes-view" class="subview">
-          <div class="sub-head">
-            <span class="eyebrow">Modos programados</span>
-            <button id="btn-new-mode" class="ghost-btn accent">+ Crear modo</button>
-          </div>
-          <div id="modes-grid" class="clean-list"></div>
-        </div>
-
-        <!-- SUBVIEW: FILE SHELF & WEBS -->
-        <div id="subview-shelf" class="subview">
-          <div class="two-cols">
-            <div class="col-pane">
-              <div id="drop-zone" class="drop-line">Suelta archivos aquí para guardarlos</div>
-              <div id="shelf-list" class="clean-list"></div>
-            </div>
-            <div class="v-divider"></div>
-            <div class="col-pane">
-              <div class="inline-form">
-                <input id="web-title" type="text" placeholder="Nombre" />
-                <input id="web-url" type="text" placeholder="https://..." />
-                <button id="btn-add-web" class="ghost-btn accent">Fijar</button>
+          <!-- PAGE 3: TODOLIST & NOTES (LIKE SCREENSHOT 2) -->
+          <div id="subview-todos" class="subview">
+            <div class="todo-grid">
+              <div class="todo-summary">
+                <div id="todo-ratio" class="big-ratio">0/0</div>
+                <div id="todo-date-sub" class="muted-sub">Hoy</div>
+                <div class="inline-add">
+                  <input id="todo-input" type="text" placeholder="Nueva tarea..." />
+                  <button id="btn-add-todo" class="dark-pill">+</button>
+                </div>
               </div>
-              <div id="webs-list" class="clean-list"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- SUBVIEW: PER-APP AUDIO & DEVICES -->
-        <div id="subview-audio-apps" class="subview">
-          <div class="sub-head">
-            <span class="eyebrow">Dispositivos y volumen por aplicación</span>
-            <button id="btn-refresh-audio" class="ghost-btn">Actualizar</button>
-          </div>
-          <div id="audio-devices-list" class="device-wrap"></div>
-          <div class="h-divider"></div>
-          <div id="app-sessions-list" class="clean-list"></div>
-        </div>
-
-        <!-- SUBVIEW: NOTES & TODOS -->
-        <div id="subview-notes" class="subview">
-          <div class="two-cols">
-            <div class="col-pane">
-              <div class="sub-head">
-                <span class="eyebrow">Nota rápida</span>
-                <span id="note-saved-badge" class="small-dim"></span>
-              </div>
-              <textarea id="quick-note-area" class="note-area" placeholder="Escribe libremente..."></textarea>
-            </div>
-            <div class="v-divider"></div>
-            <div class="col-pane">
-              <div class="inline-form">
-                <input id="todo-input" type="text" placeholder="Nueva tarea..." />
-                <button id="btn-add-todo" class="ghost-btn accent">Añadir</button>
-              </div>
-              <div id="todos-list" class="clean-list"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- SUBVIEW: CLIPBOARD VAULT -->
-        <div id="subview-clipboard" class="subview">
-          <div class="sub-head">
-            <span class="eyebrow">Caja fuerte de portapapeles</span>
-            <button id="btn-capture-clip" class="ghost-btn accent">Guardar lo copiado</button>
-          </div>
-          <div class="inline-form">
-            <input id="clip-label" type="text" placeholder="Etiqueta" />
-            <input id="clip-text" type="text" placeholder="Pega un texto, prompt o web..." />
-            <button id="btn-add-clip" class="ghost-btn">Guardar</button>
-          </div>
-          <div id="clipboard-list" class="clean-list"></div>
-        </div>
-
-        <!-- SUBVIEW: CALENDAR -->
-        <div id="subview-calendar" class="subview">
-          <div class="sub-head">
-            <span class="eyebrow">Calendario</span>
-            <button id="btn-refresh-cal" class="ghost-btn">Actualizar</button>
-          </div>
-          <div class="inline-form">
-            <input id="cal-title" type="text" placeholder="Nuevo evento" />
-            <input id="cal-start" type="datetime-local" />
-            <button id="btn-add-cal" class="ghost-btn accent">Añadir</button>
-          </div>
-          <div id="calendar-list" class="clean-list"></div>
-        </div>
-
-        <!-- SUBVIEW: WATCHER -->
-        <div id="subview-watcher" class="subview">
-          <div class="sub-head">
-            <span class="eyebrow">Procesos abiertos</span>
-          </div>
-          <div id="watcher-list" class="clean-list"></div>
-        </div>
-
-        <!-- SUBVIEW: SETTINGS -->
-        <div id="subview-settings" class="subview">
-          <div class="form-scroll">
-            <div class="form-grid-3">
-              <div>
-                <label>Estilo</label>
-                <select id="set-theme">
-                  <option value="neon">Borde acento</option>
-                  <option value="glass">Cristal</option>
-                  <option value="solid">Sólido</option>
-                </select>
-              </div>
-              <div>
-                <label>Color acento</label>
-                <input id="set-color" type="color" />
-              </div>
-              <div>
-                <label>Aviso inactivo (min)</label>
-                <input id="set-idle-min" type="number" min="5" max="300" />
+              <div id="todos-list" class="todo-items-col"></div>
+              <div class="note-col">
+                <textarea id="quick-note-area" class="note-mini" placeholder="Nota rápida..."></textarea>
+                <span id="note-saved-badge" class="muted-sub"></span>
               </div>
             </div>
-            <div class="form-grid-3">
-              <div>
-                <label>Batería baja (%)</label>
-                <input id="set-battery" type="number" min="5" max="60" />
+          </div>
+
+          <!-- PAGE 4: BANDEJA & PORTAPAPELES -->
+          <div id="subview-shelf" class="subview">
+            <div class="shelf-split">
+              <div class="col-scroll">
+                <div id="drop-zone" class="drop-pill">📁 Suelta archivos aquí</div>
+                <div id="shelf-list" class="compact-rows"></div>
               </div>
-              <div>
-                <label>Atajo Pánico</label>
-                <input id="set-panic" type="text" />
+              <div class="col-scroll">
+                <div class="inline-add">
+                  <input id="clip-text" type="text" placeholder="Guardar texto o URL..." />
+                  <button id="btn-add-clip" class="dark-pill">+</button>
+                  <button id="btn-capture-clip" class="dark-pill accent" title="Guardar lo copiado">📋</button>
+                </div>
+                <div id="clipboard-list" class="compact-rows"></div>
               </div>
-              <div style="display:flex;align-items:flex-end;padding-bottom:6px">
-                <label class="check-label"><input id="set-sound" type="checkbox" /> Sonido modos</label>
-              </div>
-            </div>
-            <div>
-              <label>Google Calendar (.ics privado)</label>
-              <input id="set-ics-url" type="text" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />
-            </div>
-            <div class="sub-head" style="margin-top:6px">
-              <div style="display:flex;gap:8px">
-                <button id="btn-open-kirby-folder" class="ghost-btn">Carpeta imágenes Kirby (.png)</button>
-                <button id="btn-open-sounds-folder" class="ghost-btn">Carpeta sonidos (.mp3/.wav)</button>
-              </div>
-              <button id="btn-save-settings" class="ghost-btn accent">Guardar ajustes</button>
             </div>
           </div>
-        </div>
 
-        <!-- SUBVIEW: SLEEP PROMPT -->
-        <div id="subview-sleep" class="subview">
-          <div class="form-scroll">
-            <div class="eyebrow">Configurar Modo Dormir</div>
-            <div>
-              <label>Web opcional mientras te duermes (ej. chimenea)</label>
-              <input id="sleep-immediate-url" type="text" placeholder="https://www.youtube.com/..." />
-            </div>
-            <div class="form-grid-2">
-              <div>
-                <label>Temporizador (minutos)</label>
-                <input id="sleep-minutes" type="number" min="0" max="480" value="45" />
+          <!-- PAGE 5: APPS, AGENDA & AJUSTES -->
+          <div id="subview-settings" class="subview">
+            <div class="settings-split">
+              <div class="col-scroll">
+                <div class="inline-add">
+                  <input id="cal-title" type="text" placeholder="Evento" />
+                  <input id="cal-start" type="datetime-local" />
+                  <button id="btn-add-cal" class="dark-pill">+</button>
+                </div>
+                <div id="calendar-list" class="compact-rows"></div>
+                <div id="watcher-list" class="compact-rows"></div>
               </div>
-              <div>
-                <label>Al terminar:</label>
-                <select id="sleep-action">
-                  <option value="shutdown">Apagar el ordenador</option>
-                  <option value="sleep">Suspender el ordenador</option>
-                  <option value="close_apps">Cerrar todas las apps</option>
-                  <option value="open_url">Abrir una web</option>
-                  <option value="none">No hacer nada</option>
-                </select>
+              <div class="col-scroll">
+                <div class="set-row">
+                  <select id="set-theme"><option value="neon">Neón</option><option value="glass">Cristal</option><option value="solid">Negro puro</option></select>
+                  <input id="set-color" type="color" />
+                  <label class="chk"><input id="set-sound" type="checkbox" /> Sonido</label>
+                </div>
+                <div class="set-row">
+                  <input id="set-idle-min" type="number" placeholder="RAM min" />
+                  <input id="set-battery" type="number" placeholder="Bat %" />
+                  <input id="set-panic" type="text" placeholder="Atajo" />
+                </div>
+                <input id="set-ics-url" type="text" placeholder="Enlace .ics Google Calendar" />
+                <div class="set-row">
+                  <button id="btn-open-kirby-folder" class="dark-pill">📁 Kirbys</button>
+                  <button id="btn-open-sounds-folder" class="dark-pill">🔊 Sonidos</button>
+                  <button id="btn-save-settings" class="dark-pill accent">Guardar</button>
+                </div>
               </div>
-            </div>
-            <div id="sleep-action-url-wrap" class="hidden">
-              <label>Web a abrir al terminar</label>
-              <input id="sleep-action-url" type="text" placeholder="https://..." />
-            </div>
-            <div class="sub-head">
-              <button id="btn-sleep-cancel-prompt" class="ghost-btn">Cancelar</button>
-              <button id="btn-sleep-confirm" class="ghost-btn accent">Activar Dormir</button>
             </div>
           </div>
-        </div>
 
-        <!-- SUBVIEW: MODE EDITOR -->
-        <div id="subview-mode-editor" class="subview">
-          <div class="form-scroll">
-            <div id="editor-title" class="eyebrow">Editar modo</div>
+          <!-- OVERLAY SUBVIEWS (MODE LIST/EDITOR, AUDIO APPS, SLEEP) -->
+          <div id="subview-modes-view" class="subview">
+            <div class="sub-top">
+              <button class="dark-pill" data-subview="modes">← Volver</button>
+              <button id="btn-new-mode-2" class="dark-pill accent">+ Nuevo modo</button>
+            </div>
+            <div id="modes-grid" class="compact-rows"></div>
+          </div>
+
+          <div id="subview-audio-apps" class="subview">
+            <div class="sub-top">
+              <button class="dark-pill" data-subview="media">← Volver</button>
+              <button id="btn-refresh-audio" class="dark-pill">Actualizar</button>
+            </div>
+            <div id="audio-devices-list" class="device-wrap"></div>
+            <div id="app-sessions-list" class="compact-rows"></div>
+          </div>
+
+          <div id="subview-sleep" class="subview">
+            <div class="sub-top"><span class="muted-sub">🌙 Modo Dormir</span><button id="btn-sleep-cancel-prompt" class="dark-pill">Cancelar</button></div>
+            <div class="set-row">
+              <input id="sleep-immediate-url" type="text" placeholder="Web opcional (ej. chimenea)" />
+              <input id="sleep-minutes" type="number" value="45" style="max-width:70px" />
+              <select id="sleep-action">
+                <option value="shutdown">Apagar PC</option>
+                <option value="sleep">Suspender</option>
+                <option value="close_apps">Cerrar apps</option>
+                <option value="open_url">Abrir web</option>
+                <option value="none">Nada</option>
+              </select>
+              <button id="btn-sleep-confirm" class="dark-pill accent">Activar</button>
+            </div>
+            <input id="sleep-action-url" class="hidden" type="text" placeholder="Web al terminar" />
+          </div>
+
+          <div id="subview-mode-editor" class="subview">
             <input type="hidden" id="edit-mode-id" />
-            <div class="form-grid-4">
-              <div><label>Nombre</label><input id="edit-mode-name" type="text" /></div>
-              <div><label>Emoji</label><input id="edit-mode-emoji" type="text" maxlength="4" /></div>
-              <div>
-                <label>Imagen Kirby</label>
-                <select id="edit-mode-mood">
-                  <option value="study">study</option>
-                  <option value="gaming">gaming</option>
-                  <option value="code">code</option>
-                  <option value="chill">chill</option>
-                  <option value="sleep">sleep</option>
-                  <option value="idle">idle</option>
-                </select>
-              </div>
-              <div><label>Color</label><input id="edit-mode-color" type="color" /></div>
+            <div class="set-row">
+              <input id="edit-mode-name" type="text" placeholder="Nombre" />
+              <input id="edit-mode-emoji" type="text" maxlength="4" style="max-width:50px" />
+              <select id="edit-mode-mood"><option value="study">study</option><option value="gaming">gaming</option><option value="code">code</option><option value="chill">chill</option><option value="sleep">sleep</option><option value="idle">idle</option></select>
+              <input id="edit-mode-color" type="color" style="max-width:44px" />
             </div>
-            <div class="form-grid-2">
-              <div><label>Webs (una por línea)</label><textarea id="edit-mode-urls" rows="2"></textarea></div>
-              <div>
-                <label>Playlist Spotify (URI/URL)</label><input id="edit-mode-spotify" type="text" />
-                <div style="display:flex;gap:12px;margin-top:6px">
-                  <label class="check-label"><input id="edit-mode-dnd" type="checkbox" /> No Molestar</label>
-                  <label class="check-label"><input id="edit-mode-issleep" type="checkbox" /> Modo Dormir</label>
-                </div>
-              </div>
+            <div class="set-row">
+              <input id="edit-mode-urls" type="text" placeholder="Webs (una por línea o coma)" />
+              <input id="edit-mode-spotify" type="text" placeholder="Spotify URI" />
             </div>
-            <div class="form-grid-3">
-              <div><label>Cerrar apps (coma)</label><input id="edit-mode-close" type="text" /></div>
-              <div><label>Apps prohibidas (coma)</label><input id="edit-mode-forbidden" type="text" /></div>
-              <div><label>Webs prohibidas (coma)</label><input id="edit-mode-keywords" type="text" placeholder="Instagram, TikTok" /></div>
+            <div class="set-row">
+              <input id="edit-mode-close" type="text" placeholder="Cerrar apps" />
+              <input id="edit-mode-forbidden" type="text" placeholder="Apps prohibidas" />
+              <input id="edit-mode-keywords" type="text" placeholder="Instagram, TikTok" />
             </div>
-            <div class="form-grid-4">
-              <div>
-                <label>Energía</label>
-                <select id="edit-mode-power">
-                  <option value="keep">No tocar</option>
-                  <option value="high">Máximo</option>
-                  <option value="saver">Ahorro</option>
-                </select>
-              </div>
-              <div><label>Meta (min)</label><input id="edit-mode-reward-min" type="number" min="0" /></div>
-              <div><label>Emoji meta</label><input id="edit-mode-reward-emoji" type="text" /></div>
-              <div><label>Texto meta</label><input id="edit-mode-reward-label" type="text" /></div>
+            <div class="set-row">
+              <select id="edit-mode-power"><option value="keep">Energía: igual</option><option value="high">Máximo</option><option value="saver">Ahorro</option></select>
+              <input id="edit-mode-reward-min" type="number" placeholder="Meta min" style="max-width:75px" />
+              <input id="edit-mode-reward-emoji" type="text" placeholder="🥤" style="max-width:48px" />
+              <input id="edit-mode-reward-label" type="text" placeholder="Monster" />
+              <label class="chk"><input id="edit-mode-dnd" type="checkbox" /> DND</label>
+              <label class="chk"><input id="edit-mode-issleep" type="checkbox" /> Dormir</label>
             </div>
-            <div class="sub-head">
-              <button id="btn-delete-mode" class="ghost-btn danger">Eliminar</button>
-              <div style="display:flex;gap:8px">
-                <button id="btn-cancel-mode" class="ghost-btn">Cancelar</button>
-                <button id="btn-save-mode" class="ghost-btn accent">Guardar</button>
+            <div class="sub-top">
+              <button id="btn-delete-mode" class="dark-pill danger">Eliminar</button>
+              <div style="display:flex;gap:6px">
+                <button id="btn-cancel-mode" class="dark-pill">Cancelar</button>
+                <button id="btn-save-mode" class="dark-pill accent">Guardar</button>
               </div>
             </div>
           </div>
+
         </div>
 
+        <!-- CAROUSEL DOTS AT BOTTOM (EXACTLY LIKE SCREENSHOTS) -->
+        <footer class="carousel-dots" id="carousel-dots">
+          <button class="c-dot active" data-subview="today" data-title="Today" title="Today"></button>
+          <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos"></button>
+          <button class="c-dot" data-subview="media" data-title="Media & Control" title="Media & Control"></button>
+          <button class="c-dot" data-subview="todos" data-title="TodoList" title="TodoList"></button>
+          <button class="c-dot" data-subview="shelf" data-title="Bandeja & Clip" title="Bandeja & Clip"></button>
+          <button class="c-dot" data-subview="settings" data-title="Agenda & Ajustes" title="Agenda & Ajustes"></button>
+        </footer>
       </div>
     </div>
   </div>

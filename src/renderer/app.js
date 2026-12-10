@@ -3,6 +3,7 @@ let uiMode = 'collapsed';
 let hoverTimer = null;
 let leaveTimer = null;
 let pendingSleepModeId = null;
+let cachedAudioDevices = [];
 
 const shell = document.getElementById('island-shell');
 
@@ -57,6 +58,14 @@ function formatSeconds(sec) {
   return `${h}:${m}:${r}`;
 }
 
+function formatRelativeTime(ts) {
+  if (!ts) return '';
+  const diffMin = Math.floor((Date.now() - ts) / 60000);
+  if (diffMin < 1) return 'now';
+  if (diffMin < 60) return `${diffMin}m`;
+  return `${Math.floor(diffMin / 60)}h`;
+}
+
 function setUiMode(next) {
   if (uiMode === next) return;
   uiMode = next;
@@ -74,11 +83,17 @@ function syncBaseViewMode() {
   setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
 }
 
-function openSubview(name) {
+function openSubview(name, title) {
   document.querySelectorAll('.subview').forEach((el) => el.classList.remove('active'));
-  document.querySelectorAll('.top-tab').forEach((t) => t.classList.toggle('active', t.dataset.subview === name));
+  document.querySelectorAll('.c-dot').forEach((d) => d.classList.toggle('active', d.dataset.subview === name));
   const target = document.getElementById(`subview-${name}`);
   if (target) target.classList.add('active');
+  if (title) {
+    document.getElementById('page-title').textContent = title;
+  } else {
+    const dot = document.querySelector(`.c-dot[data-subview="${name}"]`);
+    if (dot?.dataset.title) document.getElementById('page-title').textContent = dot.dataset.title;
+  }
   if (name === 'audio-apps') refreshAudioStatus();
   if (name === 'settings') populateSettings();
 }
@@ -97,12 +112,11 @@ function applyTheme() {
 
 function showToastWithKirby(message, mood = 'idle') {
   const toast = document.getElementById('toast-banner');
-  const textEl = document.getElementById('toast-banner-text');
   renderKirbyInto(document.getElementById('kirby-toast-slot'), mood);
-  textEl.textContent = message;
+  document.getElementById('toast-banner-text').textContent = message;
   toast.classList.remove('hidden');
   clearTimeout(window.__kirbyToastTimer);
-  window.__kirbyToastTimer = setTimeout(() => toast.classList.add('hidden'), 4500);
+  window.__kirbyToastTimer = setTimeout(() => toast.classList.add('hidden'), 4000);
 }
 
 function renderTopViews() {
@@ -113,6 +127,11 @@ function renderTopViews() {
   renderKirbyInto(document.getElementById('kirby-pill-slot'), mood);
   renderKirbyInto(document.getElementById('kirby-header-slot'), mood);
 
+  const now = new Date();
+  const datePart = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const timePart = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('notch-datetime').textContent = `${datePart}  ${timePart}`;
+
   const activeMode = runtime.activeModeId ? data.modes.find((m) => m.id === runtime.activeModeId) : null;
   document.getElementById('pill-mode-name').textContent = activeMode
     ? `${activeMode.emoji} ${activeMode.name}`
@@ -122,7 +141,7 @@ function renderTopViews() {
         ? 'Dormir'
         : 'Kirby';
 
-  let mainTimeText = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  let mainTimeText = timePart;
   if (runtime.sleepTimerRemaining > 0) mainTimeText = formatSeconds(runtime.sleepTimerRemaining);
   else if (runtime.pomodoroRemaining > 0) mainTimeText = formatSeconds(runtime.pomodoroRemaining);
   else if (activeMode) mainTimeText = formatSeconds(runtime.elapsedSeconds);
@@ -130,6 +149,7 @@ function renderTopViews() {
   document.getElementById('pill-timer').textContent = mainTimeText;
   document.getElementById('home-big-timer').textContent = mainTimeText;
   document.getElementById('pill-eq').classList.toggle('hidden', !runtime.nowPlaying);
+  document.getElementById('top-eq').classList.toggle('hidden', !runtime.nowPlaying);
 
   const subEl = document.getElementById('pill-subtext');
   if (runtime.upcomingEvent) subEl.textContent = runtime.upcomingEvent.title;
@@ -154,10 +174,6 @@ function renderTopViews() {
 
   const hasAlert = Boolean(runtime.procrastinationAlertApp || runtime.procrastinationKeywordAlert || runtime.idleAlertApp);
   document.getElementById('pill-alert-dot').classList.toggle('hidden', !hasAlert);
-
-  document.getElementById('header-status').textContent = activeMode
-    ? `${activeMode.name}`
-    : 'En reposo';
   document.getElementById('btn-stop-mode').classList.toggle('hidden', !activeMode);
 
   const sleepBar = document.getElementById('sleep-active-bar');
@@ -195,10 +211,10 @@ function renderAlertBanner() {
   if (procrastinationKeywordAlert) {
     renderKirbyInto(alertSlot, 'angry');
     banner.classList.remove('hidden');
-    textEl.textContent = `! ¡Tienes que estudiar! (${procrastinationKeywordAlert.keyword} detectado)`;
+    textEl.textContent = `! ¡Tienes que estudiar! (${procrastinationKeywordAlert.keyword})`;
     actionsEl.innerHTML = '';
     const snoozeBtn = document.createElement('button');
-    snoozeBtn.className = 'ghost-btn';
+    snoozeBtn.className = 'dark-pill';
     snoozeBtn.textContent = 'Ya lo cierro';
     snoozeBtn.onclick = () => window.kirbyAPI.snoozeForbiddenApp(`kw:${procrastinationKeywordAlert.keyword}`);
     actionsEl.appendChild(snoozeBtn);
@@ -211,15 +227,13 @@ function renderAlertBanner() {
     textEl.textContent = `Estás en modo activo (${procrastinationAlertApp.name}). ¿Seguro que quieres seguir procrastinando?`;
     actionsEl.innerHTML = '';
     const killBtn = document.createElement('button');
-    killBtn.className = 'ghost-btn danger';
+    killBtn.className = 'dark-pill danger';
     killBtn.textContent = 'Cerrar';
     killBtn.onclick = () => window.kirbyAPI.killApp({ pid: procrastinationAlertApp.pid });
-
     const snoozeBtn = document.createElement('button');
-    snoozeBtn.className = 'ghost-btn';
+    snoozeBtn.className = 'dark-pill';
     snoozeBtn.textContent = 'Seguir';
     snoozeBtn.onclick = () => window.kirbyAPI.snoozeForbiddenApp(procrastinationAlertApp.name);
-
     actionsEl.append(killBtn, snoozeBtn);
     return;
   }
@@ -227,23 +241,99 @@ function renderAlertBanner() {
   if (idleAlertApp) {
     renderKirbyInto(alertSlot, 'idle');
     banner.classList.remove('hidden');
-    textEl.textContent = `Llevas ${idleAlertApp.idleMinutes} min sin usar ${idleAlertApp.name} (${idleAlertApp.ramMb} MB).`;
+    textEl.textContent = `Llevas ${idleAlertApp.idleMinutes}m sin usar ${idleAlertApp.name} (${idleAlertApp.ramMb} MB).`;
     actionsEl.innerHTML = '';
     const killBtn = document.createElement('button');
-    killBtn.className = 'ghost-btn danger';
+    killBtn.className = 'dark-pill danger';
     killBtn.textContent = 'Cerrar';
     killBtn.onclick = () => window.kirbyAPI.killApp({ pid: idleAlertApp.pid });
-
     const ignoreBtn = document.createElement('button');
-    ignoreBtn.className = 'ghost-btn';
+    ignoreBtn.className = 'dark-pill';
     ignoreBtn.textContent = 'Ignorar';
     ignoreBtn.onclick = () => window.kirbyAPI.ignoreIdleApp(idleAlertApp.name);
-
     actionsEl.append(killBtn, ignoreBtn);
     return;
   }
 
   banner.classList.add('hidden');
+}
+
+function renderTodayPage() {
+  const notifsEl = document.getElementById('today-notifs');
+  notifsEl.innerHTML = '';
+
+  const allNotifs = [
+    ...(state.runtime.kirbyNotifications || []),
+    ...(state.runtime.windowsNotifications || [])
+  ].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+  if (allNotifs.length === 0) {
+    notifsEl.innerHTML = '<div class="notif-pill"><span class="muted-sub">Sin notificaciones pendientes</span></div>';
+  } else {
+    const colors = ['#22c55e', '#3b82f6', '#f59e0b', '#ec4899'];
+    allNotifs.slice(0, 3).forEach((n, idx) => {
+      const row = document.createElement('div');
+      row.className = 'notif-pill';
+      const left = document.createElement('div');
+      left.className = 'notif-left';
+
+      if (n.source === 'kirby') {
+        const k = document.createElement('div');
+        k.className = 'kirby-mini';
+        renderKirbyInto(k, n.mood || 'idle');
+        left.appendChild(k);
+      } else {
+        const icon = document.createElement('div');
+        icon.className = 'notif-app-icon';
+        icon.style.background = colors[idx % colors.length];
+        icon.textContent = (n.app || 'W')[0].toUpperCase();
+        left.appendChild(icon);
+      }
+
+      const txt = document.createElement('div');
+      txt.style.minWidth = '0';
+      txt.innerHTML = `<div class="notif-title">${n.title}</div><div class="notif-sub">${n.body || n.app}</div>`;
+      left.appendChild(txt);
+
+      const t = document.createElement('span');
+      t.className = 'notif-time';
+      t.textContent = formatRelativeTime(n.timestamp);
+
+      row.append(left, t);
+      notifsEl.appendChild(row);
+    });
+  }
+
+  // Week strip (L M X J V S D)
+  const strip = document.getElementById('week-strip');
+  strip.innerHTML = '';
+  const now = new Date();
+  const mondayOffset = (now.getDay() + 6) % 7;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - mondayOffset);
+  const labels = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  const allEvents = [...(state.runtime.googleEvents || []), ...(state.data.localEvents || [])];
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const isToday = d.toDateString() === now.toDateString();
+    const hasEvent = allEvents.some((ev) => new Date(ev.start).toDateString() === d.toDateString());
+    const cell = document.createElement('div');
+    cell.innerHTML = `
+      <div class="week-day-lbl">${labels[i]}</div>
+      <div class="week-day-num ${isToday ? 'is-today' : ''}">${d.getDate()}</div>
+      ${hasEvent ? `<div class="week-dot" style="background:${isToday ? '#22c55e' : '#3b82f6'}"></div>` : ''}
+    `;
+    strip.appendChild(cell);
+  }
+
+  const pendingTodos = (state.data.todos || []).filter((t) => !t.done).length;
+  document.getElementById('today-tasks-count').textContent = `${pendingTodos} tasks today`;
+  const nextEv = allEvents.find((ev) => new Date(ev.start) >= now);
+  document.getElementById('today-next-event').textContent = nextEv
+    ? `Next: ${nextEv.title}, ${new Date(nextEv.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+    : 'Sin eventos próximos';
 }
 
 function renderModes() {
@@ -254,37 +344,28 @@ function renderModes() {
 
   state.data.modes.forEach((mode) => {
     const isActive = state.runtime.activeModeId === mode.id;
-
-    // Clean pill in Home
     const pill = document.createElement('button');
     pill.className = `mode-pill ${isActive ? 'is-active' : ''}`;
     pill.textContent = `${mode.emoji || ''} ${mode.name}`.trim();
     pill.onclick = () => handleModeClick(mode);
     homePills.appendChild(pill);
 
-    // Clean row in Modos view
     const row = document.createElement('div');
-    row.className = 'list-row';
-    row.innerHTML = `
-      <div class="list-row-main">
-        <div class="list-row-title">${mode.emoji || ''} ${mode.name}</div>
-        <div class="list-row-sub">${mode.rewardMinutes > 0 ? `Meta: ${mode.rewardMinutes} min (${mode.rewardLabel})` : 'Sin meta'}</div>
-      </div>
-    `;
-    const actions = document.createElement('div');
-    actions.className = 'list-row-actions';
+    row.className = 'c-row';
+    row.innerHTML = `<span class="c-row-main">${mode.emoji || ''} ${mode.name}</span>`;
+    const acts = document.createElement('div');
+    acts.style.display = 'flex';
+    acts.style.gap = '4px';
     const actBtn = document.createElement('button');
-    actBtn.className = 'ghost-btn accent';
+    actBtn.className = 'dark-pill accent';
     actBtn.textContent = isActive ? 'Activo' : 'Activar';
     actBtn.onclick = () => handleModeClick(mode);
-
     const editBtn = document.createElement('button');
-    editBtn.className = 'ghost-btn';
+    editBtn.className = 'dark-pill';
     editBtn.textContent = 'Editar';
     editBtn.onclick = () => openModeEditor(mode);
-
-    actions.append(actBtn, editBtn);
-    row.appendChild(actions);
+    acts.append(actBtn, editBtn);
+    row.appendChild(acts);
     modesList.appendChild(row);
   });
 }
@@ -295,7 +376,7 @@ async function handleModeClick(mode) {
     document.getElementById('sleep-immediate-url').value = mode.sleepDefaultUrl || '';
     document.getElementById('sleep-minutes').value = mode.sleepDefaultMinutes ?? 45;
     document.getElementById('sleep-action').value = mode.sleepDefaultAction || 'shutdown';
-    openSubview('sleep');
+    openSubview('sleep', 'Modo Dormir');
     return;
   }
   if (state.data.settings.soundEnabled) {
@@ -306,13 +387,12 @@ async function handleModeClick(mode) {
 
 function openModeEditor(mode) {
   const isNew = !mode;
-  document.getElementById('editor-title').textContent = isNew ? 'Nuevo modo' : `Editar: ${mode.name}`;
   document.getElementById('edit-mode-id').value = mode?.id || '';
   document.getElementById('edit-mode-name').value = mode?.name || '';
   document.getElementById('edit-mode-emoji').value = mode?.emoji || '⚡';
   document.getElementById('edit-mode-mood').value = mode?.kirbyMood || 'idle';
   document.getElementById('edit-mode-color').value = mode?.color || '#38bdf8';
-  document.getElementById('edit-mode-urls').value = (mode?.urls || []).join('\n');
+  document.getElementById('edit-mode-urls').value = (mode?.urls || []).join(', ');
   document.getElementById('edit-mode-spotify').value = mode?.spotifyUri || '';
   document.getElementById('edit-mode-power').value = mode?.powerPlan || 'keep';
   document.getElementById('edit-mode-dnd').checked = Boolean(mode?.doNotDisturb);
@@ -324,75 +404,35 @@ function openModeEditor(mode) {
   document.getElementById('edit-mode-reward-emoji').value = mode?.rewardEmoji || '';
   document.getElementById('edit-mode-reward-label').value = mode?.rewardLabel || '';
   document.getElementById('btn-delete-mode').classList.toggle('hidden', isNew);
-  openSubview('mode-editor');
+  openSubview('mode-editor', isNew ? 'Nuevo modo' : `Editar ${mode.name}`);
 }
 
-function renderShelfAndWebs() {
-  const shelfList = document.getElementById('shelf-list');
-  shelfList.innerHTML = '';
-  (state.data.fileShelf || []).forEach((f) => {
-    const row = document.createElement('div');
-    row.className = 'list-row';
-    row.innerHTML = `<div class="list-row-main"><div class="list-row-title">${f.name}</div><div class="list-row-sub">${f.path}</div></div>`;
-    const actions = document.createElement('div');
-    actions.className = 'list-row-actions';
-    const openBtn = document.createElement('button');
-    openBtn.className = 'ghost-btn';
-    openBtn.textContent = 'Abrir';
-    openBtn.onclick = () => window.kirbyAPI.openShelfFile(f.path);
-    const delBtn = document.createElement('button');
-    delBtn.className = 'ghost-btn danger';
-    delBtn.textContent = '✕';
-    delBtn.onclick = () => window.kirbyAPI.removeShelfFile(f.id);
-    actions.append(openBtn, delBtn);
-    row.appendChild(actions);
-    shelfList.appendChild(row);
-  });
-
-  const websList = document.getElementById('webs-list');
-  websList.innerHTML = '';
-  (state.data.pinnedWebs || []).forEach((w) => {
-    const row = document.createElement('div');
-    row.className = 'list-row';
-    row.innerHTML = `<div class="list-row-main"><div class="list-row-title">${w.title}</div><div class="list-row-sub">${w.url}</div></div>`;
-    const actions = document.createElement('div');
-    actions.className = 'list-row-actions';
-    const openBtn = document.createElement('button');
-    openBtn.className = 'ghost-btn';
-    openBtn.textContent = 'Abrir';
-    openBtn.onclick = () => window.kirbyAPI.openUrl(w.url);
-    const delBtn = document.createElement('button');
-    delBtn.className = 'ghost-btn danger';
-    delBtn.textContent = '✕';
-    delBtn.onclick = () => window.kirbyAPI.removePinnedWeb(w.id);
-    actions.append(openBtn, delBtn);
-    row.appendChild(actions);
-    websList.appendChild(row);
-  });
-}
-
-function renderNotesAndTodos() {
+function renderTodosAndNotes() {
   const noteArea = document.getElementById('quick-note-area');
   if (document.activeElement !== noteArea) noteArea.value = state.data.quickNote || '';
 
+  const todos = state.data.todos || [];
+  const doneCount = todos.filter((t) => t.done).length;
+  document.getElementById('todo-ratio').textContent = `${doneCount}/${todos.length}`;
+  document.getElementById('todo-date-sub').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
   const list = document.getElementById('todos-list');
   list.innerHTML = '';
-  (state.data.todos || []).forEach((t) => {
+  todos.forEach((t) => {
     const row = document.createElement('div');
-    row.className = 'list-row';
+    row.className = `todo-pill ${t.done ? '' : 'pending'}`;
     const left = document.createElement('label');
-    left.className = `list-row-main ${t.done ? 'todo-done' : ''}`;
-    left.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer;margin:0';
+    left.className = `c-row-main ${t.done ? 'todo-done' : ''}`;
+    left.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer';
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = Boolean(t.done);
     cb.onchange = () => window.kirbyAPI.toggleTodo(t.id);
     const span = document.createElement('span');
-    span.className = 'list-row-title';
     span.textContent = t.text;
     left.append(cb, span);
     const delBtn = document.createElement('button');
-    delBtn.className = 'ghost-btn danger';
+    delBtn.className = 'dark-pill danger';
     delBtn.textContent = '✕';
     delBtn.onclick = () => window.kirbyAPI.deleteTodo(t.id);
     row.append(left, delBtn);
@@ -400,102 +440,97 @@ function renderNotesAndTodos() {
   });
 }
 
-function renderClipboard() {
-  const list = document.getElementById('clipboard-list');
-  list.innerHTML = '';
+function renderShelfAndClipboard() {
+  const shelfList = document.getElementById('shelf-list');
+  shelfList.innerHTML = '';
+  (state.data.fileShelf || []).forEach((f) => {
+    const row = document.createElement('div');
+    row.className = 'c-row';
+    row.innerHTML = `<span class="c-row-main">📄 ${f.name}</span>`;
+    const openBtn = document.createElement('button');
+    openBtn.className = 'dark-pill';
+    openBtn.textContent = 'Abrir';
+    openBtn.onclick = () => window.kirbyAPI.openShelfFile(f.path);
+    const delBtn = document.createElement('button');
+    delBtn.className = 'dark-pill danger';
+    delBtn.textContent = '✕';
+    delBtn.onclick = () => window.kirbyAPI.removeShelfFile(f.id);
+    row.append(openBtn, delBtn);
+    shelfList.appendChild(row);
+  });
+
+  const clipList = document.getElementById('clipboard-list');
+  clipList.innerHTML = '';
   (state.data.clipboardVault || []).forEach((item) => {
     const row = document.createElement('div');
-    row.className = 'list-row';
-    const isUrl = /^https?:\/\//i.test(item.text);
-    row.innerHTML = `<div class="list-row-main"><div class="list-row-title">${item.label}</div><div class="list-row-sub">${item.text}</div></div>`;
-    const actions = document.createElement('div');
-    actions.className = 'list-row-actions';
+    row.className = 'c-row';
+    row.innerHTML = `<span class="c-row-main">${item.label}</span>`;
     const copyBtn = document.createElement('button');
-    copyBtn.className = 'ghost-btn';
+    copyBtn.className = 'dark-pill';
     copyBtn.textContent = 'Copiar';
     copyBtn.onclick = () => {
       window.kirbyAPI.copyClipboardItem(item.text);
       copyBtn.textContent = '✓';
-      setTimeout(() => (copyBtn.textContent = 'Copiar'), 800);
+      setTimeout(() => (copyBtn.textContent = 'Copiar'), 700);
     };
-    actions.appendChild(copyBtn);
-    if (isUrl) {
-      const openBtn = document.createElement('button');
-      openBtn.className = 'ghost-btn';
-      openBtn.textContent = 'Abrir';
-      openBtn.onclick = () => window.kirbyAPI.openUrl(item.text);
-      actions.appendChild(openBtn);
-    }
     const delBtn = document.createElement('button');
-    delBtn.className = 'ghost-btn danger';
+    delBtn.className = 'dark-pill danger';
     delBtn.textContent = '✕';
     delBtn.onclick = () => window.kirbyAPI.deleteClipboardItem(item.id);
-    actions.appendChild(delBtn);
-    row.appendChild(actions);
-    list.appendChild(row);
+    row.append(copyBtn, delBtn);
+    clipList.appendChild(row);
   });
 }
 
-function renderCalendar() {
-  const list = document.getElementById('calendar-list');
-  list.innerHTML = '';
+function renderCalendarAndWatcher() {
+  const calList = document.getElementById('calendar-list');
+  calList.innerHTML = '';
   const all = [...(state.runtime.googleEvents || []), ...(state.data.localEvents || [])];
   all.sort((a, b) => new Date(a.start) - new Date(b.start));
-  all.slice(0, 12).forEach((ev) => {
+  all.slice(0, 4).forEach((ev) => {
     const row = document.createElement('div');
-    row.className = 'list-row';
-    const when = new Date(ev.start).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-    row.innerHTML = `<div class="list-row-main"><div class="list-row-title">${ev.title}</div><div class="list-row-sub">${when}</div></div>`;
+    row.className = 'c-row';
+    const when = new Date(ev.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    row.innerHTML = `<span class="c-row-main">📅 ${ev.title} (${when})</span>`;
     if (ev.source === 'local') {
-      const actions = document.createElement('div');
-      actions.className = 'list-row-actions';
-      const gcalBtn = document.createElement('button');
-      gcalBtn.className = 'ghost-btn';
-      gcalBtn.textContent = 'Google';
-      gcalBtn.onclick = () => window.kirbyAPI.openEventInGoogle(ev);
-      const icsBtn = document.createElement('button');
-      icsBtn.className = 'ghost-btn';
-      icsBtn.textContent = '.ics';
-      icsBtn.onclick = () => window.kirbyAPI.exportEventIcs(ev);
+      const gBtn = document.createElement('button');
+      gBtn.className = 'dark-pill';
+      gBtn.textContent = 'Google';
+      gBtn.onclick = () => window.kirbyAPI.openEventInGoogle(ev);
       const delBtn = document.createElement('button');
-      delBtn.className = 'ghost-btn danger';
+      delBtn.className = 'dark-pill danger';
       delBtn.textContent = '✕';
       delBtn.onclick = () => window.kirbyAPI.deleteLocalEvent(ev.id);
-      actions.append(gcalBtn, icsBtn, delBtn);
-      row.appendChild(actions);
+      row.append(gBtn, delBtn);
     }
-    list.appendChild(row);
+    calList.appendChild(row);
   });
-}
 
-function renderWatcher() {
-  const list = document.getElementById('watcher-list');
-  list.innerHTML = '';
-  [...(state.runtime.processes || [])].sort((a, b) => b.ramMb - a.ramMb).forEach((p) => {
+  const watchList = document.getElementById('watcher-list');
+  watchList.innerHTML = '';
+  [...(state.runtime.processes || [])].sort((a, b) => b.ramMb - a.ramMb).slice(0, 6).forEach((p) => {
     const row = document.createElement('div');
-    row.className = 'list-row';
-    row.innerHTML = `<div class="list-row-main"><div class="list-row-title">${p.name}</div><div class="list-row-sub">${p.ramMb} MB · ${p.title}</div></div>`;
+    row.className = 'c-row';
+    row.innerHTML = `<span class="c-row-main">${p.name} · ${p.ramMb} MB</span>`;
     const killBtn = document.createElement('button');
-    killBtn.className = 'ghost-btn danger';
+    killBtn.className = 'dark-pill danger';
     killBtn.textContent = 'Cerrar';
     killBtn.onclick = () => window.kirbyAPI.killApp({ pid: p.pid });
     row.appendChild(killBtn);
-    list.appendChild(row);
+    watchList.appendChild(row);
   });
 }
-
-let cachedAudioDevices = [];
 
 async function refreshAudioStatus() {
   const status = await window.kirbyAPI.getAudioStatus();
   if (!status) return;
   document.getElementById('master-vol-slider').value = status.masterVolume;
   document.getElementById('master-vol-val').textContent = `${status.masterVolume}%`;
-  document.getElementById('btn-mic-mute').textContent = status.micMuted ? 'Micro: OFF' : 'Micro: ON';
+  document.getElementById('btn-mic-mute').textContent = status.micMuted ? '🎙️ OFF' : '🎙️ ON';
 
   cachedAudioDevices = status.devices || [];
   const activeDev = cachedAudioDevices.find((d) => d.isDefault) || cachedAudioDevices[0];
-  document.getElementById('active-device-name').textContent = activeDev ? activeDev.name.split('(')[0].trim() : 'Audio';
+  document.getElementById('active-device-name').textContent = activeDev ? activeDev.name.split('(')[0].trim() : 'Salida';
 
   const devList = document.getElementById('audio-devices-list');
   if (devList) {
@@ -517,9 +552,9 @@ async function refreshAudioStatus() {
   (status.appSessions || []).forEach((s) => {
     const row = document.createElement('div');
     row.className = 'app-vol-row';
-    row.innerHTML = `<span class="list-row-title">${s.name}</span><input type="range" min="0" max="100" value="${s.volume}" /><span class="mono small-dim">${s.volume}%</span>`;
+    row.innerHTML = `<span class="c-row-main">${s.name}</span><input type="range" min="0" max="100" value="${s.volume}" /><span class="mono muted-sub">${s.volume}%</span>`;
     const slider = row.querySelector('input');
-    const valSpan = row.querySelector('.small-dim');
+    const valSpan = row.querySelector('.muted-sub');
     slider.oninput = () => (valSpan.textContent = `${slider.value}%`);
     slider.onchange = () => window.kirbyAPI.setAppVolume(s.pid, Number(slider.value));
     sessList.appendChild(row);
@@ -561,68 +596,24 @@ function populateSettings() {
   document.getElementById('set-ics-url').value = s.googleIcsUrl || '';
 }
 
-function renderNotifications() {
-  const list = document.getElementById('notifications-list');
-  const badge = document.getElementById('notif-badge');
-  if (!list) return;
-  list.innerHTML = '';
-
-  const all = [
-    ...(state.runtime.kirbyNotifications || []),
-    ...(state.runtime.windowsNotifications || [])
-  ].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-
-  if (badge) badge.classList.toggle('hidden', all.length === 0);
-
-  if (all.length === 0) {
-    list.innerHTML = '<div class="small-dim" style="padding:12px 0">No hay notificaciones recientes.</div>';
-    return;
-  }
-
-  all.slice(0, 20).forEach((n) => {
-    const row = document.createElement('div');
-    row.className = 'list-row';
-    const timeStr = n.timestamp
-      ? new Date(n.timestamp).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-      : '';
-    const left = document.createElement('div');
-    left.style.cssText = 'display:flex;align-items:center;gap:10px;flex:1;min-width:0';
-    const kSlot = document.createElement('div');
-    kSlot.className = 'kirby-mini';
-    renderKirbyInto(kSlot, n.mood || 'idle');
-
-    const main = document.createElement('div');
-    main.className = 'list-row-main';
-    main.innerHTML = `
-      <div class="list-row-title">${n.title}</div>
-      <div class="list-row-sub">${n.app}${n.body ? ' · ' + n.body : ''}${timeStr ? ' · ' + timeStr : ''}</div>
-    `;
-    left.append(kSlot, main);
-    row.appendChild(left);
-    list.appendChild(row);
-  });
-}
-
 function renderAll() {
   if (!state) return;
   window.__customSoundAssets = state.soundAssets || {};
   applyTheme();
   syncBaseViewMode();
   renderTopViews();
-  renderNotifications();
+  renderTodayPage();
   renderModes();
-  renderShelfAndWebs();
-  renderNotesAndTodos();
-  renderClipboard();
-  renderCalendar();
-  renderWatcher();
+  renderTodosAndNotes();
+  renderShelfAndClipboard();
+  renderCalendarAndWatcher();
 }
 
 shell.addEventListener('mouseenter', () => {
   clearTimeout(leaveTimer);
   window.kirbyAPI.setIgnoreMouse(false);
   if (uiMode !== 'expanded') {
-    hoverTimer = setTimeout(() => setUiMode('expanded'), 110);
+    hoverTimer = setTimeout(() => setUiMode('expanded'), 100);
   }
 });
 
@@ -630,22 +621,23 @@ shell.addEventListener('mouseleave', () => {
   clearTimeout(hoverTimer);
   if (uiMode === 'expanded') {
     leaveTimer = setTimeout(() => {
-      openSubview('home');
+      openSubview('today', 'Today');
       setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
       window.kirbyAPI.setIgnoreMouse(true);
-    }, 320);
+    }, 340);
   } else {
     window.kirbyAPI.setIgnoreMouse(true);
   }
 });
 
 document.querySelectorAll('[data-subview]').forEach((btn) => {
-  btn.addEventListener('click', () => openSubview(btn.dataset.subview));
+  btn.addEventListener('click', () => openSubview(btn.dataset.subview, btn.dataset.title));
 });
 
 document.getElementById('btn-stop-mode').onclick = () => window.kirbyAPI.stopMode();
 document.getElementById('btn-panic').onclick = () => window.kirbyAPI.panicMinimize();
 document.getElementById('btn-cancel-sleep').onclick = () => window.kirbyAPI.cancelSleepTimer();
+document.getElementById('btn-edit-active-mode').onclick = () => openSubview('modes-view', 'Editar Modos');
 
 document.getElementById('btn-pomo-start').onclick = () => {
   const raw = document.getElementById('pomo-minutes').value.replace(/\D/g, '');
@@ -654,9 +646,10 @@ document.getElementById('btn-pomo-start').onclick = () => {
   if (state?.data?.settings?.soundEnabled) window.playFiumChum(state.data.settings.soundVolume ?? 0.65);
   window.kirbyAPI.startPomodoro(mins);
 };
+document.getElementById('btn-pomo-stop').onclick = () => window.kirbyAPI.stopPomodoro();
 
 document.getElementById('btn-cycle-audio').onclick = async () => {
-  if (cachedAudioDevices.length < 2) return openSubview('audio-apps');
+  if (cachedAudioDevices.length < 2) return openSubview('audio-apps', 'Audio');
   const idx = cachedAudioDevices.findIndex((d) => d.isDefault);
   const next = cachedAudioDevices[(idx + 1) % cachedAudioDevices.length];
   if (next) {
@@ -664,7 +657,6 @@ document.getElementById('btn-cycle-audio').onclick = async () => {
     refreshAudioStatus();
   }
 };
-document.getElementById('btn-pomo-stop').onclick = () => window.kirbyAPI.stopPomodoro();
 
 document.getElementById('btn-quick-wifi').onclick = async () => {
   await window.kirbyAPI.toggleWifi();
@@ -696,19 +688,14 @@ masterSlider.oninput = () => (document.getElementById('master-vol-val').textCont
 masterSlider.onchange = () => window.kirbyAPI.setMasterVolume(Number(masterSlider.value));
 document.getElementById('btn-mic-mute').onclick = async () => {
   const res = await window.kirbyAPI.toggleMicMute();
-  document.getElementById('btn-mic-mute').textContent = res.micMuted ? 'Micro: OFF' : 'Micro: ON';
+  document.getElementById('btn-mic-mute').textContent = res.micMuted ? '🎙️ OFF' : '🎙️ ON';
 };
 
 const dropZone = document.getElementById('drop-zone');
 [shell, dropZone].forEach((t) => {
-  t.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropZone.classList.add('drag-over');
-  });
-  t.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  t.addEventListener('dragover', (e) => { e.preventDefault(); });
   t.addEventListener('drop', async (e) => {
     e.preventDefault();
-    dropZone.classList.remove('drag-over');
     const files = Array.from(e.dataTransfer.files || []).map((f) => ({ name: f.name, path: f.path }));
     if (files.length > 0) {
       await window.kirbyAPI.addShelfFiles(files);
@@ -717,22 +704,13 @@ const dropZone = document.getElementById('drop-zone');
   });
 });
 
-document.getElementById('btn-add-web').onclick = async () => {
-  const title = document.getElementById('web-title').value;
-  const url = document.getElementById('web-url').value;
-  if (!url.trim()) return;
-  await window.kirbyAPI.addPinnedWeb(title, url);
-  document.getElementById('web-title').value = '';
-  document.getElementById('web-url').value = '';
-};
-
 let noteTimer = null;
 document.getElementById('quick-note-area').addEventListener('input', (e) => {
   document.getElementById('note-saved-badge').textContent = 'Guardando...';
   clearTimeout(noteTimer);
   noteTimer = setTimeout(async () => {
     await window.kirbyAPI.saveQuickNote(e.target.value);
-    document.getElementById('note-saved-badge').textContent = 'Guardado';
+    document.getElementById('note-saved-badge').textContent = '✓';
   }, 400);
 });
 document.getElementById('btn-add-todo').onclick = async () => {
@@ -748,14 +726,11 @@ document.getElementById('btn-capture-clip').onclick = async () => {
 };
 document.getElementById('btn-add-clip').onclick = async () => {
   const text = document.getElementById('clip-text').value;
-  const label = document.getElementById('clip-label').value;
   if (!text.trim()) return;
-  await window.kirbyAPI.addClipboardItem(text, label);
+  await window.kirbyAPI.addClipboardItem(text, text.trim().slice(0, 32));
   document.getElementById('clip-text').value = '';
-  document.getElementById('clip-label').value = '';
 };
 
-document.getElementById('btn-refresh-cal').onclick = () => window.kirbyAPI.refreshCalendar();
 document.getElementById('btn-add-cal').onclick = async () => {
   const title = document.getElementById('cal-title').value.trim();
   const startRaw = document.getElementById('cal-start').value;
@@ -767,11 +742,11 @@ document.getElementById('btn-add-cal').onclick = async () => {
 };
 
 document.getElementById('sleep-action').onchange = (e) => {
-  document.getElementById('sleep-action-url-wrap').classList.toggle('hidden', e.target.value !== 'open_url');
+  document.getElementById('sleep-action-url').classList.toggle('hidden', e.target.value !== 'open_url');
 };
 document.getElementById('btn-sleep-cancel-prompt').onclick = () => {
   pendingSleepModeId = null;
-  openSubview('home');
+  openSubview('modes', 'Modos');
 };
 document.getElementById('btn-sleep-confirm').onclick = async () => {
   if (!pendingSleepModeId) return;
@@ -783,22 +758,22 @@ document.getElementById('btn-sleep-confirm').onclick = async () => {
     actionUrl: document.getElementById('sleep-action-url').value.trim()
   });
   pendingSleepModeId = null;
-  openSubview('home');
+  openSubview('today', 'Today');
 };
 
 document.getElementById('btn-new-mode').onclick = () => openModeEditor(null);
-document.getElementById('btn-cancel-mode').onclick = () => openSubview('modes-view');
+document.getElementById('btn-new-mode-2').onclick = () => openModeEditor(null);
+document.getElementById('btn-cancel-mode').onclick = () => openSubview('modes', 'Modos');
 document.getElementById('btn-save-mode').onclick = async () => {
   const id = document.getElementById('edit-mode-id').value || `mode_${Date.now()}`;
-  const splitCsv = (v) => v.split(',').map((s) => s.trim()).filter(Boolean);
-  const splitLines = (v) => v.split('\n').map((s) => s.trim()).filter(Boolean);
+  const splitCsv = (v) => v.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
   const updated = {
     id,
     name: document.getElementById('edit-mode-name').value.trim() || 'Mi Modo',
     emoji: document.getElementById('edit-mode-emoji').value.trim() || '⚡',
     kirbyMood: document.getElementById('edit-mode-mood').value,
     color: document.getElementById('edit-mode-color').value,
-    urls: splitLines(document.getElementById('edit-mode-urls').value),
+    urls: splitCsv(document.getElementById('edit-mode-urls').value),
     spotifyUri: document.getElementById('edit-mode-spotify').value.trim(),
     powerPlan: document.getElementById('edit-mode-power').value,
     doNotDisturb: document.getElementById('edit-mode-dnd').checked,
@@ -815,19 +790,17 @@ document.getElementById('btn-save-mode').onclick = async () => {
   if (idx >= 0) modes[idx] = { ...modes[idx], ...updated };
   else modes.push(updated);
   await window.kirbyAPI.saveModes(modes);
-  openSubview('modes-view');
+  openSubview('modes', 'Modos');
 };
 document.getElementById('btn-delete-mode').onclick = async () => {
   const id = document.getElementById('edit-mode-id').value;
   if (!id) return;
   await window.kirbyAPI.saveModes(state.data.modes.filter((m) => m.id !== id));
-  openSubview('modes-view');
+  openSubview('modes', 'Modos');
 };
 
 document.getElementById('btn-open-kirby-folder').onclick = () => window.kirbyAPI.openKirbyFolder();
 document.getElementById('btn-open-sounds-folder').onclick = () => window.kirbyAPI.openSoundsFolder();
-document.getElementById('btn-refresh-notifs').onclick = () => window.kirbyAPI.refreshNotifications();
-document.getElementById('btn-clear-notifs').onclick = () => window.kirbyAPI.clearNotifications();
 document.getElementById('btn-save-settings').onclick = async () => {
   await window.kirbyAPI.saveSettings({
     pillTheme: document.getElementById('set-theme').value,
