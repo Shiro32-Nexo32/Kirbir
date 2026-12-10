@@ -386,25 +386,7 @@ async function handleModeClick(mode) {
 }
 
 function openModeEditor(mode) {
-  const isNew = !mode;
-  document.getElementById('edit-mode-id').value = mode?.id || '';
-  document.getElementById('edit-mode-name').value = mode?.name || '';
-  document.getElementById('edit-mode-emoji').value = mode?.emoji || '⚡';
-  document.getElementById('edit-mode-mood').value = mode?.kirbyMood || 'idle';
-  document.getElementById('edit-mode-color').value = mode?.color || '#38bdf8';
-  document.getElementById('edit-mode-urls').value = (mode?.urls || []).join(', ');
-  document.getElementById('edit-mode-spotify').value = mode?.spotifyUri || '';
-  document.getElementById('edit-mode-power').value = mode?.powerPlan || 'keep';
-  document.getElementById('edit-mode-dnd').checked = Boolean(mode?.doNotDisturb);
-  document.getElementById('edit-mode-issleep').checked = Boolean(mode?.isSleepMode);
-  document.getElementById('edit-mode-close').value = (mode?.closeApps || []).join(', ');
-  document.getElementById('edit-mode-forbidden').value = (mode?.forbiddenApps || []).join(', ');
-  document.getElementById('edit-mode-keywords').value = (mode?.forbiddenKeywords || []).join(', ');
-  document.getElementById('edit-mode-reward-min').value = mode?.rewardMinutes || 0;
-  document.getElementById('edit-mode-reward-emoji').value = mode?.rewardEmoji || '';
-  document.getElementById('edit-mode-reward-label').value = mode?.rewardLabel || '';
-  document.getElementById('btn-delete-mode').classList.toggle('hidden', isNew);
-  openSubview('mode-editor', isNew ? 'Nuevo modo' : `Editar ${mode.name}`);
+  window.kirbyAPI.openModeEditor(mode?.id || '');
 }
 
 function renderTodosAndNotes() {

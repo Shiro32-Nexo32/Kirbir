@@ -6,6 +6,7 @@ const winBridge = require('./win-bridge');
 const calendar = require('./calendar');
 
 let mainWindow = null;
+let modeEditorWindow = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
 let isHiddenByFullscreen = false;
@@ -381,6 +382,37 @@ ipcMain.handle('modes:save', (_e, newModes) => {
   store.saveData(appData);
   broadcastState();
   return appData.modes;
+});
+
+ipcMain.handle('modes:open-editor', (_e, modeId) => {
+  if (modeEditorWindow && !modeEditorWindow.isDestroyed()) {
+    modeEditorWindow.focus();
+    modeEditorWindow.loadFile(path.join(__dirname, '..', 'renderer', 'mode-editor.html'), {
+      query: modeId ? { id: modeId } : {}
+    });
+    return true;
+  }
+  modeEditorWindow = new BrowserWindow({
+    width: 560,
+    height: 700,
+    center: true,
+    resizable: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Editar Modo · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  modeEditorWindow.loadFile(path.join(__dirname, '..', 'renderer', 'mode-editor.html'), {
+    query: modeId ? { id: modeId } : {}
+  });
+  modeEditorWindow.on('closed', () => {
+    modeEditorWindow = null;
+  });
+  return true;
 });
 
 ipcMain.handle('mode:activate', async (_e, modeId, sleepOptions) => {

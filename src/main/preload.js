@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   setIgnoreMouse: (ignore) => ipcRenderer.send('window:ignore-mouse', ignore),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   saveModes: (modes) => ipcRenderer.invoke('modes:save', modes),
+  openModeEditor: (modeId) => ipcRenderer.invoke('modes:open-editor', modeId),
   activateMode: (modeId, sleepOptions) => ipcRenderer.invoke('mode:activate', modeId, sleepOptions),
   stopMode: () => ipcRenderer.invoke('mode:stop'),
   cancelSleepTimer: () => ipcRenderer.invoke('sleep:cancel'),

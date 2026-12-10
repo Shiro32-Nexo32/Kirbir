@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Editar Modo · Kirby Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: #09090b;
+      color: #fafafa;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    h2 { font-size: 18px; font-weight: 700; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    label { font-size: 12px; color: #a1a1aa; font-weight: 500; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      background: #151517;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fafafa;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: #38bdf8;
+    }
+    input[type="color"] { width: 100%; height: 36px; border: none; background: transparent; cursor: pointer; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .checks { display: flex; gap: 20px; align-items: center; padding: 4px 0; }
+    .chk { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #e4e4e7; cursor: pointer; }
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn-ghost { background: #1c1c20; color: #e4e4e7; }
+    .btn-accent { background: #38bdf8; color: #000; }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h2 id="title">Editar modo</h2>
+  <input type="hidden" id="mode-id" />
+
+  <div class="grid-3">
+    <div class="field"><label>Nombre del modo</label><input id="mode-name" type="text" placeholder="Ej: Estudio" /></div>
+    <div class="field"><label>Emoji</label><input id="mode-emoji" type="text" maxlength="4" placeholder="📚" /></div>
+    <div class="field"><label>Color acento</label><input id="mode-color" type="color" /></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="field">
+      <label>Cara de Kirby</label>
+      <select id="mode-mood">
+        <option value="study">Estudiando (study)</option>
+        <option value="gaming">Gaming (gaming)</option>
+        <option value="code">Programando (code)</option>
+        <option value="chill">Chill (chill)</option>
+        <option value="sleep">Durmiendo (sleep)</option>
+        <option value="idle">Normal (idle)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Plan de energía de Windows</label>
+      <select id="mode-power">
+        <option value="keep">No tocar (como esté)</option>
+        <option value="high">Máximo rendimiento</option>
+        <option value="saver">Ahorro de batería</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Webs a abrir en tu navegador predeterminado (una por línea)</label>
+    <textarea id="mode-urls" rows="3" placeholder="https://scholar.google.com"></textarea>
+  </div>
+
+  <div class="field">
+    <label>Playlist de Spotify (URI tipo spotify:playlist:... o URL)</label>
+    <input id="mode-spotify" type="text" placeholder="spotify:playlist:..." />
+  </div>
+
+  <div class="grid-2">
+    <div class="field">
+      <label>Apps a cerrar al activar (separadas por coma)</label>
+      <input id="mode-close" type="text" placeholder="opera, chrome" />
+    </div>
+    <div class="field">
+      <label>Apps prohibidas / tentación (coma)</label>
+      <input id="mode-forbidden" type="text" placeholder="VALORANT, LeagueClient, Steam" />
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Webs / palabras prohibidas en el título de ventana (coma)</label>
+    <input id="mode-keywords" type="text" placeholder="Instagram, TikTok" />
+  </div>
+
+  <div class="grid-3">
+    <div class="field"><label>Meta de tiempo (minutos)</label><input id="mode-reward-min" type="number" min="0" placeholder="120" /></div>
+    <div class="field"><label>Emoji recompensa</label><input id="mode-reward-emoji" type="text" placeholder="🥤" /></div>
+    <div class="field"><label>Nombre recompensa</label><input id="mode-reward-label" type="text" placeholder="Monster" /></div>
+  </div>
+
+  <div class="checks">
+    <label class="chk"><input id="mode-dnd" type="checkbox" /> Activar No Molestar</label>
+    <label class="chk"><input id="mode-issleep" type="checkbox" /> Es Modo Dormir (pregunta temporizador)</label>
+  </div>
+
+  <div class="footer">
+    <button id="btn-delete" class="btn-danger">Eliminar modo</button>
+    <div style="display:flex;gap:10px">
+      <button id="btn-cancel" class="btn-ghost">Cancelar</button>
+      <button id="btn-save" class="btn-accent">Guardar cambios</button>
+    </div>
+  </div>
+
+  <script>
+    let allModes = [];
+    let editingId = null;
+
+    window.kirbyAPI.getInitialState().then((st) => {
+      allModes = st.data.modes || [];
+      const params = new URLSearchParams(window.location.search);
+      editingId = params.get('id') || '';
+      const mode = editingId ? allModes.find((m) => m.id === editingId) : null;
+      const isNew = !mode;
+
+      document.getElementById('title').textContent = isNew ? 'Crear nuevo modo' : `Editar modo: ${mode.name}`;
+      document.getElementById('mode-id').value = mode?.id || '';
+      document.getElementById('mode-name').value = mode?.name || '';
+      document.getElementById('mode-emoji').value = mode?.emoji || '⚡';
+      document.getElementById('mode-color').value = mode?.color || '#38bdf8';
+      document.getElementById('mode-mood').value = mode?.kirbyMood || 'idle';
+      document.getElementById('mode-power').value = mode?.powerPlan || 'keep';
+      document.getElementById('mode-urls').value = (mode?.urls || []).join('\n');
+      document.getElementById('mode-spotify').value = mode?.spotifyUri || '';
+      document.getElementById('mode-close').value = (mode?.closeApps || []).join(', ');
+      document.getElementById('mode-forbidden').value = (mode?.forbiddenApps || []).join(', ');
+      document.getElementById('mode-keywords').value = (mode?.forbiddenKeywords || []).join(', ');
+      document.getElementById('mode-reward-min').value = mode?.rewardMinutes || 0;
+      document.getElementById('mode-reward-emoji').value = mode?.rewardEmoji || '';
+      document.getElementById('mode-reward-label').value = mode?.rewardLabel || '';
+      document.getElementById('mode-dnd').checked = Boolean(mode?.doNotDisturb);
+      document.getElementById('mode-issleep').checked = Boolean(mode?.isSleepMode);
+      document.getElementById('btn-delete').classList.toggle('hidden', isNew);
+    });
+
+    document.getElementById('btn-cancel').onclick = () => window.close();
+
+    document.getElementById('btn-save').onclick = async () => {
+      const id = document.getElementById('mode-id').value || `mode_${Date.now()}`;
+      const splitCsv = (v) => v.split(',').map((s) => s.trim()).filter(Boolean);
+      const splitLines = (v) => v.split('\n').map((s) => s.trim()).filter(Boolean);
+
+      const updated = {
+        id,
+        name: document.getElementById('mode-name').value.trim() || 'Mi Modo',
+        emoji: document.getElementById('mode-emoji').value.trim() || '⚡',
+        color: document.getElementById('mode-color').value,
+        kirbyMood: document.getElementById('mode-mood').value,
+        powerPlan: document.getElementById('mode-power').value,
+        urls: splitLines(document.getElementById('mode-urls').value),
+        spotifyUri: document.getElementById('mode-spotify').value.trim(),
+        closeApps: splitCsv(document.getElementById('mode-close').value),
+        forbiddenApps: splitCsv(document.getElementById('mode-forbidden').value),
+        forbiddenKeywords: splitCsv(document.getElementById('mode-keywords').value),
+        rewardMinutes: Number(document.getElementById('mode-reward-min').value) || 0,
+        rewardEmoji: document.getElementById('mode-reward-emoji').value.trim(),
+        rewardLabel: document.getElementById('mode-reward-label').value.trim(),
+        doNotDisturb: document.getElementById('mode-dnd').checked,
+        isSleepMode: document.getElementById('mode-issleep').checked
+      };
+
+      const next = [...allModes];
+      const idx = next.findIndex((m) => m.id === id);
+      if (idx >= 0) next[idx] = { ...next[idx], ...updated };
+      else next.push(updated);
+
+      await window.kirbyAPI.saveModes(next);
+      window.close();
+    };
+
+    document.getElementById('btn-delete').onclick = async () => {
+      const id = document.getElementById('mode-id').value;
+      if (!id) return;
+      await window.kirbyAPI.saveModes(allModes.filter((m) => m.id !== id));
+      window.close();
+    };
+  </script>
+</body>
+</html>
