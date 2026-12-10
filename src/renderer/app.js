@@ -555,8 +555,6 @@ function renderShelfAndClipboard() {
     tile.addEventListener('dragstart', (e) => {
       e.preventDefault();
       window.kirbyAPI.startShelfDrag(f.path);
-      // Take it off the desk once dragged out
-      setTimeout(() => window.kirbyAPI.removeShelfFile(f.id), 700);
     });
 
     tile.append(thumb, nameEl, delBtn);
@@ -872,7 +870,10 @@ const dropZone = document.getElementById('drop-zone');
   t.addEventListener('dragover', (e) => { e.preventDefault(); });
   t.addEventListener('drop', async (e) => {
     e.preventDefault();
-    const files = Array.from(e.dataTransfer.files || []).map((f) => ({ name: f.name, path: f.path }));
+    const files = Array.from(e.dataTransfer.files || []).map((f) => ({
+      name: f.name,
+      path: window.kirbyAPI.getFilePath(f)
+    })).filter((f) => Boolean(f.path));
     if (files.length > 0) {
       await window.kirbyAPI.addShelfFiles(files);
       openSubview('shelf', 'Bandeja & Clip');

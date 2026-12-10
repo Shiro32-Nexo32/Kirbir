@@ -739,16 +739,44 @@ ipcMain.handle('quick:open-wifi', () => winBridge.openWifiSettings());
 ipcMain.handle('quick:open-bluetooth', () => winBridge.openBluetoothSettings());
 ipcMain.handle('quick:set-brightness', (_e, val) => winBridge.setScreenBrightness(val));
 
-// FILE SHELF
+// FILE SHELF (REAL STAGING DESK)
+function getShelfDir() {
+  const dir = path.join(app.getPath('userData'), 'shelf');
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+function moveFileToShelf(srcPath, originalName) {
+  const shelfDir = getShelfDir();
+  const base = originalName || path.basename(srcPath);
+  let dest = path.join(shelfDir, base);
+  if (fs.existsSync(dest)) {
+    const ext = path.extname(base);
+    const stem = path.basename(base, ext);
+    dest = path.join(shelfDir, `${stem}_${Date.now()}${ext}`);
+  }
+  try {
+    fs.renameSync(srcPath, dest);
+  } catch {
+    fs.copyFileSync(srcPath, dest);
+    try { fs.unlinkSync(srcPath); } catch {}
+  }
+  return dest;
+}
+
 ipcMain.handle('shelf:add', (_e, files) => {
   const list = Array.isArray(files) ? files : [];
   for (const f of list) {
-    if (!f?.path) continue;
-    if (!appData.fileShelf.some((x) => x.path === f.path)) {
+    if (!f?.path || !fs.existsSync(f.path)) continue;
+    const shelfDir = getShelfDir();
+    const alreadyInShelf = path.dirname(f.path) === shelfDir;
+    const finalPath = alreadyInShelf ? f.path : moveFileToShelf(f.path, f.name);
+
+    if (!appData.fileShelf.some((x) => x.path === finalPath)) {
       appData.fileShelf.unshift({
         id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        name: f.name || path.basename(f.path),
-        path: f.path
+        name: f.name || path.basename(finalPath),
+        path: finalPath
       });
     }
   }

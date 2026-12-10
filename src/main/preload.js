@@ -1,6 +1,13 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('kirbyAPI', {
+  getFilePath: (file) => {
+    try {
+      return webUtils.getPathForFile(file);
+    } catch {
+      return file?.path || '';
+    }
+  },
   getInitialState: () => ipcRenderer.invoke('app:get-state'),
   setWindowMode: (mode) => ipcRenderer.send('window:set-mode', mode),
   setIgnoreMouse: (ignore) => ipcRenderer.send('window:ignore-mouse', ignore),
