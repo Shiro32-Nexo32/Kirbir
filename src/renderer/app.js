@@ -417,7 +417,12 @@ function renderTodosAndNotes() {
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = Boolean(t.done);
-    cb.onchange = () => window.kirbyAPI.toggleTodo(t.id);
+    cb.onchange = () => {
+      if (cb.checked && state?.data?.settings?.soundEnabled) {
+        window.playRewardChime(state.data.settings.soundVolume ?? 0.18);
+      }
+      window.kirbyAPI.toggleTodo(t.id);
+    };
     const span = document.createElement('span');
     span.textContent = t.text;
     left.append(cb, span);
