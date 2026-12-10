@@ -152,21 +152,33 @@
             </div>
           </div>
 
-          <!-- PAGE 3: TODOLIST & NOTES (LIKE SCREENSHOT 2) -->
+          <!-- PAGE 3: TODOLIST, NOTES & AGENDA -->
           <div id="subview-todos" class="subview">
             <div class="todo-grid">
               <div class="todo-summary">
-                <div id="todo-ratio" class="big-ratio">0/0</div>
-                <div id="todo-date-sub" class="muted-sub">Hoy</div>
+                <div class="row-between">
+                  <div>
+                    <div id="todo-ratio" class="big-ratio">0/0</div>
+                    <div id="todo-date-sub" class="muted-sub">Hoy</div>
+                  </div>
+                </div>
                 <div class="inline-add">
                   <input id="todo-input" type="text" placeholder="Nueva tarea..." />
                   <button id="btn-add-todo" class="dark-pill">+</button>
                 </div>
+                <div id="todos-list" class="todo-items-col"></div>
               </div>
-              <div id="todos-list" class="todo-items-col"></div>
               <div class="note-col">
                 <textarea id="quick-note-area" class="note-mini" placeholder="Nota rápida..."></textarea>
                 <span id="note-saved-badge" class="muted-sub"></span>
+              </div>
+              <div class="col-scroll">
+                <div class="inline-add">
+                  <input id="cal-title" type="text" placeholder="Evento..." />
+                  <input id="cal-start" type="datetime-local" style="max-width:118px" />
+                  <button id="btn-add-cal" class="dark-pill">+</button>
+                </div>
+                <div id="calendar-list" class="compact-rows"></div>
               </div>
             </div>
           </div>
@@ -189,40 +201,42 @@
             </div>
           </div>
 
-          <!-- PAGE 5: APPS, AGENDA & AJUSTES -->
+          <!-- PAGE 5: AJUSTES (SPACIOUS & LABELED) -->
           <div id="subview-settings" class="subview">
-            <div class="settings-split">
-              <div class="col-scroll">
-                <div class="inline-add">
-                  <input id="cal-title" type="text" placeholder="Evento" />
-                  <input id="cal-start" type="datetime-local" />
-                  <button id="btn-add-cal" class="dark-pill">+</button>
-                </div>
-                <div id="calendar-list" class="compact-rows"></div>
-                <div id="watcher-list" class="compact-rows"></div>
+            <div class="settings-clean">
+              <div class="set-grid-4">
+                <div><label class="set-lbl">Tema</label><select id="set-theme"><option value="neon">Neón</option><option value="glass">Cristal</option><option value="solid">Negro puro</option></select></div>
+                <div><label class="set-lbl">Reposo</label><select id="set-dock"><option value="smart">Kirby</option><option value="hairline">Línea 5px</option><option value="fixed">Píldora</option></select></div>
+                <div><label class="set-lbl">Pantalla</label><select id="set-display"></select></div>
+                <div><label class="set-lbl">Color</label><input id="set-color" type="color" style="height:27px;width:100%" /></div>
               </div>
-              <div class="col-scroll">
-                <div class="set-row">
-                  <select id="set-theme"><option value="neon">Neón</option><option value="glass">Cristal</option><option value="solid">Negro puro</option></select>
-                  <select id="set-dock"><option value="smart">Reposo: Kirby</option><option value="hairline">Reposo: Línea 5px</option><option value="fixed">Reposo: Píldora</option></select>
-                  <select id="set-display"></select>
-                  <input id="set-color" type="color" style="max-width:44px" />
-                  <label class="chk"><input id="set-sound" type="checkbox" /> Sonido</label>
-                </div>
-                <div class="set-row">
-                  <input id="set-idle-min" type="number" placeholder="RAM min" title="Minutos sin uso para avisar" />
-                  <input id="set-battery" type="number" placeholder="Bat %" title="% batería baja" />
-                  <input id="set-panic" type="text" placeholder="Atajo pánico" title="Atajo Pánico" />
-                  <input id="set-toggle" type="text" placeholder="Atajo abrir isla" title="Atajo abrir/cerrar isla" />
-                </div>
-                <input id="set-ics-url" type="text" placeholder="Enlace .ics Google Calendar" />
-                <div class="set-row">
+              <div class="set-grid-4">
+                <div><label class="set-lbl">Aviso RAM (min)</label><input id="set-idle-min" type="number" /></div>
+                <div><label class="set-lbl">Batería baja (%)</label><input id="set-battery" type="number" /></div>
+                <div><label class="set-lbl">Atajo Pánico</label><input id="set-panic" type="text" /></div>
+                <div><label class="set-lbl">Atajo Abrir</label><input id="set-toggle" type="text" /></div>
+              </div>
+              <div class="set-row">
+                <input id="set-ics-url" type="text" placeholder="Enlace privado .ics de Google Calendar" style="flex:1" />
+                <label class="chk"><input id="set-sound" type="checkbox" /> Sonido</label>
+              </div>
+              <div class="sub-top">
+                <div style="display:flex;gap:6px">
                   <button id="btn-open-kirby-folder" class="dark-pill">📁 Kirbys</button>
                   <button id="btn-open-sounds-folder" class="dark-pill">🔊 Sonidos</button>
-                  <button id="btn-save-settings" class="dark-pill accent">Guardar</button>
+                  <button class="dark-pill" data-subview="watcher" data-title="Procesos abiertos">🖥️ Procesos</button>
                 </div>
+                <button id="btn-save-settings" class="dark-pill accent">Guardar ajustes</button>
               </div>
             </div>
+          </div>
+
+          <div id="subview-watcher" class="subview">
+            <div class="sub-top">
+              <button class="dark-pill" data-subview="settings" data-title="Ajustes">← Volver</button>
+              <span class="muted-sub">Cierre directo sin Administrador de Tareas</span>
+            </div>
+            <div id="watcher-list" class="compact-rows"></div>
           </div>
 
           <!-- OVERLAY SUBVIEWS (MODE LIST/EDITOR, AUDIO APPS, SLEEP) -->
@@ -301,9 +315,9 @@
           <button class="c-dot active" data-subview="today" data-title="Today" title="Today"></button>
           <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos"></button>
           <button class="c-dot" data-subview="media" data-title="Media & Control" title="Media & Control"></button>
-          <button class="c-dot" data-subview="todos" data-title="TodoList" title="TodoList"></button>
+          <button class="c-dot" data-subview="todos" data-title="TodoList & Agenda" title="TodoList & Agenda"></button>
           <button class="c-dot" data-subview="shelf" data-title="Bandeja & Clip" title="Bandeja & Clip"></button>
-          <button class="c-dot" data-subview="settings" data-title="Agenda & Ajustes" title="Agenda & Ajustes"></button>
+          <button class="c-dot" data-subview="settings" data-title="Ajustes" title="Ajustes"></button>
         </footer>
       </div>
     </div>
