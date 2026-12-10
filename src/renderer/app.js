@@ -1240,6 +1240,11 @@ document.getElementById('btn-capture-clip').onclick = async () => {
   showToastWithKirby('Guardado en portapapeles', getCurrentKirbyMood());
 };
 
+document.getElementById('btn-cal-sync').onclick = async () => {
+  await window.kirbyAPI.refreshCalendar();
+  showToastWithKirby('Calendario sincronizado', getCurrentKirbyMood());
+};
+
 document.getElementById('btn-week-prev').onclick = () => {
   weekOffset -= 1;
   renderTodayPage();

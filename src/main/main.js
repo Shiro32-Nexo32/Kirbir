@@ -558,6 +558,7 @@ app.whenReady().then(() => {
   createTray();
   registerPanicShortcut();
   startTimers();
+  ensureMobileServerStarted();
 
   syncGoogleCalendarEvents().then(() => broadcastState());
   // Pre-warm installed apps cache & icons in background
@@ -917,13 +918,18 @@ function ensureMobileServerStarted() {
   return mobileRemote.startMobileServer({
     getState: async () => {
       const audio = await winBridge.getAudioStatus();
+      const displays = screen.getAllDisplays();
       return {
         modes: appData.modes.map((m) => ({ id: m.id, name: m.name, emoji: m.emoji })),
         activeModeId: runtime.activeModeId,
         masterVolume: audio?.masterVolume ?? 50,
+        quickApps: appData.quickApps || [],
+        monitors: displays.map((d, i) => ({ index: i, label: `Pantalla ${i + 1} (${d.size.width}x${d.size.height})` })),
         fileShelf: appData.fileShelf
       };
     },
+    getWindows: () => winBridge.getOpenWindowsList(),
+    getApps: () => winBridge.getInstalledApps(),
     getShelfFile: (id) => appData.fileShelf.find((f) => f.id === id),
     saveUploadedFile: (name, buf) => {
       const shelfDir = getShelfDir();
@@ -949,6 +955,11 @@ function ensureMobileServerStarted() {
       else if (action === 'mic') await winBridge.toggleMicMute();
       else if (action === 'panic') await winBridge.minimizeAllWindows();
       else if (action === 'sleep') await winBridge.executeSleepAction('sleep');
+      else if (action === 'shutdown') await winBridge.executeSleepAction('shutdown');
+      else if (action === 'focus_win') await winBridge.focusWindowHandle(value);
+      else if (action === 'move_win' && value) await winBridge.moveWindowToMonitor(value.hwnd, value.monitorIndex);
+      else if (action === 'launch_app' && value) await winBridge.launchAppsBatch([value]);
+      else if (action === 'open_url' && value) await winBridge.openExternalTarget(value);
       else if (action === 'mode') {
         const m = appData.modes.find((x) => x.id === value);
         if (m) {

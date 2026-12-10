@@ -8,6 +8,7 @@ const MEDIA_SCRIPT = path.join(__dirname, 'win-media.ps1');
 const APPS_SCRIPT = path.join(__dirname, 'win-apps.ps1');
 const LAUNCH_SCRIPT = path.join(__dirname, 'win-launch.ps1');
 const STATS_SCRIPT = path.join(__dirname, 'win-stats.ps1');
+const WIN_MOVE_SCRIPT = path.join(__dirname, 'win-window-move.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
 
 let cachedInstalledApps = null;
@@ -267,6 +268,25 @@ async function getSpotifyNowPlaying() {
   }
 }
 
+async function getOpenWindowsList() {
+  const raw = await runPowerShellFile(WIN_MOVE_SCRIPT, ['-Action', 'list'], 6000);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    return [];
+  }
+}
+
+async function focusWindowHandle(hwnd) {
+  await runPowerShellFile(WIN_MOVE_SCRIPT, ['-Action', 'focus', '-Hwnd', String(hwnd)], 4000);
+}
+
+async function moveWindowToMonitor(hwnd, monitorIndex) {
+  await runPowerShellFile(WIN_MOVE_SCRIPT, ['-Action', 'move', '-Hwnd', String(hwnd), '-MonitorIndex', String(monitorIndex)], 5000);
+}
+
 async function getSystemStats() {
   const raw = await runPowerShellFile(STATS_SCRIPT, [], 6000);
   if (!raw) return null;
@@ -315,6 +335,9 @@ module.exports = {
   minimizeAllWindows,
   getSpotifyNowPlaying,
   getSystemStats,
+  getOpenWindowsList,
+  focusWindowHandle,
+  moveWindowToMonitor,
   executeSleepAction,
   getWindowsNotifications,
   getInstalledApps
