@@ -399,6 +399,90 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   cursor: grabbing;
 }
 
+/* FILE SHELF ROUNDED TILES ("MESITA") */
+.shelf-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow-y: auto;
+  align-content: flex-start;
+}
+
+.shelf-tile {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  background: var(--item-bg);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 7px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  cursor: grab;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.shelf-tile:hover {
+  background: var(--item-hover);
+  transform: translateY(-1px);
+}
+
+.shelf-tile:active {
+  cursor: grabbing;
+}
+
+.shelf-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  color: #fff;
+}
+
+.shelf-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shelf-name {
+  width: 100%;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: #e4e4e7;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shelf-del {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: #f87171;
+  font-size: 9px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.shelf-tile:hover .shelf-del {
+  display: flex;
+}
+
 .modes-dropdown-wrap {
   position: relative;
 }

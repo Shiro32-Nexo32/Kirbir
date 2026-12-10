@@ -496,29 +496,71 @@ function renderTodosAndNotes() {
   });
 }
 
+function getFileExtStyle(filename) {
+  const ext = (filename.split('.').pop() || '').toUpperCase();
+  const isImage = ['PNG', 'JPG', 'JPEG', 'GIF', 'WEBP'].includes(ext);
+  const colors = {
+    PDF: '#ef4444',
+    C: '#3b82f6',
+    CPP: '#2563eb',
+    H: '#60a5fa',
+    JS: '#eab308',
+    TS: '#3b82f6',
+    PY: '#22c55e',
+    ZIP: '#f59e0b',
+    RAR: '#f59e0b',
+    DOCX: '#6366f1',
+    TXT: '#71717a'
+  };
+  return {
+    ext: ext.slice(0, 4) || 'FILE',
+    isImage,
+    bg: colors[ext] || '#3f3f46'
+  };
+}
+
 function renderShelfAndClipboard() {
   const shelfList = document.getElementById('shelf-list');
   shelfList.innerHTML = '';
   (state.data.fileShelf || []).forEach((f) => {
-    const row = document.createElement('div');
-    row.className = 'c-row';
-    row.draggable = true;
-    row.title = 'Arrastra hacia fuera para mover/soltar en otra app';
-    row.addEventListener('dragstart', (e) => {
+    const info = getFileExtStyle(f.name);
+    const tile = document.createElement('div');
+    tile.className = 'shelf-tile';
+    tile.draggable = true;
+    tile.title = `${f.name} — Arrastra fuera para moverlo o doble clic para abrir`;
+
+    const thumb = document.createElement('div');
+    thumb.className = 'shelf-thumb';
+    if (info.isImage) {
+      const url = `file:///${f.path.replace(/\\/g, '/')}`;
+      thumb.innerHTML = `<img src="${url}" alt="" />`;
+    } else {
+      thumb.style.background = info.bg;
+      thumb.textContent = `.${info.ext}`;
+    }
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'shelf-name';
+    nameEl.textContent = f.name;
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'shelf-del';
+    delBtn.textContent = '✕';
+    delBtn.onclick = (e) => {
+      e.stopPropagation();
+      window.kirbyAPI.removeShelfFile(f.id);
+    };
+
+    tile.ondblclick = () => window.kirbyAPI.openShelfFile(f.path);
+    tile.addEventListener('dragstart', (e) => {
       e.preventDefault();
       window.kirbyAPI.startShelfDrag(f.path);
+      // Take it off the desk once dragged out
+      setTimeout(() => window.kirbyAPI.removeShelfFile(f.id), 700);
     });
-    row.innerHTML = `<span class="c-row-main">📄 ${f.name}</span>`;
-    const openBtn = document.createElement('button');
-    openBtn.className = 'dark-pill';
-    openBtn.textContent = 'Abrir';
-    openBtn.onclick = () => window.kirbyAPI.openShelfFile(f.path);
-    const delBtn = document.createElement('button');
-    delBtn.className = 'dark-pill danger';
-    delBtn.textContent = '✕';
-    delBtn.onclick = () => window.kirbyAPI.removeShelfFile(f.id);
-    row.append(openBtn, delBtn);
-    shelfList.appendChild(row);
+
+    tile.append(thumb, nameEl, delBtn);
+    shelfList.appendChild(tile);
   });
 
   const clipList = document.getElementById('clipboard-list');
@@ -833,7 +875,8 @@ const dropZone = document.getElementById('drop-zone');
     const files = Array.from(e.dataTransfer.files || []).map((f) => ({ name: f.name, path: f.path }));
     if (files.length > 0) {
       await window.kirbyAPI.addShelfFiles(files);
-      showToastWithKirby(`${files.length} archivo(s) guardado(s)`, getCurrentKirbyMood());
+      openSubview('shelf', 'Bandeja & Clip');
+      showToastWithKirby(`${files.length} archivo(s) en la mesita`, getCurrentKirbyMood());
     }
   });
 });
