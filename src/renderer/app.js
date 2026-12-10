@@ -660,6 +660,11 @@ function renderAll() {
   renderCalendarAndWatcher();
 }
 
+function isInShelfView() {
+  const shelf = document.getElementById('subview-shelf');
+  return Boolean(shelf && shelf.classList.contains('active'));
+}
+
 shell.addEventListener('mouseenter', () => {
   clearTimeout(leaveTimer);
   if (uiMode !== 'expanded') {
@@ -668,7 +673,7 @@ shell.addEventListener('mouseenter', () => {
     hoverTimer = setTimeout(() => {
       shell.classList.remove('is-peeking');
       setUiMode('expanded');
-    }, 1500);
+    }, 500);
   } else {
     window.kirbyAPI.setIgnoreMouse(false);
   }
@@ -683,12 +688,12 @@ shell.addEventListener('mouseleave', () => {
   clearTimeout(hoverTimer);
   shell.classList.remove('is-peeking');
   if (uiMode === 'expanded') {
-    if (isUserTypingInNotch()) return;
+    if (isUserTypingInNotch() || isInShelfView()) return;
     leaveTimer = setTimeout(() => {
-      if (isUserTypingInNotch()) return;
+      if (isUserTypingInNotch() || isInShelfView()) return;
       setUiMode(getIdleBaseMode());
       window.kirbyAPI.setIgnoreMouse(true);
-    }, 2000);
+    }, 750);
   } else {
     window.kirbyAPI.setIgnoreMouse(true);
   }
@@ -697,14 +702,14 @@ shell.addEventListener('mouseleave', () => {
 document.addEventListener('focusout', () => {
   if (uiMode !== 'expanded') return;
   setTimeout(() => {
-    if (!isUserTypingInNotch() && !shell.matches(':hover')) {
+    if (!isUserTypingInNotch() && !isInShelfView() && !shell.matches(':hover')) {
       clearTimeout(leaveTimer);
       leaveTimer = setTimeout(() => {
-        if (!isUserTypingInNotch() && !shell.matches(':hover')) {
+        if (!isUserTypingInNotch() && !isInShelfView() && !shell.matches(':hover')) {
           setUiMode(getIdleBaseMode());
           window.kirbyAPI.setIgnoreMouse(true);
         }
-      }, 2000);
+      }, 750);
     }
   }, 50);
 });
