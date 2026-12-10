@@ -45,9 +45,6 @@
         <header class="notch-top">
           <div class="top-left">
             <span id="page-title" class="page-title">Today</span>
-          </div>
-
-          <div class="top-center">
             <span id="status-ring" class="status-ring"></span>
             <span id="notch-datetime" class="notch-datetime"></span>
           </div>
@@ -78,13 +75,13 @@
         <!-- CAROUSEL PAGES -->
         <div class="pages-wrap">
 
-          <!-- PAGE 0: TODAY (Notifications + Quick Dock + Clock + Week Strip + Tasks) -->
+          <!-- PAGE 0: TODAY (COL 1: NOTIFS+APPS | COL 2: GREEN TASKS/EVENTS | COL 3: POMO+MODOS + 2-WEEK CAL) -->
           <div id="subview-today" class="subview active">
-            <div class="today-grid">
+            <div class="today-grid-3">
               <div class="today-left-col">
                 <div class="today-notif-head">
                   <span class="muted-sub">Notificaciones</span>
-                  <button id="btn-clear-today-notifs" class="text-btn hidden" style="font-size:10px;color:#f87171">Limpiar todo</button>
+                  <button id="btn-clear-today-notifs" class="text-btn hidden" style="font-size:10px;color:#f87171">Limpiar</button>
                 </div>
                 <div id="today-notifs" class="notifs-col"></div>
                 <div class="quick-dock-row">
@@ -92,9 +89,20 @@
                   <button id="btn-edit-quick-apps" class="quick-app-add" title="Elegir apps de inicio rápido">+</button>
                 </div>
               </div>
+
+              <!-- GREEN ZONE: VERTICAL TODAY TASKS & EVENTS -->
+              <div class="today-tasks-col" data-subview="todos" data-title="TodoList & Agenda">
+                <div class="task-dot-row">
+                  <span class="green-dot"></span>
+                  <strong id="today-tasks-count">0 hoy</strong>
+                </div>
+                <div id="today-day-items" class="today-day-items"></div>
+                <div id="today-next-event" class="muted-sub hidden"></div>
+              </div>
+
+              <!-- ORANGE + PURPLE ZONE: COMPACT POMO/MODOS + 2-WEEK CALENDAR -->
               <div class="week-col">
-                <div class="today-top-meta">
-                  <div id="today-clock" class="today-clock mono">00:00:00</div>
+                <div class="today-right-top">
                   <div class="today-pomo-mini">
                     <span>🍅</span>
                     <input id="today-pomo-min" type="text" inputmode="numeric" maxlength="3" value="25" />
@@ -114,14 +122,7 @@
                     <button id="btn-week-next" class="week-nav-btn" title="Siguiente semana">›</button>
                   </div>
                 </div>
-                <div id="week-strip" class="week-strip"></div>
-                <div class="today-tasks-card" data-subview="todos" data-title="TodoList & Agenda">
-                  <div class="task-dot-row">
-                    <span class="green-dot"></span>
-                    <strong id="today-tasks-count">0 tasks today</strong>
-                  </div>
-                  <div id="today-next-event" class="muted-sub">Sin eventos próximos</div>
-                </div>
+                <div id="week-strip" class="week-strip-2w"></div>
               </div>
             </div>
           </div>

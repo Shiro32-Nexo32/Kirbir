@@ -184,10 +184,6 @@ function renderTopViews() {
 
   document.getElementById('pill-timer').textContent = mainTimeText;
   document.getElementById('home-big-timer').textContent = mainTimeText;
-  const todayClockEl = document.getElementById('today-clock');
-  if (todayClockEl) {
-    todayClockEl.textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  }
   document.getElementById('pill-eq').classList.toggle('hidden', !npText);
   document.getElementById('top-eq').classList.toggle('hidden', !npText);
 
@@ -470,7 +466,7 @@ function renderTodayPage() {
 
   renderQuickLaunchDock();
 
-  // Week strip (L M X J V S D) with weekOffset navigation & day selection
+  // 2-Week Calendar Grid (14 days: current week + next week)
   const strip = document.getElementById('week-strip');
   strip.innerHTML = '';
   const now = new Date();
@@ -485,7 +481,14 @@ function renderTodayPage() {
     monthLbl.textContent = monday.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
   }
 
-  for (let i = 0; i < 7; i++) {
+  labels.forEach((lbl) => {
+    const h = document.createElement('div');
+    h.className = 'week-day-lbl';
+    h.textContent = lbl;
+    strip.appendChild(h);
+  });
+
+  for (let i = 0; i < 14; i++) {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
     const dStr = d.toDateString();
@@ -494,7 +497,6 @@ function renderTodayPage() {
     const hasEvent = allEvents.some((ev) => new Date(ev.start).toDateString() === dStr);
     const cell = document.createElement('div');
     cell.innerHTML = `
-      <div class="week-day-lbl">${labels[i]}</div>
       <div class="week-day-num ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}">${d.getDate()}</div>
       ${hasEvent ? `<div class="week-dot" style="background:${isToday ? '#22c55e' : '#3b82f6'}"></div>` : ''}
     `;
@@ -505,13 +507,30 @@ function renderTodayPage() {
     strip.appendChild(cell);
   }
 
-  const pendingTodos = (state.data.todos || []).filter((t) => !t.done).length;
+  const pendingTodos = (state.data.todos || []).filter((t) => !t.done);
   const dayEvents = allEvents.filter((ev) => new Date(ev.start).toDateString() === selectedDateStr);
-  document.getElementById('today-tasks-count').textContent = `${pendingTodos} tareas · ${dayEvents.length} evento(s)`;
-  const firstEv = dayEvents[0];
-  document.getElementById('today-next-event').textContent = firstEv
-    ? `${firstEv.title} (${new Date(firstEv.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })})`
-    : 'Sin eventos ese día';
+  document.getElementById('today-tasks-count').textContent = `${pendingTodos.length} tareas · ${dayEvents.length} ev`;
+
+  const dayItemsBox = document.getElementById('today-day-items');
+  if (dayItemsBox) {
+    dayItemsBox.innerHTML = '';
+    dayEvents.forEach((ev) => {
+      const row = document.createElement('div');
+      row.className = 'today-mini-item';
+      const hm = new Date(ev.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      row.textContent = `📅 ${hm} ${ev.title}`;
+      dayItemsBox.appendChild(row);
+    });
+    pendingTodos.forEach((t) => {
+      const row = document.createElement('div');
+      row.className = 'today-mini-item';
+      row.textContent = `• ${t.text}`;
+      dayItemsBox.appendChild(row);
+    });
+    if (dayEvents.length === 0 && pendingTodos.length === 0) {
+      dayItemsBox.innerHTML = '<div class="muted-sub">Nada pendiente</div>';
+    }
+  }
 }
 
 function renderModes() {

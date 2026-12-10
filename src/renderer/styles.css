@@ -275,9 +275,10 @@ html, body {
 }
 
 .notch-datetime {
-  font-size: 12px;
-  font-weight: 600;
-  color: #e4e4e7;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #f4f4f5;
+  margin-left: 6px;
 }
 
 button { cursor: pointer; border: none; background: transparent; color: var(--text); }
@@ -315,12 +316,63 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 .subview { display: none; width: 100%; height: 100%; flex-direction: column; gap: 6px; }
 .subview.active { display: flex; }
 
-/* PAGE 0: TODAY (COMPACT NOTIFS/APPS LEFT, WIDE CALENDAR RIGHT) */
-.today-grid {
+/* PAGE 0: TODAY (3-COLUMN SKETCH: NOTIFS+APPS | GREEN TASKS | POMO+MODOS + 2-WEEK CAL) */
+.today-grid-3 {
   display: grid;
-  grid-template-columns: 0.78fr 1.45fr;
-  gap: 14px;
+  grid-template-columns: 0.9fr 0.78fr 1.25fr;
+  gap: 10px;
   height: 100%;
+}
+
+.today-tasks-col {
+  background: var(--item-bg);
+  border-radius: 14px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.today-tasks-col:hover {
+  background: var(--item-hover);
+}
+
+.today-day-items {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.today-day-items::-webkit-scrollbar { width: 0; display: none; }
+
+.today-mini-item {
+  font-size: 10.5px;
+  color: #e4e4e7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.today-right-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.week-strip-2w {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  row-gap: 3px;
+  column-gap: 2px;
 }
 
 .today-left-col {
