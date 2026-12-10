@@ -29,6 +29,7 @@ const DEFAULT_DATA = {
       powerPlan: 'keep',
       closeApps: [],
       forbiddenApps: ['LeagueClient', 'League of Legends', 'VALORANT', 'VALORANT-Win64-Shipping', 'Steam'],
+      forbiddenKeywords: ['Instagram', 'TikTok'],
       rewardMinutes: 120,
       rewardEmoji: '🥤',
       rewardLabel: 'Monster',

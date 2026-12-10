@@ -33,10 +33,14 @@ public class WinMonitorNative {
 $fgHwnd = [WinMonitorNative]::GetForegroundWindow()
 $fgPid = [uint32]0
 $fgName = ""
+$fgTitle = ""
 $isFullscreen = $false
 
 if ($fgHwnd -ne [IntPtr]::Zero) {
     [void][WinMonitorNative]::GetWindowThreadProcessId($fgHwnd, [ref]$fgPid)
+    $fgSb = New-Object System.Text.StringBuilder 512
+    [void][WinMonitorNative]::GetWindowText($fgHwnd, $fgSb, 512)
+    $fgTitle = $fgSb.ToString()
     if ($fgPid -gt 0) {
         try {
             $fgProc = Get-Process -Id $fgPid -ErrorAction Stop
@@ -92,6 +96,7 @@ $procs = Get-Process | Where-Object {
 $result = [PSCustomObject]@{
     foregroundPid = [int]$fgPid
     foregroundName = $fgName
+    foregroundTitle = $fgTitle
     isFullscreen = $isFullscreen
     battery = [PSCustomObject]@{
         hasBattery = $hasBattery

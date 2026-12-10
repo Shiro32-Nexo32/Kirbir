@@ -92,9 +92,9 @@
                 </div>
               </div>
               <div class="inline-meta">
-                <div id="audio-devices-mini" class="inline-chips"></div>
+                <button id="btn-cycle-audio" class="ghost-btn" title="Clic para cambiar salida de audio">Salida: <span id="active-device-name">...</span></button>
                 <button id="btn-mic-mute" class="ghost-btn">Micro: ON</button>
-                <button class="ghost-btn" data-subview="audio-apps">Volumen apps</button>
+                <button class="ghost-btn" data-subview="audio-apps">Apps / Audio</button>
               </div>
             </div>
 
@@ -113,8 +113,8 @@
                 <button id="btn-cancel-sleep" class="text-btn danger">Cancelar</button>
               </div>
               <div class="pomo-inline">
-                <span class="small-dim">Pomodoro</span>
-                <input id="pomo-minutes" type="number" min="1" max="120" value="25" />
+                <span class="small-dim">Pomodoro (min)</span>
+                <input id="pomo-minutes" type="text" inputmode="numeric" maxlength="3" value="25" />
                 <button id="btn-pomo-start" class="ghost-btn accent">Iniciar</button>
                 <button id="btn-pomo-stop" class="ghost-btn danger hidden">Parar</button>
               </div>
@@ -167,12 +167,14 @@
           </div>
         </div>
 
-        <!-- SUBVIEW: PER-APP AUDIO -->
+        <!-- SUBVIEW: PER-APP AUDIO & DEVICES -->
         <div id="subview-audio-apps" class="subview">
           <div class="sub-head">
-            <span class="eyebrow">Volumen por aplicación</span>
+            <span class="eyebrow">Dispositivos y volumen por aplicación</span>
             <button id="btn-refresh-audio" class="ghost-btn">Actualizar</button>
           </div>
+          <div id="audio-devices-list" class="device-wrap"></div>
+          <div class="h-divider"></div>
           <div id="app-sessions-list" class="clean-list"></div>
         </div>
 
@@ -346,7 +348,10 @@
             </div>
             <div class="form-grid-3">
               <div><label>Cerrar apps (coma)</label><input id="edit-mode-close" type="text" /></div>
-              <div><label>Prohibidas (coma)</label><input id="edit-mode-forbidden" type="text" /></div>
+              <div><label>Apps prohibidas (coma)</label><input id="edit-mode-forbidden" type="text" /></div>
+              <div><label>Webs prohibidas (coma)</label><input id="edit-mode-keywords" type="text" placeholder="Instagram, TikTok" /></div>
+            </div>
+            <div class="form-grid-4">
               <div>
                 <label>Energía</label>
                 <select id="edit-mode-power">
@@ -355,8 +360,6 @@
                   <option value="saver">Ahorro</option>
                 </select>
               </div>
-            </div>
-            <div class="form-grid-3">
               <div><label>Meta (min)</label><input id="edit-mode-reward-min" type="number" min="0" /></div>
               <div><label>Emoji meta</label><input id="edit-mode-reward-emoji" type="text" /></div>
               <div><label>Texto meta</label><input id="edit-mode-reward-label" type="text" /></div>

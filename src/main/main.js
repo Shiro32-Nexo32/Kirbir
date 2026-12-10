@@ -25,6 +25,7 @@ const runtime = {
   processes: [],
   idleAlertApp: null,
   procrastinationAlertApp: null,
+  procrastinationKeywordAlert: null,
   upcomingEvent: null,
   googleEvents: []
 };
@@ -134,8 +135,9 @@ async function runWatcherTick() {
   }
   runtime.idleAlertApp = foundIdle;
 
-  // Anti-procrastination check
+  // Anti-procrastination check (apps + window titles like Instagram/TikTok)
   let foundForbidden = null;
+  let foundKeyword = null;
   if (runtime.activeModeId) {
     const mode = appData.modes.find((m) => m.id === runtime.activeModeId);
     if (mode && Array.isArray(mode.forbiddenApps) && mode.forbiddenApps.length > 0) {
@@ -148,8 +150,24 @@ async function runWatcherTick() {
         }
       }
     }
+    if (mode && Array.isArray(mode.forbiddenKeywords) && mode.forbiddenKeywords.length > 0) {
+      const titlesToCheck = [
+        snap.foregroundTitle || '',
+        ...runtime.processes.map((p) => p.title || '')
+      ].filter(Boolean);
+      for (const kw of mode.forbiddenKeywords) {
+        const kwLower = kw.toLowerCase();
+        if (snoozedForbiddenApps.has(`kw:${kwLower}`)) continue;
+        const matchedTitle = titlesToCheck.find((t) => t.toLowerCase().includes(kwLower));
+        if (matchedTitle) {
+          foundKeyword = { keyword: kw, title: matchedTitle };
+          break;
+        }
+      }
+    }
   }
   runtime.procrastinationAlertApp = foundForbidden;
+  runtime.procrastinationKeywordAlert = foundKeyword;
 
   // Spotify now playing
   runtime.nowPlaying = await winBridge.getSpotifyNowPlaying();
@@ -393,6 +411,7 @@ ipcMain.handle('watcher:ignore-idle', (_e, name) => {
 ipcMain.handle('watcher:snooze-forbidden', (_e, name) => {
   if (name) snoozedForbiddenApps.add(name.toLowerCase());
   runtime.procrastinationAlertApp = null;
+  runtime.procrastinationKeywordAlert = null;
   broadcastState();
   return true;
 });

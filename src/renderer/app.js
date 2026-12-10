@@ -20,7 +20,7 @@ function renderKirbyInto(el, mood) {
 function getCurrentKirbyMood() {
   if (!state) return 'idle';
   const { runtime, data } = state;
-  if (runtime.procrastinationAlertApp) return 'angry';
+  if (runtime.procrastinationAlertApp || runtime.procrastinationKeywordAlert) return 'angry';
   if (runtime.battery?.hasBattery && !runtime.battery.charging && runtime.battery.percent <= (data.settings.batteryThreshold || 20)) {
     return 'battery';
   }
@@ -42,6 +42,7 @@ function shouldShowPill() {
     runtime.sleepTimerRemaining > 0 ||
     runtime.pomodoroRemaining > 0 ||
     runtime.procrastinationAlertApp ||
+    runtime.procrastinationKeywordAlert ||
     runtime.idleAlertApp ||
     runtime.upcomingEvent ||
     lowBat
@@ -151,7 +152,7 @@ function renderTopViews() {
     batEl.classList.add('hidden');
   }
 
-  const hasAlert = Boolean(runtime.procrastinationAlertApp || runtime.idleAlertApp);
+  const hasAlert = Boolean(runtime.procrastinationAlertApp || runtime.procrastinationKeywordAlert || runtime.idleAlertApp);
   document.getElementById('pill-alert-dot').classList.toggle('hidden', !hasAlert);
 
   document.getElementById('header-status').textContent = activeMode
@@ -189,7 +190,20 @@ function renderAlertBanner() {
   const textEl = document.getElementById('alert-banner-text');
   const actionsEl = document.getElementById('alert-banner-actions');
   const alertSlot = document.getElementById('kirby-alert-slot');
-  const { procrastinationAlertApp, idleAlertApp } = state.runtime;
+  const { procrastinationAlertApp, procrastinationKeywordAlert, idleAlertApp } = state.runtime;
+
+  if (procrastinationKeywordAlert) {
+    renderKirbyInto(alertSlot, 'angry');
+    banner.classList.remove('hidden');
+    textEl.textContent = `! ¡Tienes que estudiar! (${procrastinationKeywordAlert.keyword} detectado)`;
+    actionsEl.innerHTML = '';
+    const snoozeBtn = document.createElement('button');
+    snoozeBtn.className = 'ghost-btn';
+    snoozeBtn.textContent = 'Ya lo cierro';
+    snoozeBtn.onclick = () => window.kirbyAPI.snoozeForbiddenApp(`kw:${procrastinationKeywordAlert.keyword}`);
+    actionsEl.appendChild(snoozeBtn);
+    return;
+  }
 
   if (procrastinationAlertApp) {
     renderKirbyInto(alertSlot, 'angry');
@@ -305,6 +319,7 @@ function openModeEditor(mode) {
   document.getElementById('edit-mode-issleep').checked = Boolean(mode?.isSleepMode);
   document.getElementById('edit-mode-close').value = (mode?.closeApps || []).join(', ');
   document.getElementById('edit-mode-forbidden').value = (mode?.forbiddenApps || []).join(', ');
+  document.getElementById('edit-mode-keywords').value = (mode?.forbiddenKeywords || []).join(', ');
   document.getElementById('edit-mode-reward-min').value = mode?.rewardMinutes || 0;
   document.getElementById('edit-mode-reward-emoji').value = mode?.rewardEmoji || '';
   document.getElementById('edit-mode-reward-label').value = mode?.rewardLabel || '';
@@ -469,6 +484,8 @@ function renderWatcher() {
   });
 }
 
+let cachedAudioDevices = [];
+
 async function refreshAudioStatus() {
   const status = await window.kirbyAPI.getAudioStatus();
   if (!status) return;
@@ -476,18 +493,24 @@ async function refreshAudioStatus() {
   document.getElementById('master-vol-val').textContent = `${status.masterVolume}%`;
   document.getElementById('btn-mic-mute').textContent = status.micMuted ? 'Micro: OFF' : 'Micro: ON';
 
-  const devMini = document.getElementById('audio-devices-mini');
-  devMini.innerHTML = '';
-  (status.devices || []).forEach((dev) => {
-    const btn = document.createElement('button');
-    btn.className = `device-pill ${dev.isDefault ? 'active' : ''}`;
-    btn.textContent = dev.name.split('(')[0].trim();
-    btn.onclick = async () => {
-      await window.kirbyAPI.switchAudioDevice(dev.id);
-      refreshAudioStatus();
-    };
-    devMini.appendChild(btn);
-  });
+  cachedAudioDevices = status.devices || [];
+  const activeDev = cachedAudioDevices.find((d) => d.isDefault) || cachedAudioDevices[0];
+  document.getElementById('active-device-name').textContent = activeDev ? activeDev.name.split('(')[0].trim() : 'Audio';
+
+  const devList = document.getElementById('audio-devices-list');
+  if (devList) {
+    devList.innerHTML = '';
+    cachedAudioDevices.forEach((dev) => {
+      const btn = document.createElement('button');
+      btn.className = `device-pill ${dev.isDefault ? 'active' : ''}`;
+      btn.textContent = dev.name;
+      btn.onclick = async () => {
+        await window.kirbyAPI.switchAudioDevice(dev.id);
+        refreshAudioStatus();
+      };
+      devList.appendChild(btn);
+    });
+  }
 
   const sessList = document.getElementById('app-sessions-list');
   sessList.innerHTML = '';
@@ -581,9 +604,21 @@ document.getElementById('btn-panic').onclick = () => window.kirbyAPI.panicMinimi
 document.getElementById('btn-cancel-sleep').onclick = () => window.kirbyAPI.cancelSleepTimer();
 
 document.getElementById('btn-pomo-start').onclick = () => {
-  const mins = Number(document.getElementById('pomo-minutes').value) || 25;
+  const raw = document.getElementById('pomo-minutes').value.replace(/\D/g, '');
+  const mins = Math.max(1, Math.min(240, Number(raw) || 25));
+  document.getElementById('pomo-minutes').value = String(mins);
   if (state?.data?.settings?.soundEnabled) window.playFiumChum(state.data.settings.soundVolume ?? 0.65);
   window.kirbyAPI.startPomodoro(mins);
+};
+
+document.getElementById('btn-cycle-audio').onclick = async () => {
+  if (cachedAudioDevices.length < 2) return openSubview('audio-apps');
+  const idx = cachedAudioDevices.findIndex((d) => d.isDefault);
+  const next = cachedAudioDevices[(idx + 1) % cachedAudioDevices.length];
+  if (next) {
+    await window.kirbyAPI.switchAudioDevice(next.id);
+    refreshAudioStatus();
+  }
 };
 document.getElementById('btn-pomo-stop').onclick = () => window.kirbyAPI.stopPomodoro();
 
@@ -726,6 +761,7 @@ document.getElementById('btn-save-mode').onclick = async () => {
     isSleepMode: document.getElementById('edit-mode-issleep').checked,
     closeApps: splitCsv(document.getElementById('edit-mode-close').value),
     forbiddenApps: splitCsv(document.getElementById('edit-mode-forbidden').value),
+    forbiddenKeywords: splitCsv(document.getElementById('edit-mode-keywords').value),
     rewardMinutes: Number(document.getElementById('edit-mode-reward-min').value) || 0,
     rewardEmoji: document.getElementById('edit-mode-reward-emoji').value.trim(),
     rewardLabel: document.getElementById('edit-mode-reward-label').value.trim()
