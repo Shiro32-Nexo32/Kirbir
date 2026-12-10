@@ -182,7 +182,7 @@ function getMobileHtml() {
     }
 
     async function loadState() {
-      const res = await fetch('/api/state');
+      const res = await fetch('/api/state?t=' + Date.now(), { cache: 'no-store' });
       const data = await res.json();
       allMonitors = data.monitors || [{ index: 0, label: 'Pantalla 1' }];
       if (typeof data.masterVolume === 'number') {
@@ -360,13 +360,13 @@ function startMobileServer(handlers) {
     const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
 
     if (req.method === 'GET' && url.pathname === '/') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(getMobileHtml());
     }
 
     if (req.method === 'GET' && url.pathname === '/api/state') {
       const data = await handlers.getState();
-      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify(data));
     }
 

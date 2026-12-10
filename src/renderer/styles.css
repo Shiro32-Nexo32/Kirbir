@@ -629,14 +629,35 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   display: flex;
 }
 
+.send-mobile-round {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, 0.2);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.send-mobile-round:hover {
+  background: rgba(56, 189, 248, 0.35);
+  transform: scale(1.08);
+}
+
 .shelf-mobile {
   position: absolute;
   bottom: 22px;
   right: 4px;
-  height: 15px;
-  padding: 0 3px;
-  border-radius: 5px;
-  background: rgba(56, 189, 248, 0.85);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, 0.9);
   color: #000;
   font-size: 8.5px;
   display: none;
@@ -706,12 +727,14 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 .notifs-col .kirby-mini,
 .alert-strip .kirby-mini,
 .toast-strip .kirby-mini {
-  animation: kirbyNotifHop 0.9s ease-in-out infinite alternate;
+  animation: kirbyNotifWave 0.65s ease-in-out infinite alternate;
+  transform-origin: center bottom;
 }
 
-@keyframes kirbyNotifHop {
-  0% { transform: translateY(0) scale(1); }
-  100% { transform: translateY(-2px) scale(1.08); }
+@keyframes kirbyNotifWave {
+  0% { transform: rotate(-10deg) scale(1, 1); }
+  50% { transform: rotate(0deg) scale(1.06, 0.94); }
+  100% { transform: rotate(10deg) scale(1, 1); }
 }
 
 .week-strip {

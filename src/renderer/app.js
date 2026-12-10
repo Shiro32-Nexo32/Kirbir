@@ -22,7 +22,8 @@ const shell = document.getElementById('island-shell');
 function renderKirbyInto(el, mood) {
   if (!el) return;
   const assets = state?.kirbyAssets || {};
-  const url = assets[mood] || assets.idle;
+  const fallback = mood === 'auch' ? (assets.angry || assets.idle) : assets.idle;
+  const url = assets[mood] || fallback;
   if (url) {
     el.innerHTML = `<img src="${url}" alt="Kirby" />`;
   } else {
@@ -429,7 +430,7 @@ function renderTodayPage() {
       if (n.source === 'kirby') {
         const k = document.createElement('div');
         k.className = 'kirby-mini';
-        const notifMood = n.mood && n.mood !== 'idle' ? n.mood : 'chill';
+        const notifMood = n.mood && n.mood !== 'idle' ? n.mood : 'auch';
         renderKirbyInto(k, notifMood);
         left.appendChild(k);
       } else {

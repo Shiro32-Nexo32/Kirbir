@@ -1009,8 +1009,7 @@ ipcMain.handle('mobile:send-file-to-phone', async (_e, filePath) => {
   if (addedNames.length > 0) {
     store.saveData(appData);
     broadcastState();
-    pushKirbyNotification('📱 Listo para el móvil', addedNames.join(', '), 'Descárgalo desde Kirby Remote', 'chill');
-    openMobilePopupWindow();
+    pushKirbyNotification('📱 Enviado al móvil', addedNames.join(', '), 'Copia lista en Mesita y Kirby Mobile', 'auch');
   }
   return addedNames.length > 0;
 });
