@@ -12,7 +12,8 @@ function getCtx() {
 }
 
 window.playCustomOrDefaultSound = function (key, volume = 0.18, fallbackFn) {
-  const safeVol = Math.max(0, Math.min(0.45, Number(volume) || 0.18));
+  // Keep custom MP3s gentle (max 0.14) so normalized audio files never blast
+  const safeVol = Math.max(0.02, Math.min(0.14, (Number(volume) || 0.18) * 0.3));
   try {
     const customUrl = window.__customSoundAssets && window.__customSoundAssets[key];
     if (customUrl) {
@@ -25,25 +26,24 @@ window.playCustomOrDefaultSound = function (key, volume = 0.18, fallbackFn) {
   if (fallbackFn) fallbackFn(safeVol);
 };
 
-window.playSoftTap = function (volume = 0.18) {
+window.playSoftTap = function () {
   try {
     const ctx = getCtx();
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(165, now);
-    osc.frequency.exponentialRampToValueAtTime(75, now + 0.045);
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.065);
 
-    const v = Math.max(0.01, Math.min(0.15, (Number(volume) || 0.18) * 0.35));
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(v, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    gain.gain.linearRampToValueAtTime(0.32, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.055);
+    osc.stop(now + 0.08);
   } catch {}
 };
 
