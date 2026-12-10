@@ -6,9 +6,9 @@ let pendingSleepModeId = null;
 let cachedAudioDevices = [];
 let manualGhost = false;
 let currentBrowsePath = '';
-let driveMode = false;
-let driveStack = [{ id: 'root', name: 'Mi Drive' }];
 let clipFilter = 'all';
+let weekOffset = 0;
+let selectedDateStr = new Date().toDateString();
 
 function formatMinSec(sec) {
   const s = Math.max(0, Math.floor(sec || 0));
@@ -474,28 +474,48 @@ function renderTodayPage() {
   monday.setDate(now.getDate() - mondayOffset);
   const labels = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
   const allEvents = [...(state.runtime.googleEvents || []), ...(state.data.localEvents || [])];
-  // Week strip (L M X J V S D)
+  // Week strip (L M X J V S D) with weekOffset navigation & day selection
+  const strip = document.getElementById('week-strip');
+  strip.innerHTML = '';
+  const now = new Date();
+  const mondayOffset = (now.getDay() + 6) % 7;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - mondayOffset + weekOffset * 7);
+  const labels = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  const allEvents = [...(state.runtime.googleEvents || []), ...(state.data.localEvents || [])];
+
+  const monthLbl = document.getElementById('week-month-lbl');
+  if (monthLbl) {
+    monthLbl.textContent = monday.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
+  }
 
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
-    const isToday = d.toDateString() === now.toDateString();
-    const hasEvent = allEvents.some((ev) => new Date(ev.start).toDateString() === d.toDateString());
+    const dStr = d.toDateString();
+    const isToday = dStr === now.toDateString();
+    const isSelected = dStr === selectedDateStr;
+    const hasEvent = allEvents.some((ev) => new Date(ev.start).toDateString() === dStr);
     const cell = document.createElement('div');
     cell.innerHTML = `
       <div class="week-day-lbl">${labels[i]}</div>
-      <div class="week-day-num ${isToday ? 'is-today' : ''}">${d.getDate()}</div>
+      <div class="week-day-num ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}">${d.getDate()}</div>
       ${hasEvent ? `<div class="week-dot" style="background:${isToday ? '#22c55e' : '#3b82f6'}"></div>` : ''}
     `;
+    cell.onclick = () => {
+      selectedDateStr = dStr;
+      renderTodayPage();
+    };
     strip.appendChild(cell);
   }
 
   const pendingTodos = (state.data.todos || []).filter((t) => !t.done).length;
-  document.getElementById('today-tasks-count').textContent = `${pendingTodos} tasks today`;
-  const nextEv = allEvents.find((ev) => new Date(ev.start) >= now);
-  document.getElementById('today-next-event').textContent = nextEv
-    ? `Next: ${nextEv.title}, ${new Date(nextEv.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
-    : 'Sin eventos próximos';
+  const dayEvents = allEvents.filter((ev) => new Date(ev.start).toDateString() === selectedDateStr);
+  document.getElementById('today-tasks-count').textContent = `${pendingTodos} tareas · ${dayEvents.length} evento(s)`;
+  const firstEv = dayEvents[0];
+  document.getElementById('today-next-event').textContent = firstEv
+    ? `${firstEv.title} (${new Date(firstEv.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })})`
+    : 'Sin eventos ese día';
 }
 
 function renderModes() {
@@ -621,11 +641,27 @@ function renderTodosAndNotes() {
     const span = document.createElement('span');
     span.textContent = t.text;
     left.append(cb, span);
+    const calBtn = document.createElement('button');
+    calBtn.className = 'dark-pill';
+    calBtn.textContent = '📅';
+    calBtn.title = 'Añadir esta tarea a Google Calendar';
+    calBtn.onclick = async () => {
+      const baseDate = new Date(selectedDateStr);
+      const now = new Date();
+      baseDate.setHours(now.getHours() + 1, 0, 0, 0);
+      const endDate = new Date(baseDate.getTime() + 60 * 60 * 1000);
+      await window.kirbyAPI.addLocalEvent({
+        title: t.text,
+        start: baseDate.toISOString(),
+        end: endDate.toISOString()
+      });
+      showToastWithKirby(`📅 Añadida al calendario: ${t.text}`, 'chill');
+    };
     const delBtn = document.createElement('button');
     delBtn.className = 'dark-pill danger';
     delBtn.textContent = '✕';
     delBtn.onclick = () => window.kirbyAPI.deleteTodo(t.id);
-    row.append(left, delBtn);
+    row.append(left, calBtn, delBtn);
     list.appendChild(row);
   });
 }
@@ -687,19 +723,10 @@ function renderShelfAndClipboard() {
 
     const moveBtn = document.createElement('button');
     moveBtn.className = 'shelf-move';
-    moveBtn.textContent = driveMode ? '→☁️' : '→📁';
-    moveBtn.title = driveMode ? 'Subir a esta carpeta de Google Drive' : 'Mover a la carpeta abierta';
+    moveBtn.textContent = '→📁';
+    moveBtn.title = 'Mover a la carpeta abierta';
     moveBtn.onclick = async (e) => {
       e.stopPropagation();
-      if (driveMode) {
-        const curDrive = driveStack[driveStack.length - 1];
-        const uploaded = await window.kirbyAPI.uploadToDrive(f.id, f.path, curDrive.id);
-        if (uploaded) {
-          showToastWithKirby(`☁️ Subido a Drive: ${uploaded.name}`, 'chill');
-          refreshDriveBrowser(curDrive.id);
-        }
-        return;
-      }
       const dest = currentBrowsePath || state?.data?.settings?.pinnedFolderPath;
       if (!dest) return openSubview('shelf', 'Bandeja & Carpeta');
       const res = await window.kirbyAPI.moveShelfToFolder(f.id, f.path, dest);
@@ -781,54 +808,8 @@ function renderShelfAndClipboard() {
 }
 
 async function refreshFolderBrowser(dirPath) {
-  if (driveMode) {
-    const cur = driveStack[driveStack.length - 1];
-    return refreshDriveBrowser(cur.id);
-  }
   const res = await window.kirbyAPI.listFolder(dirPath);
   if (res) renderFolderEntries(res);
-}
-
-async function refreshDriveBrowser(folderId = 'root') {
-  const nameEl = document.getElementById('folder-current-name');
-  const listEl = document.getElementById('folder-list');
-  if (!nameEl || !listEl) return;
-  if (!state?.googleStatus?.connected) {
-    nameEl.textContent = 'Drive sin conectar';
-    listEl.innerHTML = '<div class="muted-sub" style="padding:8px 0">Conecta tu cuenta en Ajustes → ☁️ Conectar</div>';
-    return;
-  }
-  const cur = driveStack[driveStack.length - 1];
-  nameEl.textContent = `☁️ ${cur.name}`;
-  listEl.innerHTML = '<div class="muted-sub">Cargando Drive...</div>';
-  const files = await window.kirbyAPI.listDrive(folderId);
-  listEl.innerHTML = '';
-  if (!files || files.length === 0) {
-    listEl.innerHTML = '<div class="muted-sub">Carpeta vacía</div>';
-    return;
-  }
-  files.forEach((f) => {
-    const row = document.createElement('div');
-    row.className = 'c-row';
-    row.style.cursor = 'pointer';
-    row.innerHTML = `<span class="c-row-main">${f.isDir ? '📁' : '☁️'} ${f.name}</span>`;
-    if (f.ext) {
-      const extSpan = document.createElement('span');
-      extSpan.className = 'muted-sub';
-      extSpan.textContent = f.ext;
-      row.appendChild(extSpan);
-    }
-    row.onclick = () => {
-      if (f.isDir) {
-        driveStack.push({ id: f.id, name: f.name });
-        refreshDriveBrowser(f.id);
-      }
-    };
-    row.ondblclick = () => {
-      if (!f.isDir && f.webViewLink) window.kirbyAPI.openUrl(f.webViewLink);
-    };
-    listEl.appendChild(row);
-  });
 }
 
 function renderFolderEntries(res) {
@@ -1229,16 +1210,13 @@ document.getElementById('btn-capture-clip').onclick = async () => {
   showToastWithKirby('Guardado en portapapeles', getCurrentKirbyMood());
 };
 
-document.getElementById('btn-toggle-drive').onclick = () => {
-  driveMode = !driveMode;
-  document.getElementById('btn-toggle-drive').classList.toggle('is-on', driveMode);
-  document.getElementById('btn-pick-folder').classList.toggle('hidden', driveMode);
-  renderShelfAndClipboard();
-  if (driveMode) {
-    refreshDriveBrowser(driveStack[driveStack.length - 1].id);
-  } else {
-    refreshFolderBrowser(currentBrowsePath || state?.data?.settings?.pinnedFolderPath);
-  }
+document.getElementById('btn-week-prev').onclick = () => {
+  weekOffset -= 1;
+  renderTodayPage();
+};
+document.getElementById('btn-week-next').onclick = () => {
+  weekOffset += 1;
+  renderTodayPage();
 };
 
 document.getElementById('btn-pick-folder').onclick = async () => {
@@ -1247,13 +1225,6 @@ document.getElementById('btn-pick-folder').onclick = async () => {
 };
 
 document.getElementById('btn-folder-up').onclick = () => {
-  if (driveMode) {
-    if (driveStack.length > 1) {
-      driveStack.pop();
-      refreshDriveBrowser(driveStack[driveStack.length - 1].id);
-    }
-    return;
-  }
   if (!currentBrowsePath) return;
   const parts = currentBrowsePath.replace(/\\+$/, '').split('\\');
   if (parts.length <= 1) return;

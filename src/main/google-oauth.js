@@ -186,9 +186,9 @@ async function googleFetch(url, options = {}) {
 
 // CALENDAR API
 async function listCalendarEvents() {
-  const now = new Date().toISOString();
-  const max = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
-  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(now)}&timeMax=${encodeURIComponent(max)}&singleEvents=true&orderBy=startTime&maxResults=25`;
+  const min = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const max = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
+  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(min)}&timeMax=${encodeURIComponent(max)}&singleEvents=true&orderBy=startTime&maxResults=60`;
   const data = await googleFetch(url);
   if (!data?.items) return [];
   return data.items.map((item) => ({
