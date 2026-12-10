@@ -194,6 +194,26 @@ async function setPowerPlan(plan) {
   await runPowerShellCmd(`powercfg /setactive ${guid}`);
 }
 
+async function launchAppTarget(appTarget) {
+  if (!appTarget || typeof appTarget !== 'string') return false;
+  const trimmed = appTarget.trim();
+  if (!trimmed) return false;
+  const safe = trimmed.replace(/'/g, "''");
+  const cmd = `
+    $t = '${safe}'
+    if (Test-Path $t) {
+      Start-Process -FilePath $t
+    } elseif (Get-Command $t -ErrorAction SilentlyContinue) {
+      Start-Process -FilePath $t
+    } else {
+      $found = Get-ChildItem -Path "$env:LOCALAPPDATA\\Programs", "$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs", "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs" -Include "*$t*.lnk", "*$t*.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($found) { Start-Process -FilePath $found.FullName }
+    }
+  `;
+  await runPowerShellCmd(cmd, 6000);
+  return true;
+}
+
 async function killProcessByNameOrPid({ pid, name }) {
   if (pid) {
     await runPowerShellCmd(`Stop-Process -Id ${Number(pid)} -Force -ErrorAction SilentlyContinue`);
@@ -257,6 +277,7 @@ module.exports = {
   openWifiSettings,
   setScreenBrightness,
   setPowerPlan,
+  launchAppTarget,
   killProcessByNameOrPid,
   minimizeAllWindows,
   getSpotifyNowPlaying,

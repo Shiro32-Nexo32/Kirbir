@@ -30,6 +30,7 @@ const DEFAULT_DATA = {
       spotifyUri: 'spotify:playlist:37i9dQZF1DX8Uebhn9wzrS',
       doNotDisturb: true,
       powerPlan: 'keep',
+      openApps: ['Antigravity'],
       closeApps: [],
       forbiddenApps: ['LeagueClient', 'League of Legends', 'VALORANT', 'VALORANT-Win64-Shipping', 'Steam'],
       forbiddenKeywords: ['Instagram', 'TikTok'],
@@ -65,6 +66,7 @@ const DEFAULT_DATA = {
       spotifyUri: 'spotify:playlist:37i9dQZF1DX5trt9iNuWmX',
       doNotDisturb: true,
       powerPlan: 'keep',
+      openApps: ['Antigravity'],
       closeApps: [],
       forbiddenApps: ['LeagueClient', 'VALORANT'],
       rewardMinutes: 90,
@@ -135,11 +137,16 @@ function loadData() {
     const raw = fs.readFileSync(filePath, 'utf-8');
     const parsed = JSON.parse(raw);
     const modes = Array.isArray(parsed.modes) && parsed.modes.length > 0
-      ? parsed.modes.map((m) => (
-          m.id === 'study' && m.forbiddenKeywords === undefined
-            ? { ...m, forbiddenKeywords: ['Instagram', 'TikTok'] }
-            : m
-        ))
+      ? parsed.modes.map((m) => {
+          let next = m;
+          if (next.id === 'study' && next.forbiddenKeywords === undefined) {
+            next = { ...next, forbiddenKeywords: ['Instagram', 'TikTok'] };
+          }
+          if (next.id === 'code' && next.openApps === undefined) {
+            next = { ...next, openApps: ['Antigravity'] };
+          }
+          return next;
+        })
       : structuredClone(DEFAULT_DATA.modes);
     return {
       settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },

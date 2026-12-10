@@ -104,18 +104,24 @@
 
   <div class="grid-2">
     <div class="field">
+      <label>Apps a abrir al activar (coma, ej: Antigravity)</label>
+      <input id="mode-open" type="text" placeholder="Antigravity, Code" />
+    </div>
+    <div class="field">
       <label>Apps a cerrar al activar (separadas por coma)</label>
       <input id="mode-close" type="text" placeholder="opera, chrome" />
     </div>
+  </div>
+
+  <div class="grid-2">
     <div class="field">
       <label>Apps prohibidas / tentación (coma)</label>
       <input id="mode-forbidden" type="text" placeholder="VALORANT, LeagueClient, Steam" />
     </div>
-  </div>
-
-  <div class="field">
-    <label>Webs / palabras prohibidas en el título de ventana (coma)</label>
-    <input id="mode-keywords" type="text" placeholder="Instagram, TikTok" />
+    <div class="field">
+      <label>Webs / palabras prohibidas en título (coma)</label>
+      <input id="mode-keywords" type="text" placeholder="Instagram, TikTok" />
+    </div>
   </div>
 
   <div class="grid-3">
@@ -157,6 +163,7 @@
       document.getElementById('mode-power').value = mode?.powerPlan || 'keep';
       document.getElementById('mode-urls').value = (mode?.urls || []).join('\n');
       document.getElementById('mode-spotify').value = mode?.spotifyUri || '';
+      document.getElementById('mode-open').value = (mode?.openApps || []).join(', ');
       document.getElementById('mode-close').value = (mode?.closeApps || []).join(', ');
       document.getElementById('mode-forbidden').value = (mode?.forbiddenApps || []).join(', ');
       document.getElementById('mode-keywords').value = (mode?.forbiddenKeywords || []).join(', ');
@@ -184,6 +191,7 @@
         powerPlan: document.getElementById('mode-power').value,
         urls: splitLines(document.getElementById('mode-urls').value),
         spotifyUri: document.getElementById('mode-spotify').value.trim(),
+        openApps: splitCsv(document.getElementById('mode-open').value),
         closeApps: splitCsv(document.getElementById('mode-close').value),
         forbiddenApps: splitCsv(document.getElementById('mode-forbidden').value),
         forbiddenKeywords: splitCsv(document.getElementById('mode-keywords').value),

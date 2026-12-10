@@ -469,6 +469,11 @@ ipcMain.handle('mode:activate', async (_e, modeId, sleepOptions) => {
       await winBridge.killProcessByNameOrPid({ name: appName });
     }
   }
+  if (Array.isArray(mode.openApps)) {
+    for (const appTarget of mode.openApps) {
+      await winBridge.launchAppTarget(appTarget);
+    }
+  }
   if (Array.isArray(mode.urls)) {
     for (const url of mode.urls) {
       await winBridge.openExternalTarget(url);
