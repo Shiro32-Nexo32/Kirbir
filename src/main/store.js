@@ -17,6 +17,7 @@ const DEFAULT_DATA = {
     toggleShortcut: 'CommandOrControl+Shift+Space',
     googleIcsUrl: '',
     calendarAlertMinutes: 10,
+    pinnedFolderPath: '',
     whitelistedApps: ['Spotify', 'Discord', 'Opera', 'chrome', 'msedge', 'Code']
   },
   modes: [

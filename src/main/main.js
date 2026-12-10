@@ -809,6 +809,64 @@ ipcMain.handle('shelf:remove', (_e, id) => {
   return appData.fileShelf;
 });
 
+// MINI FOLDER EXPLORER IN BANDEJA
+function readDirEntries(dirPath) {
+  if (!dirPath || !fs.existsSync(dirPath)) return { path: '', entries: [] };
+  try {
+    const raw = fs.readdirSync(dirPath, { withFileTypes: true });
+    const entries = raw
+      .filter((d) => !d.name.startsWith('.'))
+      .map((d) => ({
+        name: d.name,
+        path: path.join(dirPath, d.name),
+        isDir: d.isDirectory(),
+        ext: d.isDirectory() ? '' : path.extname(d.name).replace('.', '').toUpperCase()
+      }))
+      .sort((a, b) => (a.isDir === b.isDir ? a.name.localeCompare(b.name) : a.isDir ? -1 : 1));
+    return { path: dirPath, entries: entries.slice(0, 80) };
+  } catch {
+    return { path: dirPath, entries: [] };
+  }
+}
+
+ipcMain.handle('folder:pick', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: 'Elegir carpeta para Bandeja',
+    properties: ['openDirectory']
+  });
+  if (canceled || !filePaths?.[0]) return null;
+  appData.settings.pinnedFolderPath = filePaths[0];
+  store.saveData(appData);
+  broadcastState();
+  return readDirEntries(filePaths[0]);
+});
+
+ipcMain.handle('folder:list', (_e, dirPath) => {
+  const target = dirPath || appData.settings.pinnedFolderPath;
+  return readDirEntries(target);
+});
+
+ipcMain.handle('folder:move-from-shelf', (_e, id, srcPath, destDir) => {
+  if (!srcPath || !destDir || !fs.existsSync(srcPath) || !fs.existsSync(destDir)) return false;
+  const base = path.basename(srcPath);
+  let dest = path.join(destDir, base);
+  if (fs.existsSync(dest)) {
+    const ext = path.extname(base);
+    const stem = path.basename(base, ext);
+    dest = path.join(destDir, `${stem}_${Date.now()}${ext}`);
+  }
+  try {
+    fs.renameSync(srcPath, dest);
+  } catch {
+    fs.copyFileSync(srcPath, dest);
+    try { fs.unlinkSync(srcPath); } catch {}
+  }
+  appData.fileShelf = appData.fileShelf.filter((f) => f.id !== id);
+  store.saveData(appData);
+  broadcastState();
+  return readDirEntries(destDir);
+});
+
 // PINNED WEBS
 ipcMain.handle('webs:add', (_e, title, url) => {
   if (!url || !url.trim()) return appData.pinnedWebs;

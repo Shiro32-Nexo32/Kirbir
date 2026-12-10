@@ -479,8 +479,25 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   justify-content: center;
 }
 
-.shelf-tile:hover .shelf-del {
+.shelf-tile:hover .shelf-del,
+.shelf-tile:hover .shelf-move {
   display: flex;
+}
+
+.shelf-move {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.85);
+  color: #000;
+  font-size: 8.5px;
+  font-weight: 800;
+  display: none;
+  align-items: center;
+  justify-content: center;
 }
 
 .modes-dropdown-wrap {

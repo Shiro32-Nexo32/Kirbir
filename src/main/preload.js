@@ -65,6 +65,10 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   startShelfDrag: (filePath) => ipcRenderer.send('shelf:start-drag', filePath),
   removeShelfFile: (id) => ipcRenderer.invoke('shelf:remove', id),
 
+  pickPinnedFolder: () => ipcRenderer.invoke('folder:pick'),
+  listFolder: (dirPath) => ipcRenderer.invoke('folder:list', dirPath),
+  moveShelfToFolder: (id, srcPath, destDir) => ipcRenderer.invoke('folder:move-from-shelf', id, srcPath, destDir),
+
   addPinnedWeb: (title, url) => ipcRenderer.invoke('webs:add', title, url),
   removePinnedWeb: (id) => ipcRenderer.invoke('webs:remove', id),
 

@@ -108,23 +108,27 @@
             </div>
           </div>
 
-          <!-- PAGE 4: MODOS (CLICK TO EDIT MODE DIRECTLY) -->
+          <!-- PAGE 4: MODOS & CLIPS (MODOS LEFT, CLIPS/WEBS RIGHT) -->
           <div id="subview-modes" class="subview">
             <div class="modes-split">
-              <div class="timer-col">
-                <div class="muted-sub">Sesión activa</div>
-                <div id="home-big-timer" class="big-timer mono">00:00:00</div>
+              <div class="modes-col">
+                <div class="sub-top">
+                  <div id="home-big-timer" class="mono" style="font-size:18px;font-weight:700">00:00:00</div>
+                  <button id="btn-new-mode" class="dark-pill accent">+ Nuevo</button>
+                </div>
+                <div id="home-modes-pills" class="mode-pills-grid"></div>
                 <div id="sleep-active-bar" class="pomo-row hidden">
                   <span class="muted-sub">Dormir: <strong id="sleep-countdown-text" class="mono">00:00</strong></span>
                   <button id="btn-cancel-sleep" class="dark-pill danger">✕</button>
                 </div>
-                <div class="muted-sub">Activa modos desde <strong>Today</strong> · Aquí los editas</div>
               </div>
-              <div class="modes-col">
-                <div id="home-modes-pills" class="mode-pills-grid"></div>
-                <div class="modes-footer">
-                  <button id="btn-new-mode" class="dark-pill accent">+ Nuevo modo</button>
+              <div class="col-scroll">
+                <div class="inline-add">
+                  <input id="clip-text" type="text" placeholder="Guardar texto o web (https://...)" />
+                  <button id="btn-add-clip" class="dark-pill">+</button>
+                  <button id="btn-capture-clip" class="dark-pill accent" title="Guardar lo copiado">📋</button>
                 </div>
+                <div id="clipboard-list" class="compact-rows"></div>
               </div>
             </div>
           </div>
@@ -196,20 +200,22 @@
             </div>
           </div>
 
-          <!-- PAGE 4: BANDEJA & PORTAPAPELES -->
+          <!-- PAGE 2: BANDEJA (MESITA LEFT + MINI EXPLORER RIGHT) -->
           <div id="subview-shelf" class="subview">
             <div class="shelf-split">
               <div class="col-scroll">
-                <div id="drop-zone" class="drop-pill">📁 Suelta archivos aquí · Arrástralos fuera para moverlos</div>
+                <div id="drop-zone" class="drop-pill">📁 Suelta archivos aquí · →📁 mueve a tu carpeta</div>
                 <div id="shelf-list" class="shelf-grid"></div>
               </div>
               <div class="col-scroll">
-                <div class="inline-add">
-                  <input id="clip-text" type="text" placeholder="Guardar texto o URL..." />
-                  <button id="btn-add-clip" class="dark-pill">+</button>
-                  <button id="btn-capture-clip" class="dark-pill accent" title="Guardar lo copiado">📋</button>
+                <div class="sub-top">
+                  <div style="display:flex;align-items:center;gap:5px;min-width:0;flex:1">
+                    <button id="btn-folder-up" class="dark-pill" title="Subir carpeta">↑</button>
+                    <span id="folder-current-name" class="muted-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sin carpeta</span>
+                  </div>
+                  <button id="btn-pick-folder" class="dark-pill accent">📁 Elegir</button>
                 </div>
-                <div id="clipboard-list" class="compact-rows"></div>
+                <div id="folder-list" class="compact-rows"></div>
               </div>
             </div>
           </div>
@@ -334,9 +340,9 @@
         <footer class="carousel-dots" id="carousel-dots">
           <button class="c-dot active" data-subview="today" data-title="Today" title="Today"></button>
           <button class="c-dot" data-subview="todos" data-title="TodoList & Agenda" title="TodoList & Agenda"></button>
-          <button class="c-dot" data-subview="shelf" data-title="Bandeja & Clip" title="Bandeja & Clip"></button>
+          <button class="c-dot" data-subview="shelf" data-title="Bandeja & Carpeta" title="Bandeja & Carpeta"></button>
           <button class="c-dot" data-subview="media" data-title="Media & Control" title="Media & Control"></button>
-          <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos"></button>
+          <button class="c-dot" data-subview="modes" data-title="Modos & Clips" title="Modos & Clips"></button>
           <button class="c-dot" data-subview="settings" data-title="Ajustes" title="Ajustes"></button>
         </footer>
       </div>

@@ -5,6 +5,7 @@ let leaveTimer = null;
 let pendingSleepModeId = null;
 let cachedAudioDevices = [];
 let manualGhost = false;
+let currentBrowsePath = '';
 
 const shell = document.getElementById('island-shell');
 
@@ -115,6 +116,7 @@ function openSubview(name, title) {
   }
   if (name === 'audio-apps') refreshAudioStatus();
   if (name === 'settings') populateSettings();
+  if (name === 'shelf') refreshFolderBrowser(currentBrowsePath || state?.data?.settings?.pinnedFolderPath);
 }
 
 function applyTheme() {
@@ -551,13 +553,25 @@ function renderShelfAndClipboard() {
       window.kirbyAPI.removeShelfFile(f.id);
     };
 
+    const moveBtn = document.createElement('button');
+    moveBtn.className = 'shelf-move';
+    moveBtn.textContent = '→📁';
+    moveBtn.title = 'Mover a la carpeta abierta';
+    moveBtn.onclick = async (e) => {
+      e.stopPropagation();
+      const dest = currentBrowsePath || state?.data?.settings?.pinnedFolderPath;
+      if (!dest) return openSubview('shelf', 'Bandeja & Carpeta');
+      const res = await window.kirbyAPI.moveShelfToFolder(f.id, f.path, dest);
+      if (res) renderFolderEntries(res);
+    };
+
     tile.ondblclick = () => window.kirbyAPI.openShelfFile(f.path);
     tile.addEventListener('dragstart', (e) => {
       e.preventDefault();
       window.kirbyAPI.startShelfDrag(f.path);
     });
 
-    tile.append(thumb, nameEl, delBtn);
+    tile.append(thumb, nameEl, moveBtn, delBtn);
     shelfList.appendChild(tile);
   });
 
@@ -566,7 +580,8 @@ function renderShelfAndClipboard() {
   (state.data.clipboardVault || []).forEach((item) => {
     const row = document.createElement('div');
     row.className = 'c-row';
-    row.innerHTML = `<span class="c-row-main">${item.label}</span>`;
+    const isUrl = /^https?:\/\//i.test(item.text);
+    row.innerHTML = `<span class="c-row-main">${isUrl ? '🌐 ' : ''}${item.label}</span>`;
     const copyBtn = document.createElement('button');
     copyBtn.className = 'dark-pill';
     copyBtn.textContent = 'Copiar';
@@ -575,12 +590,69 @@ function renderShelfAndClipboard() {
       copyBtn.textContent = '✓';
       setTimeout(() => (copyBtn.textContent = 'Copiar'), 700);
     };
+    const acts = [copyBtn];
+    if (isUrl) {
+      const openBtn = document.createElement('button');
+      openBtn.className = 'dark-pill accent';
+      openBtn.textContent = 'Abrir';
+      openBtn.onclick = () => window.kirbyAPI.openUrl(item.text);
+      acts.push(openBtn);
+    }
     const delBtn = document.createElement('button');
     delBtn.className = 'dark-pill danger';
     delBtn.textContent = '✕';
     delBtn.onclick = () => window.kirbyAPI.deleteClipboardItem(item.id);
-    row.append(copyBtn, delBtn);
+    acts.push(delBtn);
+    row.append(...acts);
     clipList.appendChild(row);
+  });
+}
+
+async function refreshFolderBrowser(dirPath) {
+  const res = await window.kirbyAPI.listFolder(dirPath);
+  if (res) renderFolderEntries(res);
+}
+
+function renderFolderEntries(res) {
+  currentBrowsePath = res.path || '';
+  const nameEl = document.getElementById('folder-current-name');
+  const listEl = document.getElementById('folder-list');
+  if (!nameEl || !listEl) return;
+
+  if (!currentBrowsePath) {
+    nameEl.textContent = 'Sin carpeta';
+    listEl.innerHTML = '<div class="muted-sub" style="padding:8px 0">Pulsa 📁 Elegir para fijar tu carpeta (ej. ING INFORMATICA)</div>';
+    return;
+  }
+
+  const parts = currentBrowsePath.replace(/\\+$/, '').split('\\');
+  nameEl.textContent = parts[parts.length - 1] || currentBrowsePath;
+  nameEl.title = currentBrowsePath;
+  listEl.innerHTML = '';
+
+  (res.entries || []).forEach((ent) => {
+    const row = document.createElement('div');
+    row.className = 'c-row';
+    row.style.cursor = 'pointer';
+    row.innerHTML = `<span class="c-row-main">${ent.isDir ? '📁' : '📄'} ${ent.name}</span>`;
+    if (!ent.isDir) {
+      row.draggable = true;
+      row.addEventListener('dragstart', (e) => {
+        e.preventDefault();
+        window.kirbyAPI.startShelfDrag(ent.path);
+      });
+      const extSpan = document.createElement('span');
+      extSpan.className = 'muted-sub';
+      extSpan.textContent = ent.ext || '';
+      row.appendChild(extSpan);
+    }
+    row.onclick = () => {
+      if (ent.isDir) refreshFolderBrowser(ent.path);
+    };
+    row.ondblclick = () => {
+      if (!ent.isDir) window.kirbyAPI.openShelfFile(ent.path);
+    };
+    listEl.appendChild(row);
   });
 }
 
@@ -902,6 +974,20 @@ document.getElementById('btn-clear-done').onclick = () => window.kirbyAPI.clearD
 document.getElementById('btn-capture-clip').onclick = async () => {
   await window.kirbyAPI.captureClipboard();
   showToastWithKirby('Guardado en portapapeles', getCurrentKirbyMood());
+};
+
+document.getElementById('btn-pick-folder').onclick = async () => {
+  const res = await window.kirbyAPI.pickPinnedFolder();
+  if (res) renderFolderEntries(res);
+};
+
+document.getElementById('btn-folder-up').onclick = () => {
+  if (!currentBrowsePath) return;
+  const parts = currentBrowsePath.replace(/\\+$/, '').split('\\');
+  if (parts.length <= 1) return;
+  parts.pop();
+  const parent = parts.join('\\') + (parts.length === 1 ? '\\' : '');
+  refreshFolderBrowser(parent);
 };
 document.getElementById('btn-add-clip').onclick = async () => {
   const text = document.getElementById('clip-text').value;
