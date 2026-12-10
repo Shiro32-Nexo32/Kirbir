@@ -132,9 +132,16 @@ function loadData() {
     }
     const raw = fs.readFileSync(filePath, 'utf-8');
     const parsed = JSON.parse(raw);
+    const modes = Array.isArray(parsed.modes) && parsed.modes.length > 0
+      ? parsed.modes.map((m) => (
+          m.id === 'study' && m.forbiddenKeywords === undefined
+            ? { ...m, forbiddenKeywords: ['Instagram', 'TikTok'] }
+            : m
+        ))
+      : structuredClone(DEFAULT_DATA.modes);
     return {
       settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },
-      modes: Array.isArray(parsed.modes) && parsed.modes.length > 0 ? parsed.modes : structuredClone(DEFAULT_DATA.modes),
+      modes,
       clipboardVault: Array.isArray(parsed.clipboardVault) ? parsed.clipboardVault : [],
       localEvents: Array.isArray(parsed.localEvents) ? parsed.localEvents : [],
       fileShelf: Array.isArray(parsed.fileShelf) ? parsed.fileShelf : [],

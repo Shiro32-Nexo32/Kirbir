@@ -648,14 +648,8 @@ document.getElementById('btn-pomo-start').onclick = () => {
 };
 document.getElementById('btn-pomo-stop').onclick = () => window.kirbyAPI.stopPomodoro();
 
-document.getElementById('btn-cycle-audio').onclick = async () => {
-  if (cachedAudioDevices.length < 2) return openSubview('audio-apps', 'Audio');
-  const idx = cachedAudioDevices.findIndex((d) => d.isDefault);
-  const next = cachedAudioDevices[(idx + 1) % cachedAudioDevices.length];
-  if (next) {
-    await window.kirbyAPI.switchAudioDevice(next.id);
-    refreshAudioStatus();
-  }
+document.getElementById('btn-cycle-audio').onclick = () => {
+  openSubview('audio-apps', 'Salidas y Audio');
 };
 
 document.getElementById('btn-quick-wifi').onclick = async () => {
