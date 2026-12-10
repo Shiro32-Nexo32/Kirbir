@@ -620,7 +620,7 @@ shell.addEventListener('mouseenter', () => {
     hoverTimer = setTimeout(() => {
       shell.classList.remove('is-peeking');
       setUiMode('expanded');
-    }, 2000);
+    }, 1500);
   } else {
     window.kirbyAPI.setIgnoreMouse(false);
   }
@@ -648,7 +648,10 @@ document.querySelectorAll('[data-subview]').forEach((btn) => {
   btn.addEventListener('click', () => openSubview(btn.dataset.subview, btn.dataset.title));
 });
 
-document.getElementById('btn-stop-mode').onclick = () => window.kirbyAPI.stopMode();
+document.getElementById('btn-stop-mode').onclick = () => {
+  if (state?.data?.settings?.soundEnabled) window.playFiumChum(state.data.settings.soundVolume ?? 0.18);
+  window.kirbyAPI.stopMode();
+};
 document.getElementById('btn-panic').onclick = () => window.kirbyAPI.panicMinimize();
 document.getElementById('btn-cancel-sleep').onclick = () => window.kirbyAPI.cancelSleepTimer();
 document.getElementById('btn-edit-active-mode').onclick = () => openSubview('modes-view', 'Editar Modos');

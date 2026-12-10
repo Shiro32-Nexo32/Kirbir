@@ -158,8 +158,9 @@ html, body {
 
 .island-shell.state-pill.theme-glass,
 .island-shell.state-expanded.theme-glass {
-  background: rgba(8, 8, 10, 0.84);
-  backdrop-filter: blur(26px);
+  background: rgba(10, 10, 14, 0.56);
+  backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .island-shell:not(.state-collapsed) .view-collapsed { display: none; }
