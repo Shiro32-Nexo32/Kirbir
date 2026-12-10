@@ -51,6 +51,10 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
 
   refreshNotifications: () => ipcRenderer.invoke('notifications:refresh'),
   clearNotifications: () => ipcRenderer.invoke('notifications:clear'),
+  dismissNotification: (id) => ipcRenderer.invoke('notifications:dismiss', id),
+
+  saveQuickApps: (apps) => ipcRenderer.invoke('quick-apps:save', apps),
+  launchQuickApp: (name) => ipcRenderer.invoke('quick-apps:launch', name),
 
   getQuickStatus: () => ipcRenderer.invoke('quick:status'),
   toggleDnd: (enabled) => ipcRenderer.invoke('quick:toggle-dnd', enabled),

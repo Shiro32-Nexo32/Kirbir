@@ -27,7 +27,9 @@ foreach ($item in $items) {
         continue
     }
 
-    if ($path -and (Test-Path $path)) {
+    if ($path -and $path.StartsWith('shell:AppsFolder\')) {
+        Start-Process -FilePath "explorer.exe" -ArgumentList $path
+    } elseif ($path -and (Test-Path $path)) {
         Start-Process -FilePath $path
     } elseif ($name) {
         Start-Process -FilePath $name

@@ -46,6 +46,20 @@ if (Test-Path "$env:LOCALAPPDATA\Programs") {
     }
 }
 
+Get-StartApps | ForEach-Object {
+    $name = $_.Name
+    $appId = $_.AppID
+    if ($name -and $name -notmatch 'Uninstall|Desinstalar|Readme|Help|Manual') {
+        if (-not $apps.ContainsKey($name.ToLower())) {
+            $apps[$name.ToLower()] = [PSCustomObject]@{
+                name = $name
+                target = "shell:AppsFolder\$appId"
+                process = $name
+            }
+        }
+    }
+}
+
 Get-Process | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.ProcessName -ne 'electron' } | ForEach-Object {
     $pname = $_.ProcessName
     if (-not $apps.ContainsKey($pname.ToLower())) {

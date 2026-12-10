@@ -18,8 +18,10 @@ const DEFAULT_DATA = {
     googleIcsUrl: '',
     calendarAlertMinutes: 10,
     pinnedFolderPath: '',
+    clearedNotifsAt: 0,
     whitelistedApps: ['Spotify', 'Discord', 'Opera', 'chrome', 'msedge', 'Code']
   },
+  quickLaunchApps: ['WhatsApp', 'Visual Studio Code', 'Antigravity'],
   modes: [
     {
       id: 'study',
@@ -157,7 +159,8 @@ function loadData() {
       fileShelf: Array.isArray(parsed.fileShelf) ? parsed.fileShelf : [],
       pinnedWebs: Array.isArray(parsed.pinnedWebs) ? parsed.pinnedWebs : structuredClone(DEFAULT_DATA.pinnedWebs),
       todos: Array.isArray(parsed.todos) ? parsed.todos : [],
-      quickNote: typeof parsed.quickNote === 'string' ? parsed.quickNote : ''
+      quickNote: typeof parsed.quickNote === 'string' ? parsed.quickNote : '',
+      quickLaunchApps: Array.isArray(parsed.quickLaunchApps) ? parsed.quickLaunchApps : structuredClone(DEFAULT_DATA.quickLaunchApps)
     };
   } catch {
     return structuredClone(DEFAULT_DATA);

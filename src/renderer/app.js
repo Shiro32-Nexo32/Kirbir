@@ -287,6 +287,77 @@ function renderAlertBanner() {
   banner.classList.add('hidden');
 }
 
+function getAppBadgeColor(name) {
+  const n = (name || '').toLowerCase();
+  if (n.includes('whatsapp')) return '#25D366';
+  if (n.includes('spotify')) return '#1DB954';
+  if (n.includes('discord')) return '#5865F2';
+  if (n.includes('code')) return '#007ACC';
+  if (n.includes('opera')) return '#FA1E4E';
+  if (n.includes('antigravity')) return '#a855f7';
+  return '#3b82f6';
+}
+
+function renderQuickLaunchDock() {
+  const box = document.getElementById('today-quick-apps');
+  if (!box) return;
+  box.innerHTML = '';
+  const icons = state.runtime.quickAppIcons || {};
+  (state.data.quickLaunchApps || []).slice(0, 8).forEach((appName) => {
+    const btn = document.createElement('button');
+    btn.className = 'quick-app-btn';
+    btn.title = `Abrir ${appName}`;
+    if (icons[appName]) {
+      btn.innerHTML = `<img src="${icons[appName]}" alt="${appName}" />`;
+    } else {
+      btn.style.background = getAppBadgeColor(appName);
+      btn.style.color = '#fff';
+      btn.textContent = appName[0].toUpperCase();
+    }
+    btn.onclick = () => window.kirbyAPI.launchQuickApp(appName);
+    box.appendChild(btn);
+  });
+}
+
+let installedAppsCache = null;
+let quickAppsDraft = new Set();
+
+async function openQuickAppsPicker() {
+  quickAppsDraft = new Set(state?.data?.quickLaunchApps || []);
+  document.getElementById('quick-picker-search').value = '';
+  openSubview('quick-picker', 'Inicios rápidos');
+  if (!installedAppsCache) {
+    document.getElementById('quick-picker-list').innerHTML = '<div class="muted-sub">Cargando apps de Windows...</div>';
+    installedAppsCache = await window.kirbyAPI.getInstalledApps();
+  }
+  renderQuickPickerList();
+}
+
+function renderQuickPickerList() {
+  const q = (document.getElementById('quick-picker-search').value || '').toLowerCase().trim();
+  const list = document.getElementById('quick-picker-list');
+  list.innerHTML = '';
+  (installedAppsCache || []).filter((a) => !q || a.name.toLowerCase().includes(q)).slice(0, 50).forEach((app) => {
+    const label = document.createElement('label');
+    label.className = 'c-row';
+    label.style.cursor = 'pointer';
+    const left = document.createElement('span');
+    left.style.cssText = 'display:flex;align-items:center;gap:8px';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = quickAppsDraft.has(app.name);
+    cb.onchange = () => {
+      if (cb.checked) quickAppsDraft.add(app.name);
+      else quickAppsDraft.delete(app.name);
+    };
+    const txt = document.createElement('span');
+    txt.textContent = app.name;
+    left.append(cb, txt);
+    label.appendChild(left);
+    list.appendChild(label);
+  });
+}
+
 function renderTodayPage() {
   const notifsEl = document.getElementById('today-notifs');
   notifsEl.innerHTML = '';
@@ -295,6 +366,9 @@ function renderTodayPage() {
     ...(state.runtime.kirbyNotifications || []),
     ...(state.runtime.windowsNotifications || [])
   ].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+  const clearBtn = document.getElementById('btn-clear-today-notifs');
+  if (clearBtn) clearBtn.classList.toggle('hidden', allNotifs.length === 0);
 
   if (allNotifs.length === 0) {
     notifsEl.innerHTML = '<div class="notif-pill"><span class="muted-sub">Sin notificaciones pendientes</span></div>';
@@ -325,16 +399,27 @@ function renderTodayPage() {
       txt.innerHTML = `<div class="notif-title">${n.title}</div><div class="notif-sub">${n.body || n.app}</div>`;
       left.appendChild(txt);
 
+      const right = document.createElement('div');
+      right.style.cssText = 'display:flex;align-items:center;gap:4px;flex-shrink:0';
       const t = document.createElement('span');
       t.className = 'notif-time';
       t.textContent = formatRelativeTime(n.timestamp);
+      const x = document.createElement('button');
+      x.className = 'notif-dismiss';
+      x.textContent = '✕';
+      x.onclick = (e) => {
+        e.stopPropagation();
+        window.kirbyAPI.dismissNotification(n.id);
+      };
+      right.append(t, x);
 
-      row.append(left, t);
+      row.append(left, right);
       notifsEl.appendChild(row);
     });
   }
 
-  // Week strip (L M X J V S D)
+  renderQuickLaunchDock();
+
   const strip = document.getElementById('week-strip');
   strip.innerHTML = '';
   const now = new Date();
@@ -343,6 +428,7 @@ function renderTodayPage() {
   monday.setDate(now.getDate() - mondayOffset);
   const labels = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
   const allEvents = [...(state.runtime.googleEvents || []), ...(state.data.localEvents || [])];
+  // Week strip (L M X J V S D)
 
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday);
@@ -860,6 +946,14 @@ document.getElementById('kirby-outside-slot').onclick = () => {
 document.querySelectorAll('[data-subview]').forEach((btn) => {
   btn.addEventListener('click', () => openSubview(btn.dataset.subview, btn.dataset.title));
 });
+
+document.getElementById('btn-clear-today-notifs').onclick = () => window.kirbyAPI.clearNotifications();
+document.getElementById('btn-edit-quick-apps').onclick = () => openQuickAppsPicker();
+document.getElementById('quick-picker-search').addEventListener('input', renderQuickPickerList);
+document.getElementById('btn-save-quick-apps').onclick = async () => {
+  await window.kirbyAPI.saveQuickApps(Array.from(quickAppsDraft));
+  openSubview('today', 'Today');
+};
 
 document.getElementById('btn-today-modes').onclick = (e) => {
   e.stopPropagation();

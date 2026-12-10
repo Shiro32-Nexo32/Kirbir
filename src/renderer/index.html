@@ -77,10 +77,20 @@
         <!-- CAROUSEL PAGES -->
         <div class="pages-wrap">
 
-          <!-- PAGE 0: TODAY (Notifications + Clock + Week Strip + Modos Dropdown + Tasks) -->
+          <!-- PAGE 0: TODAY (Notifications + Quick Dock + Clock + Week Strip + Tasks) -->
           <div id="subview-today" class="subview active">
             <div class="today-grid">
-              <div id="today-notifs" class="notifs-col"></div>
+              <div class="today-left-col">
+                <div class="today-notif-head">
+                  <span class="muted-sub">Notificaciones</span>
+                  <button id="btn-clear-today-notifs" class="text-btn hidden" style="font-size:10px;color:#f87171">Limpiar todo</button>
+                </div>
+                <div id="today-notifs" class="notifs-col"></div>
+                <div class="quick-dock-row">
+                  <div id="today-quick-apps" class="quick-dock-icons"></div>
+                  <button id="btn-edit-quick-apps" class="quick-app-add" title="Elegir apps de inicio rápido">+</button>
+                </div>
+              </div>
               <div class="week-col">
                 <div class="today-top-meta">
                   <div id="today-clock" class="today-clock mono">00:00:00</div>
@@ -263,6 +273,15 @@
               <span class="muted-sub">Cierre directo sin Administrador de Tareas</span>
             </div>
             <div id="watcher-list" class="compact-rows"></div>
+          </div>
+
+          <div id="subview-quick-picker" class="subview">
+            <div class="sub-top">
+              <button class="dark-pill" data-subview="today" data-title="Today">← Volver</button>
+              <input id="quick-picker-search" type="text" placeholder="Buscar app (WhatsApp, VS Code, Antigravity...)" style="max-width:280px" />
+              <button id="btn-save-quick-apps" class="dark-pill accent">Guardar</button>
+            </div>
+            <div id="quick-picker-list" class="compact-rows"></div>
           </div>
 
           <!-- OVERLAY SUBVIEWS (MODE LIST/EDITOR, AUDIO APPS, SLEEP) -->

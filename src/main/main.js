@@ -37,12 +37,14 @@ const runtime = {
   upcomingEvent: null,
   googleEvents: [],
   kirbyNotifications: [],
-  windowsNotifications: []
+  windowsNotifications: [],
+  quickAppIcons: {}
 };
 
 const lastSeenActive = new Map(); // processName.toLowerCase() -> timestamp
 const ignoredIdleApps = new Set();
 const snoozedForbiddenApps = new Set();
+const dismissedNotifIds = new Set();
 
 const KIRBY_DIR = path.join(__dirname, '..', '..', 'assets', 'kirby');
 const SOUNDS_DIR = path.join(__dirname, '..', '..', 'assets', 'sounds');
@@ -248,8 +250,12 @@ async function runWatcherTick() {
   }
   runtime.__lastAlertSig = alertSig;
 
-  // Refresh Windows Toast Notifications
-  runtime.windowsNotifications = await winBridge.getWindowsNotifications();
+  // Refresh Windows Toast Notifications (respecting clearedNotifsAt & dismissedNotifIds)
+  const rawWinNotifs = await winBridge.getWindowsNotifications();
+  const clearedAt = Number(appData.settings.clearedNotifsAt) || 0;
+  runtime.windowsNotifications = rawWinNotifs.filter((n) => (
+    !dismissedNotifIds.has(n.id) && (!n.timestamp || n.timestamp > clearedAt)
+  ));
 
   // Spotify now playing
   runtime.nowPlaying = await winBridge.getSpotifyNowPlaying();
@@ -398,6 +404,22 @@ app.on('second-instance', () => {
   }
 });
 
+async function refreshQuickAppIcons() {
+  const apps = await winBridge.getInstalledApps();
+  const icons = {};
+  for (const name of (appData.quickLaunchApps || [])) {
+    const lower = name.toLowerCase();
+    const match = apps.find((a) => a.name.toLowerCase() === lower || a.process.toLowerCase() === lower);
+    if (match && match.target && !match.target.startsWith('shell:')) {
+      try {
+        const img = await app.getFileIcon(match.target, { size: 'normal' });
+        if (!img.isEmpty()) icons[name] = img.toDataURL();
+      } catch {}
+    }
+  }
+  runtime.quickAppIcons = icons;
+}
+
 app.whenReady().then(() => {
   if (!gotLock) return;
   appData = store.loadData();
@@ -413,8 +435,11 @@ app.whenReady().then(() => {
       broadcastState();
     });
   }
-  // Pre-warm installed apps cache in background so launching modes is instant
-  setTimeout(() => winBridge.getInstalledApps(), 2000);
+  // Pre-warm installed apps cache & icons in background
+  setTimeout(async () => {
+    await refreshQuickAppIcons();
+    broadcastState();
+  }, 1500);
 });
 
 app.on('will-quit', () => {
@@ -714,14 +739,42 @@ ipcMain.handle('assets:open-sounds-folder', () => {
 });
 
 ipcMain.handle('notifications:refresh', async () => {
-  runtime.windowsNotifications = await winBridge.getWindowsNotifications();
+  const rawWinNotifs = await winBridge.getWindowsNotifications();
+  const clearedAt = Number(appData.settings.clearedNotifsAt) || 0;
+  runtime.windowsNotifications = rawWinNotifs.filter((n) => (
+    !dismissedNotifIds.has(n.id) && (!n.timestamp || n.timestamp > clearedAt)
+  ));
   broadcastState();
   return true;
 });
 
 ipcMain.handle('notifications:clear', () => {
+  appData.settings.clearedNotifsAt = Date.now();
+  store.saveData(appData);
   runtime.kirbyNotifications = [];
+  runtime.windowsNotifications = [];
   broadcastState();
+  return true;
+});
+
+ipcMain.handle('notifications:dismiss', (_e, id) => {
+  if (id) dismissedNotifIds.add(id);
+  runtime.kirbyNotifications = runtime.kirbyNotifications.filter((n) => n.id !== id);
+  runtime.windowsNotifications = runtime.windowsNotifications.filter((n) => n.id !== id);
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('quick-apps:save', async (_e, list) => {
+  appData.quickLaunchApps = Array.isArray(list) ? list : [];
+  store.saveData(appData);
+  await refreshQuickAppIcons();
+  broadcastState();
+  return appData.quickLaunchApps;
+});
+
+ipcMain.handle('quick-apps:launch', (_e, name) => {
+  if (name) winBridge.launchAppsBatch([name]);
   return true;
 });
 
