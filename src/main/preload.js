@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   openUrl: (url) => ipcRenderer.invoke('system:open-url', url),
   panicMinimize: () => ipcRenderer.invoke('system:panic'),
   relaunchApp: () => ipcRenderer.invoke('app:relaunch'),
+  quitApp: () => ipcRenderer.invoke('app:quit'),
   killApp: (target) => ipcRenderer.invoke('watcher:kill-app', target),
   ignoreIdleApp: (name) => ipcRenderer.invoke('watcher:ignore-idle', name),
   snoozeForbiddenApp: (name) => ipcRenderer.invoke('watcher:snooze-forbidden', name),
@@ -53,6 +54,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   addShelfFiles: (files) => ipcRenderer.invoke('shelf:add', files),
   openShelfFile: (filePath) => ipcRenderer.invoke('shelf:open', filePath),
   revealShelfFile: (filePath) => ipcRenderer.invoke('shelf:reveal', filePath),
+  startShelfDrag: (filePath) => ipcRenderer.send('shelf:start-drag', filePath),
   removeShelfFile: (id) => ipcRenderer.invoke('shelf:remove', id),
 
   addPinnedWeb: (title, url) => ipcRenderer.invoke('webs:add', title, url),

@@ -55,6 +55,7 @@
             <div id="top-eq" class="eq-bars"><span></span><span></span><span></span><span></span></div>
             <button id="btn-stop-mode" class="pill-action danger hidden">Parar</button>
             <button id="btn-panic" class="pill-action warn" title="Minimizar todo (Ctrl+Shift+H)">Pánico</button>
+            <button id="btn-collapse-notch" class="pill-action" title="Recoger isla">✕</button>
           </div>
         </header>
 
@@ -86,6 +87,13 @@
                     <button id="btn-today-modes" class="dark-pill">⚡ Modos ▾</button>
                     <div id="today-modes-menu" class="modes-dropdown hidden"></div>
                   </div>
+                </div>
+                <div class="today-pomo-row">
+                  <span class="muted-sub">🍅</span>
+                  <input id="today-pomo-min" type="text" inputmode="numeric" maxlength="3" value="25" />
+                  <span id="today-pomo-status" class="mono muted-sub">25:00</span>
+                  <button id="btn-today-pomo-start" class="dark-pill accent">▶</button>
+                  <button id="btn-today-pomo-stop" class="dark-pill danger hidden">■</button>
                 </div>
                 <div id="week-strip" class="week-strip"></div>
                 <div class="today-tasks-card" data-subview="todos" data-title="TodoList & Agenda">
@@ -197,7 +205,7 @@
           <div id="subview-shelf" class="subview">
             <div class="shelf-split">
               <div class="col-scroll">
-                <div id="drop-zone" class="drop-pill">📁 Suelta archivos aquí</div>
+                <div id="drop-zone" class="drop-pill">📁 Suelta aquí o arrastra fuera hacia cualquier app</div>
                 <div id="shelf-list" class="compact-rows"></div>
               </div>
               <div class="col-scroll">
@@ -241,6 +249,7 @@
                   <button id="btn-open-sounds-folder" class="dark-pill">🔊 Sonidos</button>
                   <button class="dark-pill" data-subview="watcher" data-title="Procesos abiertos">🖥️ Procesos</button>
                   <button id="btn-relaunch-app" class="dark-pill">↻ Reiniciar</button>
+                  <button id="btn-quit-app" class="dark-pill danger">Salir</button>
                 </div>
                 <button id="btn-save-settings" class="dark-pill accent">Guardar ajustes</button>
               </div>

@@ -350,6 +350,26 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   letter-spacing: -0.02em;
 }
 
+.today-pomo-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.today-pomo-row input {
+  width: 36px;
+  padding: 2px 4px;
+  text-align: center;
+}
+
+.c-row[draggable="true"] {
+  cursor: grab;
+}
+
+.c-row[draggable="true"]:active {
+  cursor: grabbing;
+}
+
 .modes-dropdown-wrap {
   position: relative;
 }

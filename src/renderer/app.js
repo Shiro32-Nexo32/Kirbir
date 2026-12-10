@@ -199,14 +199,25 @@ function renderTopViews() {
   const pomoText = document.getElementById('pomo-status-text');
   const pomoStart = document.getElementById('btn-pomo-start');
   const pomoStop = document.getElementById('btn-pomo-stop');
+  const tPomoText = document.getElementById('today-pomo-status');
+  const tPomoStart = document.getElementById('btn-today-pomo-start');
+  const tPomoStop = document.getElementById('btn-today-pomo-stop');
   if (runtime.pomodoroRemaining > 0) {
-    pomoText.textContent = formatSeconds(runtime.pomodoroRemaining);
+    const remStr = formatSeconds(runtime.pomodoroRemaining);
+    pomoText.textContent = remStr;
     pomoStart.classList.add('hidden');
     pomoStop.classList.remove('hidden');
+    if (tPomoText) tPomoText.textContent = remStr;
+    if (tPomoStart) tPomoStart.classList.add('hidden');
+    if (tPomoStop) tPomoStop.classList.remove('hidden');
   } else {
-    pomoText.textContent = `${document.getElementById('pomo-minutes').value || 25}:00`;
+    const idleStr = `${document.getElementById('today-pomo-min')?.value || document.getElementById('pomo-minutes').value || 25}:00`;
+    pomoText.textContent = idleStr;
     pomoStart.classList.remove('hidden');
     pomoStop.classList.add('hidden');
+    if (tPomoText) tPomoText.textContent = idleStr;
+    if (tPomoStart) tPomoStart.classList.remove('hidden');
+    if (tPomoStop) tPomoStop.classList.add('hidden');
   }
 
   document.getElementById('audio-now-playing').textContent = runtime.nowPlaying || 'Nada sonando en Spotify';
@@ -482,6 +493,12 @@ function renderShelfAndClipboard() {
   (state.data.fileShelf || []).forEach((f) => {
     const row = document.createElement('div');
     row.className = 'c-row';
+    row.draggable = true;
+    row.title = 'Arrastra hacia fuera para mover/soltar en otra app';
+    row.addEventListener('dragstart', (e) => {
+      e.preventDefault();
+      window.kirbyAPI.startShelfDrag(f.path);
+    });
     row.innerHTML = `<span class="c-row-main">📄 ${f.name}</span>`;
     const openBtn = document.createElement('button');
     openBtn.className = 'dark-pill';
@@ -740,17 +757,25 @@ document.getElementById('btn-stop-mode').onclick = () => {
   window.kirbyAPI.stopMode();
 };
 document.getElementById('btn-panic').onclick = () => window.kirbyAPI.panicMinimize();
+document.getElementById('btn-collapse-notch').onclick = () => {
+  setUiMode(getIdleBaseMode());
+  window.kirbyAPI.setIgnoreMouse(true);
+};
 document.getElementById('btn-cancel-sleep').onclick = () => window.kirbyAPI.cancelSleepTimer();
 document.getElementById('btn-edit-active-mode').onclick = () => openSubview('modes-view', 'Editar Modos');
 
-document.getElementById('btn-pomo-start').onclick = () => {
-  const raw = document.getElementById('pomo-minutes').value.replace(/\D/g, '');
+function startPomodoroFromInput(inputEl) {
+  const raw = (inputEl?.value || '').replace(/\D/g, '');
   const mins = Math.max(1, Math.min(240, Number(raw) || 25));
-  document.getElementById('pomo-minutes').value = String(mins);
-  if (state?.data?.settings?.soundEnabled) window.playFiumChum(state.data.settings.soundVolume ?? 0.65);
+  if (inputEl) inputEl.value = String(mins);
+  if (state?.data?.settings?.soundEnabled) window.playFiumChum(state.data.settings.soundVolume ?? 0.18);
   window.kirbyAPI.startPomodoro(mins);
-};
+}
+
+document.getElementById('btn-pomo-start').onclick = () => startPomodoroFromInput(document.getElementById('pomo-minutes'));
 document.getElementById('btn-pomo-stop').onclick = () => window.kirbyAPI.stopPomodoro();
+document.getElementById('btn-today-pomo-start').onclick = () => startPomodoroFromInput(document.getElementById('today-pomo-min'));
+document.getElementById('btn-today-pomo-stop').onclick = () => window.kirbyAPI.stopPomodoro();
 
 document.getElementById('btn-cycle-audio').onclick = () => {
   openSubview('audio-apps', 'Salidas y Audio');
@@ -903,6 +928,7 @@ document.getElementById('btn-delete-mode').onclick = async () => {
 document.getElementById('btn-open-kirby-folder').onclick = () => window.kirbyAPI.openKirbyFolder();
 document.getElementById('btn-open-sounds-folder').onclick = () => window.kirbyAPI.openSoundsFolder();
 document.getElementById('btn-relaunch-app').onclick = () => window.kirbyAPI.relaunchApp();
+document.getElementById('btn-quit-app').onclick = () => window.kirbyAPI.quitApp();
 document.getElementById('btn-save-settings').onclick = async () => {
   await window.kirbyAPI.saveSettings({
     pillTheme: document.getElementById('set-theme').value,

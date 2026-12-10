@@ -1,12 +1,18 @@
-const { app, BrowserWindow, ipcMain, screen, globalShortcut, clipboard, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, clipboard, shell, dialog, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const store = require('./store');
 const winBridge = require('./win-bridge');
 const calendar = require('./calendar');
 
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+}
+
 let mainWindow = null;
 let modeEditorWindow = null;
+let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
 let isHiddenByFullscreen = false;
@@ -351,10 +357,58 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 }
 
+function createTray() {
+  if (tray) return;
+  const iconPath = path.join(KIRBY_DIR, 'kirby-idle.gif');
+  let icon = nativeImage.createEmpty();
+  if (fs.existsSync(iconPath)) {
+    icon = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
+  }
+  tray = new Tray(icon);
+  tray.setToolTip('Kirby Island');
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'Abrir / Recoger isla',
+      click: () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('window:toggle-expand');
+        }
+      }
+    },
+    {
+      label: 'Reiniciar',
+      click: () => {
+        app.relaunch({ args: [app.getAppPath()] });
+        app.exit(0);
+      }
+    },
+    { type: 'separator' },
+    {
+      label: 'Cerrar Kirby Island',
+      click: () => app.quit()
+    }
+  ]);
+  tray.setContextMenu(menu);
+  tray.on('click', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('window:toggle-expand');
+    }
+  });
+}
+
+app.on('second-instance', () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.showInactive();
+    mainWindow.webContents.send('window:toggle-expand');
+  }
+});
+
 app.whenReady().then(() => {
+  if (!gotLock) return;
   appData = store.loadData();
   applyAutoStart(appData.settings.openAtLogin !== false);
   createWindow();
+  createTray();
   registerPanicShortcut();
   startTimers();
 
@@ -523,6 +577,9 @@ ipcMain.handle('system:panic', () => winBridge.minimizeAllWindows());
 ipcMain.handle('app:relaunch', () => {
   app.relaunch({ args: [app.getAppPath()] });
   app.exit(0);
+});
+ipcMain.handle('app:quit', () => {
+  app.quit();
 });
 
 ipcMain.handle('watcher:kill-app', async (_e, target) => {
@@ -701,6 +758,14 @@ ipcMain.handle('shelf:add', (_e, files) => {
 
 ipcMain.handle('shelf:open', (_e, filePath) => shell.openPath(filePath));
 ipcMain.handle('shelf:reveal', (_e, filePath) => shell.showItemInFolder(filePath));
+ipcMain.on('shelf:start-drag', (event, filePath) => {
+  if (!filePath || !fs.existsSync(filePath)) return;
+  const iconPath = path.join(KIRBY_DIR, 'kirby-idle.gif');
+  const icon = fs.existsSync(iconPath)
+    ? nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32 })
+    : nativeImage.createEmpty();
+  event.sender.startDrag({ file: filePath, icon });
+});
 ipcMain.handle('shelf:remove', (_e, id) => {
   appData.fileShelf = appData.fileShelf.filter((f) => f.id !== id);
   store.saveData(appData);
