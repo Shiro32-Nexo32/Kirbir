@@ -54,9 +54,8 @@ if ($fgHwnd -ne [IntPtr]::Zero) {
 
         $ignoreShell = @("explorer", "ShellExperienceHost", "SearchHost", "StartMenuExperienceHost", "TextInputHost", "electron")
         if ($ignoreShell -notcontains $fgName -and $title -ne "Program Manager") {
-            $w = $rect.Right - $rect.Left
-            $h = $rect.Bottom - $rect.Top
-            if ($w -ge ($bounds.Width - 2) -and $h -ge ($bounds.Height - 2) -and $rect.Left -le ($bounds.Left + 2) -and $rect.Top -le ($bounds.Top + 2)) {
+            # True fullscreen (games, F11 video) aligns with monitor Bounds (unlike maximized windows which have negative -8px DWM borders)
+            if ($rect.Left -eq $bounds.Left -and $rect.Top -eq $bounds.Top -and $rect.Right -ge $bounds.Right -and $rect.Bottom -ge $bounds.Bottom) {
                 $isFullscreen = $true
             }
         }

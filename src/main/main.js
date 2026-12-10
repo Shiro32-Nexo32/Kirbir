@@ -54,22 +54,21 @@ function getKirbyAssets() {
 
 function getBoundsForMode(mode) {
   const display = screen.getPrimaryDisplay();
-  const { width: screenW } = display.workAreaSize;
+  const { x: areaX, y: areaY, width: screenW } = display.workArea;
   const sizes = {
     collapsed: { w: 72, h: 72 },
     pill: { w: 430, h: 56 },
     expanded: { w: 560, h: 570 }
   };
   const { w, h } = sizes[mode] || sizes.collapsed;
-  const x = Math.round((screenW - w) / 2);
-  return { x, y: 8, width: w, height: h };
+  const x = Math.round(areaX + (screenW - w) / 2);
+  return { x, y: areaY + 8, width: w, height: h };
 }
 
 function applyWindowMode(mode) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   currentWindowMode = mode;
   const bounds = getBoundsForMode(mode);
-  mainWindow.setFocusable(mode === 'expanded');
   mainWindow.setBounds(bounds, true);
   if (mode === 'expanded') {
     mainWindow.focus();
@@ -239,8 +238,8 @@ function createWindow() {
     alwaysOnTop: true,
     skipTaskbar: true,
     resizable: false,
-    focusable: false,
     hasShadow: false,
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
