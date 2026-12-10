@@ -10,30 +10,134 @@ const viewPill = document.getElementById('view-pill');
 const viewExpanded = document.getElementById('view-expanded');
 
 function getKirbySvg(mood) {
-  // Cute fallback SVG Kirby per mood until user drops custom PNGs in assets/kirby/
-  const mouthByMood = {
-    idle: '<path d="M27 36 Q32 41 37 36" stroke="#881337" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
-    study: '<rect x="18" y="21" width="11" height="8" rx="3" fill="none" stroke="#1e293b" stroke-width="2"/><rect x="35" y="21" width="11" height="8" rx="3" fill="none" stroke="#1e293b" stroke-width="2"/><line x1="29" y1="25" x2="35" y2="25" stroke="#1e293b" stroke-width="2"/><path d="M29 37 L35 37" stroke="#881337" stroke-width="2.5" stroke-linecap="round"/>',
-    sleep: '<path d="M21 26 Q24 29 27 26" stroke="#1e293b" stroke-width="2.3" fill="none"/><path d="M37 26 Q40 29 43 26" stroke="#1e293b" stroke-width="2.3" fill="none"/><circle cx="32" cy="37" r="2.8" fill="#881337"/><text x="45" y="16" font-size="10" fill="#e0e7ff" font-weight="bold">Z</text>',
-    angry: '<line x1="20" y1="20" x2="27" y2="24" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/><line x1="44" y1="20" x2="37" y2="24" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/><path d="M27 39 Q32 34 37 39" stroke="#881337" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
-    battery: '<circle cx="32" cy="37" r="4" fill="#881337"/><text x="44" y="16" font-size="11" fill="#facc15" font-weight="bold">⚡</text>'
+  // Crisp 24x24 Nintendo DS / Stardew-style pixel art sprite fallback
+  // Palette: o=dark outline, p=base pink, l=highlight pink, s=shadow pink,
+  // c=cheek rose, e=eye navy, w=white shine, r=red shoe/accent, g=gold/yellow, b=blue cap/glasses
+  const pal = {
+    '.': null,
+    'o': '#2d162c',
+    'p': '#ff9ebb',
+    'l': '#ffc7da',
+    's': '#e86a92',
+    'c': '#ff5c8a',
+    'e': '#1a1c36',
+    'w': '#ffffff',
+    'r': '#d9385a',
+    'g': '#fde047',
+    'b': '#60a5fa',
+    'd': '#3b82f6',
+    'n': '#93c5fd',
+    'k': '#f8fafc'
   };
-  const extra = mouthByMood[mood] || mouthByMood.idle;
-  const eyes = mood === 'sleep' ? '' : `
-    <ellipse cx="24" cy="26" rx="3" ry="5.5" fill="#0f172a"/>
-    <ellipse cx="40" cy="26" rx="3" ry="5.5" fill="#0f172a"/>
-    <circle cx="24" cy="24" r="1.3" fill="#ffffff"/>
-    <circle cx="40" cy="24" r="1.3" fill="#ffffff"/>
-  `;
-  return `
-    <svg viewBox="0 0 64 64" width="100%" height="100%">
-      <circle cx="32" cy="32" r="28" fill="#f9a8d4" stroke="#f472b6" stroke-width="2.5"/>
-      <ellipse cx="17" cy="33" rx="4.5" ry="2.5" fill="#fb7185" opacity="0.7"/>
-      <ellipse cx="47" cy="33" rx="4.5" ry="2.5" fill="#fb7185" opacity="0.7"/>
-      ${eyes}
-      ${extra}
-    </svg>
-  `;
+
+  const base = [
+    '........oooooooo........',
+    '......ooppppppppoo......',
+    '....ooppllllppppppoo....',
+    '...oppllllppppppppppo...',
+    '..oppllppppppppppppppo..',
+    '.opplpppppppppppppppppo.',
+    '.oppppppppppppppppppppo.',
+    'oppppppppppppppppppppppo',
+    'oppppppppppppppppppppppo',
+    'oppppppppppppppppppppppo',
+    'oppppppppppppppppppppppo',
+    'oppppppppppppppppppppppo',
+    'oppppppppppppppppppppppo',
+    '.oppppppppppppppppppppo.',
+    '.oppppppppppppppppppsso.',
+    '..oppppppppppppppppsso..',
+    '...oppppppppppppppsso...',
+    '....ooppppppppppssoo....',
+    '......oooooooooooo......',
+    '.....orrrro..orrrro.....',
+    '....orrrrrroorrrrrro....',
+    '....oooooooooooooooo....',
+    '........................',
+    '........................'
+  ].map((row) => row.split(''));
+
+  const setPx = (x, y, ch) => {
+    if (y >= 0 && y < 24 && x >= 0 && x < 24) base[y][x] = ch;
+  };
+  const rect = (x, y, w, h, ch) => {
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) setPx(x + dx, y + dy, ch);
+  };
+
+  // Cheeks
+  rect(4, 11, 3, 2, 'c');
+  rect(17, 11, 3, 2, 'c');
+
+  if (mood === 'sleep') {
+    // Cozy blue nightcap
+    rect(7, 0, 9, 2, 'd');
+    rect(5, 2, 13, 2, 'b');
+    rect(18, 1, 3, 2, 'd');
+    rect(20, 2, 2, 2, 'g'); // star pom-pom
+    // Closed sleepy eyes
+    rect(7, 9, 3, 1, 'e');
+    rect(14, 9, 3, 1, 'e');
+    // Tiny 'o' mouth
+    rect(11, 12, 2, 2, 'r');
+    // Pixel Z
+    setPx(20, 4, 'n'); setPx(21, 4, 'n'); setPx(22, 4, 'n');
+    setPx(21, 5, 'n');
+    setPx(20, 6, 'n'); setPx(21, 6, 'n'); setPx(22, 6, 'n');
+  } else {
+    // Eyes
+    rect(8, 7, 2, 4, 'e');
+    rect(14, 7, 2, 4, 'e');
+    setPx(8, 7, 'w');
+    setPx(14, 7, 'w');
+
+    if (mood === 'study') {
+      // Round glasses
+      rect(7, 6, 4, 1, 'e'); rect(7, 11, 4, 1, 'e');
+      rect(6, 7, 1, 4, 'e'); rect(11, 7, 1, 4, 'e');
+      rect(13, 6, 4, 1, 'e'); rect(13, 11, 4, 1, 'e');
+      rect(12, 7, 1, 4, 'e'); rect(17, 7, 1, 4, 'e');
+      setPx(11, 8, 'e'); setPx(12, 8, 'e');
+      // Focused little mouth
+      rect(11, 13, 2, 1, 'r');
+      // Tiny book at bottom right
+      rect(16, 15, 6, 5, 'k');
+      rect(16, 15, 6, 1, 'd');
+      rect(16, 19, 6, 1, 'd');
+      rect(18, 16, 1, 3, 'b');
+    } else if (mood === 'angry') {
+      // Furrowed brows
+      setPx(7, 6, 'e'); setPx(8, 6, 'e'); setPx(9, 7, 'e');
+      setPx(16, 6, 'e'); setPx(15, 6, 'e'); setPx(14, 7, 'e');
+      // Grumpy mouth
+      rect(10, 13, 4, 1, 'r');
+      setPx(10, 14, 'r'); setPx(13, 14, 'r');
+    } else if (mood === 'battery') {
+      // Worried mouth
+      rect(11, 12, 2, 2, 'r');
+      // Yellow lightning bolt
+      setPx(20, 2, 'g'); setPx(21, 2, 'g');
+      setPx(19, 3, 'g'); setPx(20, 3, 'g');
+      setPx(19, 4, 'g'); setPx(20, 4, 'g'); setPx(21, 4, 'g');
+      setPx(20, 5, 'g');
+      setPx(19, 6, 'g');
+    } else {
+      // Happy smile
+      setPx(10, 12, 'r'); setPx(13, 12, 'r');
+      rect(11, 13, 2, 1, 'r');
+    }
+  }
+
+  let rects = '';
+  for (let y = 0; y < 24; y++) {
+    for (let x = 0; x < 24; x++) {
+      const color = pal[base[y][x]];
+      if (color) {
+        rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>`;
+      }
+    }
+  }
+
+  return `<svg viewBox="0 0 24 24" width="100%" height="100%" shape-rendering="crispEdges">${rects}</svg>`;
 }
 
 function renderKirbyInto(el, mood) {
@@ -182,13 +286,29 @@ function renderTopViews() {
   renderAlertBanner();
 }
 
+function showToastWithKirby(message, mood = 'idle') {
+  const toast = document.getElementById('toast-banner');
+  const textEl = document.getElementById('toast-banner-text');
+  const slot = document.getElementById('kirby-toast-slot');
+  if (!toast || !textEl) return;
+  renderKirbyInto(slot, mood);
+  textEl.textContent = message;
+  toast.classList.remove('hidden');
+  clearTimeout(window.__kirbyToastTimer);
+  window.__kirbyToastTimer = setTimeout(() => {
+    toast.classList.add('hidden');
+  }, 5000);
+}
+
 function renderAlertBanner() {
   const banner = document.getElementById('alert-banner');
   const textEl = document.getElementById('alert-banner-text');
   const actionsEl = document.getElementById('alert-banner-actions');
+  const alertSlot = document.getElementById('kirby-alert-slot');
   const { procrastinationAlertApp, idleAlertApp } = state.runtime;
 
   if (procrastinationAlertApp) {
+    renderKirbyInto(alertSlot, 'angry');
     banner.classList.remove('hidden');
     textEl.textContent = `Te recuerdo que estás en modo activo (${procrastinationAlertApp.name}). ¿Seguro que quieres seguir procrastinando?`;
     actionsEl.innerHTML = '';
@@ -207,6 +327,7 @@ function renderAlertBanner() {
   }
 
   if (idleAlertApp) {
+    renderKirbyInto(alertSlot, 'idle');
     banner.classList.remove('hidden');
     textEl.textContent = `Llevas ${idleAlertApp.idleMinutes} min sin usar ${idleAlertApp.name} (${idleAlertApp.ramMb} MB).`;
     actionsEl.innerHTML = '';
@@ -667,7 +788,10 @@ window.kirbyAPI.onStateUpdate((nextState) => {
 });
 
 window.kirbyAPI.onAlert((alert) => {
-  if (alert?.type === 'reward' && state?.data?.settings?.soundEnabled) {
-    window.playRewardChime(state.data.settings.soundVolume ?? 0.65);
+  if (alert?.type === 'reward') {
+    if (state?.data?.settings?.soundEnabled) {
+      window.playRewardChime(state.data.settings.soundVolume ?? 0.65);
+    }
+    showToastWithKirby(alert.title || '¡Meta conseguida!', getCurrentKirbyMood());
   }
 });
