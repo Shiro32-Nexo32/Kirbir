@@ -18,6 +18,8 @@ const runtime = {
   sleepTimerRemaining: 0,
   sleepTimerAction: null,
   sleepTimerUrl: '',
+  pomodoroRemaining: 0,
+  pomodoroTotal: 0,
   nowPlaying: null,
   battery: { hasBattery: false, percent: 100, charging: true },
   processes: [],
@@ -200,6 +202,17 @@ function startTimers() {
       }
     }
 
+    if (runtime.pomodoroRemaining > 0) {
+      runtime.pomodoroRemaining -= 1;
+      changed = true;
+      if (runtime.pomodoroRemaining === 0) {
+        mainWindow.webContents.send('alert:push', {
+          type: 'reward',
+          title: '🍅 ¡Pomodoro completado! Hora de un respiro.'
+        });
+      }
+    }
+
     if (changed) {
       broadcastState();
     }
@@ -240,14 +253,18 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 }
 
-app.whenReady().then(async () => {
+app.whenReady().then(() => {
   appData = store.loadData();
-  if (appData.settings.googleIcsUrl) {
-    runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
-  }
   createWindow();
   registerPanicShortcut();
   startTimers();
+
+  if (appData.settings.googleIcsUrl) {
+    calendar.fetchIcsEvents(appData.settings.googleIcsUrl).then((evs) => {
+      runtime.googleEvents = evs;
+      broadcastState();
+    });
+  }
 });
 
 app.on('will-quit', () => {
@@ -473,3 +490,111 @@ ipcMain.handle('assets:open-kirby-folder', () => {
 });
 
 ipcMain.handle('assets:list-kirby', () => getKirbyAssets());
+
+// BLOOM QUICK CONTROLS
+ipcMain.handle('quick:status', () => winBridge.getSystemQuickStatus());
+ipcMain.handle('quick:toggle-dnd', async (_e, enabled) => {
+  await winBridge.setDoNotDisturb(Boolean(enabled));
+  return winBridge.getSystemQuickStatus();
+});
+ipcMain.handle('quick:toggle-wifi', async () => {
+  await winBridge.toggleWifi();
+  return winBridge.getSystemQuickStatus();
+});
+ipcMain.handle('quick:open-wifi', () => winBridge.openWifiSettings());
+ipcMain.handle('quick:open-bluetooth', () => winBridge.openBluetoothSettings());
+ipcMain.handle('quick:set-brightness', (_e, val) => winBridge.setScreenBrightness(val));
+
+// FILE SHELF
+ipcMain.handle('shelf:add', (_e, files) => {
+  const list = Array.isArray(files) ? files : [];
+  for (const f of list) {
+    if (!f?.path) continue;
+    if (!appData.fileShelf.some((x) => x.path === f.path)) {
+      appData.fileShelf.unshift({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: f.name || path.basename(f.path),
+        path: f.path
+      });
+    }
+  }
+  store.saveData(appData);
+  broadcastState();
+  return appData.fileShelf;
+});
+
+ipcMain.handle('shelf:open', (_e, filePath) => shell.openPath(filePath));
+ipcMain.handle('shelf:reveal', (_e, filePath) => shell.showItemInFolder(filePath));
+ipcMain.handle('shelf:remove', (_e, id) => {
+  appData.fileShelf = appData.fileShelf.filter((f) => f.id !== id);
+  store.saveData(appData);
+  broadcastState();
+  return appData.fileShelf;
+});
+
+// PINNED WEBS
+ipcMain.handle('webs:add', (_e, title, url) => {
+  if (!url || !url.trim()) return appData.pinnedWebs;
+  const cleanUrl = /^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`;
+  appData.pinnedWebs.unshift({
+    id: String(Date.now()),
+    title: (title && title.trim()) || cleanUrl.replace(/^https?:\/\//, '').split('/')[0],
+    url: cleanUrl
+  });
+  store.saveData(appData);
+  broadcastState();
+  return appData.pinnedWebs;
+});
+
+ipcMain.handle('webs:remove', (_e, id) => {
+  appData.pinnedWebs = appData.pinnedWebs.filter((w) => w.id !== id);
+  store.saveData(appData);
+  broadcastState();
+  return appData.pinnedWebs;
+});
+
+// QUICK NOTES & TODOS
+ipcMain.handle('notes:save', (_e, text) => {
+  appData.quickNote = String(text || '');
+  store.saveData(appData);
+  return true;
+});
+
+ipcMain.handle('todos:add', (_e, text) => {
+  if (!text || !text.trim()) return appData.todos;
+  appData.todos.push({ id: String(Date.now()), text: text.trim(), done: false });
+  store.saveData(appData);
+  broadcastState();
+  return appData.todos;
+});
+
+ipcMain.handle('todos:toggle', (_e, id) => {
+  const item = appData.todos.find((t) => t.id === id);
+  if (item) item.done = !item.done;
+  store.saveData(appData);
+  broadcastState();
+  return appData.todos;
+});
+
+ipcMain.handle('todos:delete', (_e, id) => {
+  appData.todos = appData.todos.filter((t) => t.id !== id);
+  store.saveData(appData);
+  broadcastState();
+  return appData.todos;
+});
+
+// POMODORO
+ipcMain.handle('pomodoro:start', (_e, minutes) => {
+  const mins = Math.max(1, Number(minutes) || 25);
+  runtime.pomodoroTotal = mins * 60;
+  runtime.pomodoroRemaining = mins * 60;
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('pomodoro:stop', () => {
+  runtime.pomodoroRemaining = 0;
+  runtime.pomodoroTotal = 0;
+  broadcastState();
+  return true;
+});

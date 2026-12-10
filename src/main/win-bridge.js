@@ -107,6 +107,66 @@ async function setDoNotDisturb(enabled) {
   await runPowerShellCmd(cmd);
 }
 
+async function getSystemQuickStatus() {
+  const cmd = `
+    $dndPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings'
+    $toast = 1
+    try { $toast = (Get-ItemProperty -Path $dndPath -Name 'NOC_GLOBAL_SETTING_TOASTS_ENABLED' -ErrorAction Stop).NOC_GLOBAL_SETTING_TOASTS_ENABLED } catch {}
+    $wifi = 'Unknown'
+    try {
+      $adapter = Get-NetAdapter | Where-Object { $_.InterfaceDescription -match 'Wi-Fi|Wireless|802.11' -or $_.Name -match 'Wi-Fi' } | Select-Object -First 1
+      if ($adapter) { $wifi = if ($adapter.Status -eq 'Up') { 'On' } else { 'Off' } }
+    } catch {}
+    $bt = 'Off'
+    try {
+      $btDev = Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'OK' } | Select-Object -First 1
+      if ($btDev) { $bt = 'On' }
+    } catch {}
+    $brightness = -1
+    try {
+      $b = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1
+      if ($b) { $brightness = [int]$b.CurrentBrightness }
+    } catch {}
+    [PSCustomObject]@{ dnd = ($toast -eq 0); wifi = $wifi; bluetooth = $bt; brightness = $brightness } | ConvertTo-Json -Compress
+  `;
+  const raw = await runPowerShellCmd(cmd, 6000);
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { dnd: false, wifi: 'Unknown', bluetooth: 'Unknown', brightness: -1 };
+  }
+}
+
+async function toggleWifi() {
+  const cmd = `
+    $adapter = Get-NetAdapter | Where-Object { $_.InterfaceDescription -match 'Wi-Fi|Wireless|802.11' -or $_.Name -match 'Wi-Fi' } | Select-Object -First 1
+    if ($adapter) {
+      if ($adapter.Status -eq 'Up') { Disable-NetAdapter -Name $adapter.Name -Confirm:$false -ErrorAction SilentlyContinue }
+      else { Enable-NetAdapter -Name $adapter.Name -Confirm:$false -ErrorAction SilentlyContinue }
+    }
+  `;
+  await runPowerShellCmd(cmd);
+}
+
+async function openBluetoothSettings() {
+  await openExternalTarget('ms-settings:bluetooth');
+}
+
+async function openWifiSettings() {
+  await openExternalTarget('ms-settings:network-wifi');
+}
+
+async function setScreenBrightness(percent) {
+  const val = Math.max(5, Math.min(100, Number(percent) || 50));
+  const cmd = `
+    try {
+      $m = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1
+      if ($m) { Invoke-CimMethod -InputObject $m -MethodName WmiSetBrightness -Arguments @{ Timeout = 1; Brightness = ${val} } | Out-Null }
+    } catch {}
+  `;
+  await runPowerShellCmd(cmd);
+}
+
 async function setPowerPlan(plan) {
   if (!plan || plan === 'keep') return;
   const guids = {
@@ -176,6 +236,11 @@ module.exports = {
   sendMediaKey,
   openExternalTarget,
   setDoNotDisturb,
+  getSystemQuickStatus,
+  toggleWifi,
+  openBluetoothSettings,
+  openWifiSettings,
+  setScreenBrightness,
   setPowerPlan,
   killProcessByNameOrPid,
   minimizeAllWindows,

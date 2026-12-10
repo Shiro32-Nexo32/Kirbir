@@ -6,6 +6,7 @@ const DEFAULT_DATA = {
   settings: {
     pillTheme: 'neon', // 'neon' | 'glass' | 'solid'
     pillColor: '#ff4ecd',
+    dockMode: 'smart', // 'smart' (Kirby ball -> pill) | 'fixed' (always pill with clock)
     soundEnabled: true,
     soundVolume: 0.65,
     idleMinutes: 60,
@@ -106,7 +107,14 @@ const DEFAULT_DATA = {
     }
   ],
   clipboardVault: [],
-  localEvents: []
+  localEvents: [],
+  fileShelf: [],
+  pinnedWebs: [
+    { id: 'w1', title: 'ChatGPT', url: 'https://chatgpt.com' },
+    { id: 'w2', title: 'YouTube', url: 'https://youtube.com' }
+  ],
+  todos: [],
+  quickNote: ''
 };
 
 function getDataPath() {
@@ -126,7 +134,11 @@ function loadData() {
       settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },
       modes: Array.isArray(parsed.modes) && parsed.modes.length > 0 ? parsed.modes : structuredClone(DEFAULT_DATA.modes),
       clipboardVault: Array.isArray(parsed.clipboardVault) ? parsed.clipboardVault : [],
-      localEvents: Array.isArray(parsed.localEvents) ? parsed.localEvents : []
+      localEvents: Array.isArray(parsed.localEvents) ? parsed.localEvents : [],
+      fileShelf: Array.isArray(parsed.fileShelf) ? parsed.fileShelf : [],
+      pinnedWebs: Array.isArray(parsed.pinnedWebs) ? parsed.pinnedWebs : structuredClone(DEFAULT_DATA.pinnedWebs),
+      todos: Array.isArray(parsed.todos) ? parsed.todos : [],
+      quickNote: typeof parsed.quickNote === 'string' ? parsed.quickNote : ''
     };
   } catch {
     return structuredClone(DEFAULT_DATA);

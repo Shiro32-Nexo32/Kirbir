@@ -36,6 +36,29 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   openKirbyFolder: () => ipcRenderer.invoke('assets:open-kirby-folder'),
   reloadKirbyAssets: () => ipcRenderer.invoke('assets:list-kirby'),
 
+  getQuickStatus: () => ipcRenderer.invoke('quick:status'),
+  toggleDnd: (enabled) => ipcRenderer.invoke('quick:toggle-dnd', enabled),
+  toggleWifi: () => ipcRenderer.invoke('quick:toggle-wifi'),
+  openWifiSettings: () => ipcRenderer.invoke('quick:open-wifi'),
+  openBluetoothSettings: () => ipcRenderer.invoke('quick:open-bluetooth'),
+  setBrightness: (val) => ipcRenderer.invoke('quick:set-brightness', val),
+
+  addShelfFiles: (files) => ipcRenderer.invoke('shelf:add', files),
+  openShelfFile: (filePath) => ipcRenderer.invoke('shelf:open', filePath),
+  revealShelfFile: (filePath) => ipcRenderer.invoke('shelf:reveal', filePath),
+  removeShelfFile: (id) => ipcRenderer.invoke('shelf:remove', id),
+
+  addPinnedWeb: (title, url) => ipcRenderer.invoke('webs:add', title, url),
+  removePinnedWeb: (id) => ipcRenderer.invoke('webs:remove', id),
+
+  saveQuickNote: (text) => ipcRenderer.invoke('notes:save', text),
+  addTodo: (text) => ipcRenderer.invoke('todos:add', text),
+  toggleTodo: (id) => ipcRenderer.invoke('todos:toggle', id),
+  deleteTodo: (id) => ipcRenderer.invoke('todos:delete', id),
+
+  startPomodoro: (minutes) => ipcRenderer.invoke('pomodoro:start', minutes),
+  stopPomodoro: () => ipcRenderer.invoke('pomodoro:stop'),
+
   onStateUpdate: (cb) => ipcRenderer.on('state:update', (_e, payload) => cb(payload)),
   onAlert: (cb) => ipcRenderer.on('alert:push', (_e, alert) => cb(alert))
 });

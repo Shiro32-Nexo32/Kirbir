@@ -65,11 +65,13 @@
       <!-- TABS -->
       <nav class="tabs">
         <button class="tab-btn active" data-tab="modes">Modos</button>
-        <button class="tab-btn" data-tab="audio">Audio</button>
-        <button class="tab-btn" data-tab="clipboard">Portapapeles</button>
-        <button class="tab-btn" data-tab="calendar">Calendario</button>
-        <button class="tab-btn" data-tab="watcher">Vigilante</button>
-        <button class="tab-btn" data-tab="settings">Ajustes</button>
+        <button class="tab-btn" data-tab="control">Control</button>
+        <button class="tab-btn" data-tab="shelf">Bandeja</button>
+        <button class="tab-btn" data-tab="notes">Notas</button>
+        <button class="tab-btn" data-tab="clipboard">Clip</button>
+        <button class="tab-btn" data-tab="calendar">Cal</button>
+        <button class="tab-btn" data-tab="watcher">PC</button>
+        <button class="tab-btn" data-tab="settings">⚙️</button>
       </nav>
 
       <!-- TAB CONTENTS -->
@@ -81,6 +83,19 @@
             <button id="btn-new-mode" class="btn-small">+ Nuevo modo</button>
           </div>
           <div id="modes-grid" class="modes-grid"></div>
+
+          <!-- POMODORO BAR -->
+          <div class="card row-between">
+            <div>
+              <strong>🍅 Pomodoro:</strong>
+              <span id="pomo-status-text" class="muted">25:00 listo</span>
+            </div>
+            <div class="list-item-actions">
+              <input id="pomo-minutes" type="number" min="1" max="120" value="25" style="width:56px" />
+              <button id="btn-pomo-start" class="btn-small">Iniciar</button>
+              <button id="btn-pomo-stop" class="btn-small danger hidden">Parar</button>
+            </div>
+          </div>
 
           <!-- SLEEP TIMER ACTIVE BAR -->
           <div id="sleep-active-bar" class="card sleep-bar hidden">
@@ -197,8 +212,34 @@
           </div>
         </section>
 
-        <!-- AUDIO TAB -->
-        <section id="tab-audio" class="tab-panel">
+        <!-- CONTROL CENTER (BLOOM STYLE + AUDIO) -->
+        <section id="tab-control" class="tab-panel">
+          <div class="bloom-grid">
+            <button id="btn-quick-wifi" class="bloom-tile">
+              <span>📶 Wi-Fi</span>
+              <small id="quick-wifi-state">...</small>
+            </button>
+            <button id="btn-quick-bt" class="bloom-tile">
+              <span>🦷 Bluetooth</span>
+              <small id="quick-bt-state">...</small>
+            </button>
+            <button id="btn-quick-dnd" class="bloom-tile">
+              <span>🌙 No Molestar</span>
+              <small id="quick-dnd-state">Off</small>
+            </button>
+            <button id="btn-quick-dock" class="bloom-tile">
+              <span>🏝️ Modo Isla</span>
+              <small id="quick-dock-state">Smart (Kirby)</small>
+            </button>
+          </div>
+
+          <div id="brightness-card" class="card">
+            <div class="row-between">
+              <label>☀️ Brillo pantalla: <strong id="brightness-val">--%</strong></label>
+            </div>
+            <input id="brightness-slider" type="range" min="5" max="100" value="80" />
+          </div>
+
           <div class="card">
             <div class="media-row">
               <div>
@@ -215,23 +256,61 @@
 
           <div class="card">
             <div class="row-between">
-              <label>Volumen general: <strong id="master-vol-val">100%</strong></label>
+              <label>🔊 Volumen general: <strong id="master-vol-val">100%</strong></label>
               <button id="btn-mic-mute" class="btn-small">🎙️ Micro activo</button>
             </div>
             <input id="master-vol-slider" type="range" min="0" max="100" value="100" />
           </div>
 
           <div class="card">
-            <label>Salida de audio (Cascos ↔ Altavoces)</label>
+            <label>🎧 Salida de audio (Cascos ↔ Altavoces)</label>
             <div id="audio-devices-list" class="device-list"></div>
           </div>
 
           <div class="card">
             <div class="row-between">
-              <label>Volumen por aplicación</label>
+              <label>🎚️ Volumen por aplicación</label>
               <button id="btn-refresh-audio" class="btn-small">Actualizar</button>
             </div>
             <div id="app-sessions-list" class="app-sessions-list"></div>
+          </div>
+        </section>
+
+        <!-- SHELF: FILE DROP ZONE & PINNED WEBS -->
+        <section id="tab-shelf" class="tab-panel">
+          <div id="drop-zone" class="drop-zone">
+            📁 Arrastra aquí cualquier archivo para tenerlo a mano
+          </div>
+          <div id="shelf-list" class="stack-list"></div>
+
+          <div class="card">
+            <label>🌐 Webs fijadas rápidas</label>
+            <div class="row-2">
+              <input id="web-title" type="text" placeholder="Nombre (ej: Campus)" />
+              <input id="web-url" type="text" placeholder="https://..." />
+            </div>
+            <button id="btn-add-web" class="btn-small">+ Fijar web</button>
+          </div>
+          <div id="webs-list" class="stack-list"></div>
+        </section>
+
+        <!-- NOTES & TODOS -->
+        <section id="tab-notes" class="tab-panel">
+          <div class="card">
+            <div class="row-between">
+              <label>📝 Nota rápida (se guarda sola)</label>
+              <span id="note-saved-badge" class="muted small"></span>
+            </div>
+            <textarea id="quick-note-area" rows="4" placeholder="Apunta cualquier cosa aquí..."></textarea>
+          </div>
+
+          <div class="card">
+            <label>✅ Tareas rápidas</label>
+            <div class="row-between" style="gap:6px">
+              <input id="todo-input" type="text" placeholder="Nueva tarea..." />
+              <button id="btn-add-todo" class="btn-small">Añadir</button>
+            </div>
+            <div id="todos-list" class="stack-list"></div>
           </div>
         </section>
 
