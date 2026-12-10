@@ -6,7 +6,8 @@ const DEFAULT_DATA = {
   settings: {
     pillTheme: 'neon', // 'neon' | 'glass' | 'solid'
     pillColor: '#ff4ecd',
-    dockMode: 'smart', // 'smart' (Kirby ball -> pill) | 'fixed' (always pill with clock)
+    dockMode: 'smart', // 'smart' (Kirby) | 'hairline' (5px bar) | 'fixed' (always pill)
+    displayIndex: 0,
     soundEnabled: true,
     soundVolume: 0.65,
     idleMinutes: 60,

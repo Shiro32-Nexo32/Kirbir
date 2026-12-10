@@ -92,7 +92,9 @@ function getKirbyAssets() {
 }
 
 function getOverlayBounds() {
-  const display = screen.getPrimaryDisplay();
+  const displays = screen.getAllDisplays();
+  const idx = Number(appData?.settings?.displayIndex) || 0;
+  const display = displays[idx] || screen.getPrimaryDisplay();
   const { x: areaX, y: areaY, width: screenW } = display.workArea;
   const w = 680;
   const h = 280;
@@ -349,7 +351,11 @@ ipcMain.handle('app:get-state', () => ({
   data: appData,
   runtime,
   kirbyAssets: getKirbyAssets(),
-  soundAssets: getSoundAssets()
+  soundAssets: getSoundAssets(),
+  displays: screen.getAllDisplays().map((d, i) => ({
+    index: i,
+    label: `Monitor ${i + 1} (${d.size.width}×${d.size.height})`
+  }))
 }));
 
 ipcMain.on('window:set-mode', (_e, mode) => {
@@ -367,9 +373,13 @@ ipcMain.on('window:ignore-mouse', (_e, ignore) => {
 
 ipcMain.handle('settings:save', async (_e, newSettings) => {
   const prevIcs = appData.settings.googleIcsUrl;
+  const prevDisplay = appData.settings.displayIndex;
   appData.settings = { ...appData.settings, ...newSettings };
   store.saveData(appData);
   registerPanicShortcut();
+  if (appData.settings.displayIndex !== prevDisplay && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setBounds(getOverlayBounds());
+  }
   if (appData.settings.googleIcsUrl && appData.settings.googleIcsUrl !== prevIcs) {
     runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
   }

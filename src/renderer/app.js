@@ -66,10 +66,15 @@ function formatRelativeTime(ts) {
   return `${Math.floor(diffMin / 60)}h`;
 }
 
+function getIdleBaseMode() {
+  if (shouldShowPill()) return 'pill';
+  return state?.data?.settings?.dockMode === 'hairline' ? 'hairline' : 'collapsed';
+}
+
 function setUiMode(next) {
   if (uiMode === next) return;
   uiMode = next;
-  shell.classList.remove('state-collapsed', 'state-pill', 'state-expanded');
+  shell.classList.remove('state-collapsed', 'state-hairline', 'state-pill', 'state-expanded');
   shell.classList.add(`state-${next}`);
   window.kirbyAPI.setWindowMode(next);
   if (next === 'expanded') {
@@ -80,7 +85,7 @@ function setUiMode(next) {
 
 function syncBaseViewMode() {
   if (uiMode === 'expanded') return;
-  setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
+  setUiMode(getIdleBaseMode());
 }
 
 function openSubview(name, title) {
@@ -570,6 +575,18 @@ async function refreshQuickAndAudio() {
 function populateSettings() {
   const s = state.data.settings;
   document.getElementById('set-theme').value = s.pillTheme || 'neon';
+  document.getElementById('set-dock').value = s.dockMode || 'smart';
+  const dispSel = document.getElementById('set-display');
+  if (dispSel && Array.isArray(state.displays)) {
+    dispSel.innerHTML = '';
+    state.displays.forEach((d) => {
+      const opt = document.createElement('option');
+      opt.value = String(d.index);
+      opt.textContent = d.label;
+      dispSel.appendChild(opt);
+    });
+    dispSel.value = String(s.displayIndex || 0);
+  }
   document.getElementById('set-color').value = s.pillColor || '#38bdf8';
   document.getElementById('set-sound').checked = Boolean(s.soundEnabled);
   document.getElementById('set-idle-min').value = s.idleMinutes || 60;
@@ -596,7 +613,7 @@ shell.addEventListener('mouseenter', () => {
   clearTimeout(leaveTimer);
   window.kirbyAPI.setIgnoreMouse(false);
   if (uiMode !== 'expanded') {
-    hoverTimer = setTimeout(() => setUiMode('expanded'), 100);
+    hoverTimer = setTimeout(() => setUiMode('expanded'), 450);
   }
 });
 
@@ -604,7 +621,7 @@ shell.addEventListener('mouseleave', () => {
   clearTimeout(hoverTimer);
   if (uiMode === 'expanded') {
     leaveTimer = setTimeout(() => {
-      setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
+      setUiMode(getIdleBaseMode());
       window.kirbyAPI.setIgnoreMouse(true);
     }, 3000);
   } else {
@@ -780,6 +797,8 @@ document.getElementById('btn-open-sounds-folder').onclick = () => window.kirbyAP
 document.getElementById('btn-save-settings').onclick = async () => {
   await window.kirbyAPI.saveSettings({
     pillTheme: document.getElementById('set-theme').value,
+    dockMode: document.getElementById('set-dock').value,
+    displayIndex: Number(document.getElementById('set-display').value) || 0,
     pillColor: document.getElementById('set-color').value,
     soundEnabled: document.getElementById('set-sound').checked,
     idleMinutes: Number(document.getElementById('set-idle-min').value) || 60,
@@ -834,7 +853,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     stepCarousel(-1);
   } else if (e.key === 'Escape') {
-    setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
+    setUiMode(getIdleBaseMode());
     window.kirbyAPI.setIgnoreMouse(true);
   }
 });
@@ -846,7 +865,7 @@ document.getElementById('carousel-dots').addEventListener('wheel', (e) => {
 
 window.kirbyAPI.onToggleExpand(() => {
   if (uiMode === 'expanded') {
-    setUiMode(shouldShowPill() ? 'pill' : 'collapsed');
+    setUiMode(getIdleBaseMode());
     window.kirbyAPI.setIgnoreMouse(true);
   } else {
     setUiMode('expanded');
