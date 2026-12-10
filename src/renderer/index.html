@@ -3,27 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kirby Island 2.0</title>
+  <title>Kirby Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="stage" class="stage">
     <div id="island-shell" class="island-shell state-collapsed theme-neon">
 
-      <!-- 1. COLLAPSED: SLEEK FLOATING KIRBY -->
+      <!-- 1. COLLAPSED: MINIMAL KIRBY SLOT (36px) -->
       <div id="view-collapsed" class="view-collapsed">
         <div class="kirby-ball" id="kirby-ball-slot"></div>
       </div>
 
-      <!-- 2. PILL: NOTCH CAPSULE -->
+      <!-- 2. PILL: ACTIVE CAPSULE -->
       <div id="view-pill" class="view-pill">
         <div class="pill-left">
           <div class="kirby-mini" id="kirby-pill-slot"></div>
           <span id="pill-mode-name" class="pill-mode-name">Kirby</span>
         </div>
         <div class="pill-center">
-          <div id="pill-eq" class="eq-bars hidden"><span></span><span></span><span></span><span></span></div>
-          <span id="pill-timer" class="pill-timer"></span>
+          <div id="pill-eq" class="eq-bars hidden"><span></span><span></span><span></span></div>
+          <span id="pill-timer" class="pill-timer mono"></span>
           <span id="pill-subtext" class="pill-subtext"></span>
         </div>
         <div class="pill-right">
@@ -33,259 +36,263 @@
         </div>
       </div>
 
-      <!-- 3. EXPANDED: BENTO NOTCH 2.0 -->
+      <!-- 3. EXPANDED: AIRY NATIVE NOTCH -->
       <div id="view-expanded" class="view-expanded">
-        <header class="notch-header">
-          <div class="header-brand">
+        <header class="notch-top">
+          <div class="brand">
             <div class="kirby-mini" id="kirby-header-slot"></div>
-            <div>
-              <div class="header-title">Kirby Island</div>
-              <div id="header-status" class="header-status">En reposo</div>
-            </div>
+            <span id="header-status" class="status-text">En reposo</span>
           </div>
 
-          <div class="header-nav">
-            <button id="btn-back-home" class="nav-pill hidden">← Inicio</button>
-            <button class="nav-icon" data-subview="notes" title="Notas y Tareas">📝</button>
-            <button class="nav-icon" data-subview="clipboard" title="Portapapeles">📋</button>
-            <button class="nav-icon" data-subview="calendar" title="Calendario">📅</button>
-            <button class="nav-icon" data-subview="watcher" title="Vigilante PC / Apps">🖥️</button>
-            <button class="nav-icon" data-subview="settings" title="Ajustes">⚙️</button>
-            <div class="nav-sep"></div>
-            <button id="btn-stop-mode" class="nav-pill danger hidden">Parar</button>
-            <button id="btn-panic" class="nav-pill warn" title="Minimizar todo (Ctrl+Shift+H)">Pánico</button>
+          <nav class="top-tabs">
+            <button class="top-tab active" data-subview="home">Inicio</button>
+            <button class="top-tab" data-subview="modes-view">Modos</button>
+            <button class="top-tab" data-subview="shelf">Bandeja</button>
+            <button class="top-tab" data-subview="notes">Notas</button>
+            <button class="top-tab" data-subview="clipboard">Portapapeles</button>
+            <button class="top-tab" data-subview="calendar">Calendario</button>
+            <button class="top-tab" data-subview="watcher">Procesos</button>
+            <button class="top-tab" data-subview="settings">Ajustes</button>
+          </nav>
+
+          <div class="top-actions">
+            <button id="btn-stop-mode" class="text-btn danger hidden">Parar</button>
+            <button id="btn-panic" class="text-btn warn" title="Minimizar todo (Ctrl+Shift+H)">Pánico</button>
           </div>
         </header>
 
-        <!-- NOTIFICATION / ALERT STRIP (ALWAYS WITH KIRBY) -->
-        <div id="alert-banner" class="alert-banner hidden">
+        <!-- NOTIFICATION STRIP WITH KIRBY -->
+        <div id="alert-banner" class="alert-strip hidden">
           <div class="alert-left">
             <div class="kirby-mini" id="kirby-alert-slot"></div>
-            <div id="alert-banner-text" class="alert-text"></div>
+            <span id="alert-banner-text" class="alert-text"></span>
           </div>
           <div id="alert-banner-actions" class="alert-actions"></div>
         </div>
 
-        <div id="toast-banner" class="toast-banner hidden">
+        <div id="toast-banner" class="toast-strip hidden">
           <div class="kirby-mini" id="kirby-toast-slot"></div>
-          <div id="toast-banner-text" class="alert-text"></div>
+          <span id="toast-banner-text" class="alert-text"></span>
         </div>
 
-        <!-- HOME BENTO GRID -->
+        <!-- SUBVIEW: HOME (CLEAN, UNBOXED, AIRY) -->
         <div id="subview-home" class="subview active">
-          <div class="bento-grid">
-            <!-- BENTO 1: MEDIA & AUDIO -->
-            <div class="bento-card">
-              <div class="bento-label">
-                <span>🎵 Música & Audio</span>
-                <button id="btn-mic-mute" class="mini-pill">🎙️</button>
-              </div>
-              <div id="audio-now-playing" class="media-title">Nada sonando</div>
-              <div class="media-controls-row">
-                <button class="media-btn" id="btn-media-prev">⏮</button>
-                <button class="media-btn primary" id="btn-media-play">⏯</button>
-                <button class="media-btn" id="btn-media-next">⏭</button>
-              </div>
-              <div class="slider-row">
-                <span>🔊</span>
-                <input id="master-vol-slider" type="range" min="0" max="100" value="100" />
-                <span id="master-vol-val" class="tiny-val">100%</span>
-              </div>
-              <div id="audio-devices-mini" class="mini-chips"></div>
-              <button class="link-btn" data-subview="audio-apps">🎚️ Volumen por app →</button>
-            </div>
-
-            <!-- BENTO 2: MODES & POMODORO -->
-            <div class="bento-card">
-              <div class="bento-label">
-                <span>⚡ Modos Jarvis</span>
-                <button id="btn-new-mode" class="mini-pill">+ Nuevo</button>
-              </div>
-              <div id="modes-grid" class="modes-compact"></div>
-              <div id="sleep-active-bar" class="sleep-pill hidden">
-                <span>🌙 <strong id="sleep-countdown-text">00:00</strong></span>
-                <button id="btn-cancel-sleep" class="mini-pill danger">✕</button>
-              </div>
-              <div class="pomo-mini">
-                <span>🍅 <strong id="pomo-status-text">25:00</strong></span>
-                <div class="pomo-btns">
-                  <input id="pomo-minutes" type="number" min="1" max="120" value="25" />
-                  <button id="btn-pomo-start" class="mini-pill accent">▶</button>
-                  <button id="btn-pomo-stop" class="mini-pill danger hidden">■</button>
+          <div class="home-split">
+            <!-- LEFT: MEDIA & SOUND -->
+            <div class="home-col">
+              <div class="eyebrow">Reproduciendo</div>
+              <div id="audio-now-playing" class="hero-track">Nada sonando en Spotify</div>
+              <div class="transport">
+                <button class="t-btn" id="btn-media-prev">⏮</button>
+                <button class="t-btn main" id="btn-media-play">⏯</button>
+                <button class="t-btn" id="btn-media-next">⏭</button>
+                <div class="vol-inline">
+                  <input id="master-vol-slider" type="range" min="0" max="100" value="100" />
+                  <span id="master-vol-val" class="mono small-dim">100%</span>
                 </div>
               </div>
+              <div class="inline-meta">
+                <div id="audio-devices-mini" class="inline-chips"></div>
+                <button id="btn-mic-mute" class="ghost-btn">Micro: ON</button>
+                <button class="ghost-btn" data-subview="audio-apps">Volumen apps</button>
+              </div>
             </div>
 
-            <!-- BENTO 3: BLOOM CONTROLS & SHELF -->
-            <div class="bento-card">
-              <div class="bento-label">
-                <span>🎛️ Control & Bandeja</span>
-                <button id="btn-quick-dock" class="mini-pill">Smart</button>
+            <div class="v-divider"></div>
+
+            <!-- RIGHT: ACTIVE SESSION & QUICK MODES -->
+            <div class="home-col">
+              <div class="eyebrow-row">
+                <span class="eyebrow">Sesión</span>
+                <span id="pomo-status-text" class="mono small-dim">25:00</span>
               </div>
-              <div class="bloom-mini-grid">
-                <button id="btn-quick-wifi" class="bloom-mini-tile"><span>📶</span><small id="quick-wifi-state">Wi-Fi</small></button>
-                <button id="btn-quick-bt" class="bloom-mini-tile"><span>🦷</span><small id="quick-bt-state">BT</small></button>
-                <button id="btn-quick-dnd" class="bloom-mini-tile"><span>🌙</span><small id="quick-dnd-state">DND</small></button>
-                <button class="bloom-mini-tile" data-subview="shelf"><span>📁</span><small id="shelf-count-badge">Bandeja</small></button>
+              <div id="home-big-timer" class="hero-timer mono">00:00:00</div>
+              <div id="home-modes-pills" class="mode-pills-wrap"></div>
+              <div id="sleep-active-bar" class="sleep-inline hidden">
+                <span>Dormir en <strong id="sleep-countdown-text" class="mono">00:00</strong></span>
+                <button id="btn-cancel-sleep" class="text-btn danger">Cancelar</button>
               </div>
-              <div id="brightness-card" class="slider-row">
-                <span>☀️</span>
-                <input id="brightness-slider" type="range" min="5" max="100" value="80" />
-                <span id="brightness-val" class="tiny-val">--%</span>
-              </div>
-              <div id="drop-zone" class="drop-zone-mini">
-                Suelta archivos aquí o abre <strong>Bandeja</strong>
+              <div class="pomo-inline">
+                <span class="small-dim">Pomodoro</span>
+                <input id="pomo-minutes" type="number" min="1" max="120" value="25" />
+                <button id="btn-pomo-start" class="ghost-btn accent">Iniciar</button>
+                <button id="btn-pomo-stop" class="ghost-btn danger hidden">Parar</button>
               </div>
             </div>
           </div>
+
+          <div class="h-divider"></div>
+
+          <!-- BOTTOM SYSTEM BAR (PURE INLINE TEXT/CONTROLS, NO BOXES) -->
+          <footer class="system-strip">
+            <div class="sys-toggles">
+              <button id="btn-quick-wifi" class="sys-btn">Wi-Fi · <span id="quick-wifi-state">--</span></button>
+              <button id="btn-quick-bt" class="sys-btn">Bluetooth · <span id="quick-bt-state">--</span></button>
+              <button id="btn-quick-dnd" class="sys-btn">No Molestar · <span id="quick-dnd-state">Off</span></button>
+              <button id="btn-quick-dock" class="sys-btn">Isla · <span id="btn-quick-dock-label">Smart</span></button>
+            </div>
+            <div id="brightness-card" class="bright-inline">
+              <span class="small-dim">Brillo</span>
+              <input id="brightness-slider" type="range" min="5" max="100" value="80" />
+              <span id="brightness-val" class="mono small-dim">--%</span>
+            </div>
+          </footer>
         </div>
 
-        <!-- SUBVIEW: SHELF & WEBS -->
+        <!-- SUBVIEW: MODES MANAGER -->
+        <div id="subview-modes-view" class="subview">
+          <div class="sub-head">
+            <span class="eyebrow">Modos programados</span>
+            <button id="btn-new-mode" class="ghost-btn accent">+ Crear modo</button>
+          </div>
+          <div id="modes-grid" class="clean-list"></div>
+        </div>
+
+        <!-- SUBVIEW: FILE SHELF & WEBS -->
         <div id="subview-shelf" class="subview">
-          <div class="subview-cols">
-            <div class="bento-card">
-              <div class="bento-label"><span>📁 Archivos guardados</span></div>
-              <div id="shelf-list" class="scroll-list"></div>
+          <div class="two-cols">
+            <div class="col-pane">
+              <div id="drop-zone" class="drop-line">Suelta archivos aquí para guardarlos</div>
+              <div id="shelf-list" class="clean-list"></div>
             </div>
-            <div class="bento-card">
-              <div class="bento-label"><span>🌐 Webs rápidas</span></div>
+            <div class="v-divider"></div>
+            <div class="col-pane">
               <div class="inline-form">
                 <input id="web-title" type="text" placeholder="Nombre" />
                 <input id="web-url" type="text" placeholder="https://..." />
-                <button id="btn-add-web" class="mini-pill accent">+</button>
+                <button id="btn-add-web" class="ghost-btn accent">Fijar</button>
               </div>
-              <div id="webs-list" class="scroll-list"></div>
+              <div id="webs-list" class="clean-list"></div>
             </div>
           </div>
         </div>
 
         <!-- SUBVIEW: PER-APP AUDIO -->
         <div id="subview-audio-apps" class="subview">
-          <div class="bento-card full">
-            <div class="bento-label">
-              <span>🎚️ Volumen por aplicación</span>
-              <button id="btn-refresh-audio" class="mini-pill">Actualizar</button>
-            </div>
-            <div id="app-sessions-list" class="scroll-list"></div>
+          <div class="sub-head">
+            <span class="eyebrow">Volumen por aplicación</span>
+            <button id="btn-refresh-audio" class="ghost-btn">Actualizar</button>
           </div>
+          <div id="app-sessions-list" class="clean-list"></div>
         </div>
 
         <!-- SUBVIEW: NOTES & TODOS -->
         <div id="subview-notes" class="subview">
-          <div class="subview-cols">
-            <div class="bento-card">
-              <div class="bento-label"><span>📝 Nota rápida</span><small id="note-saved-badge" class="muted"></small></div>
-              <textarea id="quick-note-area" class="note-area" placeholder="Escribe aquí..."></textarea>
+          <div class="two-cols">
+            <div class="col-pane">
+              <div class="sub-head">
+                <span class="eyebrow">Nota rápida</span>
+                <span id="note-saved-badge" class="small-dim"></span>
+              </div>
+              <textarea id="quick-note-area" class="note-area" placeholder="Escribe libremente..."></textarea>
             </div>
-            <div class="bento-card">
-              <div class="bento-label"><span>✅ Tareas</span></div>
+            <div class="v-divider"></div>
+            <div class="col-pane">
               <div class="inline-form">
                 <input id="todo-input" type="text" placeholder="Nueva tarea..." />
-                <button id="btn-add-todo" class="mini-pill accent">+</button>
+                <button id="btn-add-todo" class="ghost-btn accent">Añadir</button>
               </div>
-              <div id="todos-list" class="scroll-list"></div>
+              <div id="todos-list" class="clean-list"></div>
             </div>
           </div>
         </div>
 
         <!-- SUBVIEW: CLIPBOARD VAULT -->
         <div id="subview-clipboard" class="subview">
-          <div class="bento-card full">
-            <div class="bento-label">
-              <span>📋 Caja fuerte de portapapeles</span>
-              <button id="btn-capture-clip" class="mini-pill accent">+ Guardar lo copiado</button>
-            </div>
-            <div class="inline-form">
-              <input id="clip-label" type="text" placeholder="Etiqueta" />
-              <input id="clip-text" type="text" placeholder="Texto, prompt o URL..." />
-              <button id="btn-add-clip" class="mini-pill">Guardar</button>
-            </div>
-            <div id="clipboard-list" class="scroll-list"></div>
+          <div class="sub-head">
+            <span class="eyebrow">Caja fuerte de portapapeles</span>
+            <button id="btn-capture-clip" class="ghost-btn accent">Guardar lo copiado</button>
           </div>
+          <div class="inline-form">
+            <input id="clip-label" type="text" placeholder="Etiqueta" />
+            <input id="clip-text" type="text" placeholder="Pega un texto, prompt o web..." />
+            <button id="btn-add-clip" class="ghost-btn">Guardar</button>
+          </div>
+          <div id="clipboard-list" class="clean-list"></div>
         </div>
 
         <!-- SUBVIEW: CALENDAR -->
         <div id="subview-calendar" class="subview">
-          <div class="bento-card full">
-            <div class="bento-label">
-              <span>📅 Calendario</span>
-              <button id="btn-refresh-cal" class="mini-pill">Actualizar</button>
-            </div>
-            <div class="inline-form">
-              <input id="cal-title" type="text" placeholder="Evento (ej: Examen)" />
-              <input id="cal-start" type="datetime-local" />
-              <button id="btn-add-cal" class="mini-pill accent">+</button>
-            </div>
-            <div id="calendar-list" class="scroll-list"></div>
+          <div class="sub-head">
+            <span class="eyebrow">Calendario</span>
+            <button id="btn-refresh-cal" class="ghost-btn">Actualizar</button>
           </div>
+          <div class="inline-form">
+            <input id="cal-title" type="text" placeholder="Nuevo evento" />
+            <input id="cal-start" type="datetime-local" />
+            <button id="btn-add-cal" class="ghost-btn accent">Añadir</button>
+          </div>
+          <div id="calendar-list" class="clean-list"></div>
         </div>
 
         <!-- SUBVIEW: WATCHER -->
         <div id="subview-watcher" class="subview">
-          <div class="bento-card full">
-            <div class="bento-label"><span>🖥️ Apps abiertas (cierre directo sin Administrador de Tareas)</span></div>
-            <div id="watcher-list" class="scroll-list"></div>
+          <div class="sub-head">
+            <span class="eyebrow">Procesos abiertos</span>
           </div>
+          <div id="watcher-list" class="clean-list"></div>
         </div>
 
         <!-- SUBVIEW: SETTINGS -->
         <div id="subview-settings" class="subview">
-          <div class="bento-card full scroll-y">
+          <div class="form-scroll">
             <div class="form-grid-3">
               <div>
-                <label>Tema</label>
+                <label>Estilo</label>
                 <select id="set-theme">
-                  <option value="neon">Neón</option>
+                  <option value="neon">Borde acento</option>
                   <option value="glass">Cristal</option>
                   <option value="solid">Sólido</option>
                 </select>
               </div>
               <div>
-                <label>Color</label>
+                <label>Color acento</label>
                 <input id="set-color" type="color" />
               </div>
               <div>
-                <label>Aviso RAM (min)</label>
+                <label>Aviso inactivo (min)</label>
                 <input id="set-idle-min" type="number" min="5" max="300" />
               </div>
             </div>
             <div class="form-grid-3">
               <div>
-                <label>Batería (%)</label>
+                <label>Batería baja (%)</label>
                 <input id="set-battery" type="number" min="5" max="60" />
               </div>
               <div>
                 <label>Atajo Pánico</label>
                 <input id="set-panic" type="text" />
               </div>
-              <div style="display:flex;align-items:flex-end">
-                <label style="display:flex;align-items:center;gap:6px"><input id="set-sound" type="checkbox" /> Sonido modos</label>
+              <div style="display:flex;align-items:flex-end;padding-bottom:6px">
+                <label class="check-label"><input id="set-sound" type="checkbox" /> Sonido modos</label>
               </div>
             </div>
             <div>
               <label>Google Calendar (.ics privado)</label>
               <input id="set-ics-url" type="text" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />
             </div>
-            <div class="row-between">
-              <button id="btn-open-kirby-folder" class="mini-pill">📁 Carpeta Kirbys (.png)</button>
-              <button id="btn-save-settings" class="mini-pill accent">Guardar ajustes</button>
+            <div class="sub-head" style="margin-top:6px">
+              <button id="btn-open-kirby-folder" class="ghost-btn">Carpeta de imágenes Kirby (.png)</button>
+              <button id="btn-save-settings" class="ghost-btn accent">Guardar ajustes</button>
             </div>
           </div>
         </div>
 
         <!-- SUBVIEW: SLEEP PROMPT -->
         <div id="subview-sleep" class="subview">
-          <div class="bento-card full scroll-y">
-            <div class="bento-label"><span>🌙 Configurar Modo Dormir</span></div>
-            <label>Web opcional mientras te duermes (ej. chimenea)</label>
-            <input id="sleep-immediate-url" type="text" placeholder="https://www.youtube.com/..." />
+          <div class="form-scroll">
+            <div class="eyebrow">Configurar Modo Dormir</div>
+            <div>
+              <label>Web opcional mientras te duermes (ej. chimenea)</label>
+              <input id="sleep-immediate-url" type="text" placeholder="https://www.youtube.com/..." />
+            </div>
             <div class="form-grid-2">
               <div>
-                <label>Minutos (0 = sin cuenta atrás)</label>
+                <label>Temporizador (minutos)</label>
                 <input id="sleep-minutes" type="number" min="0" max="480" value="45" />
               </div>
               <div>
-                <label>Al acabar el tiempo:</label>
+                <label>Al terminar:</label>
                 <select id="sleep-action">
                   <option value="shutdown">Apagar el ordenador</option>
                   <option value="sleep">Suspender el ordenador</option>
@@ -299,30 +306,30 @@
               <label>Web a abrir al terminar</label>
               <input id="sleep-action-url" type="text" placeholder="https://..." />
             </div>
-            <div class="row-between">
-              <button id="btn-sleep-cancel-prompt" class="mini-pill">Cancelar</button>
-              <button id="btn-sleep-confirm" class="mini-pill accent">Activar Dormir</button>
+            <div class="sub-head">
+              <button id="btn-sleep-cancel-prompt" class="ghost-btn">Cancelar</button>
+              <button id="btn-sleep-confirm" class="ghost-btn accent">Activar Dormir</button>
             </div>
           </div>
         </div>
 
         <!-- SUBVIEW: MODE EDITOR -->
         <div id="subview-mode-editor" class="subview">
-          <div class="bento-card full scroll-y">
-            <div class="bento-label"><span id="editor-title">Editar modo</span></div>
+          <div class="form-scroll">
+            <div id="editor-title" class="eyebrow">Editar modo</div>
             <input type="hidden" id="edit-mode-id" />
             <div class="form-grid-4">
               <div><label>Nombre</label><input id="edit-mode-name" type="text" /></div>
               <div><label>Emoji</label><input id="edit-mode-emoji" type="text" maxlength="4" /></div>
               <div>
-                <label>Kirby</label>
+                <label>Imagen Kirby</label>
                 <select id="edit-mode-mood">
-                  <option value="study">Estudiando</option>
-                  <option value="gaming">Gaming</option>
-                  <option value="code">Programando</option>
-                  <option value="chill">Chill</option>
-                  <option value="sleep">Durmiendo</option>
-                  <option value="idle">Normal</option>
+                  <option value="study">study</option>
+                  <option value="gaming">gaming</option>
+                  <option value="code">code</option>
+                  <option value="chill">chill</option>
+                  <option value="sleep">sleep</option>
+                  <option value="idle">idle</option>
                 </select>
               </div>
               <div><label>Color</label><input id="edit-mode-color" type="color" /></div>
@@ -331,7 +338,10 @@
               <div><label>Webs (una por línea)</label><textarea id="edit-mode-urls" rows="2"></textarea></div>
               <div>
                 <label>Playlist Spotify (URI/URL)</label><input id="edit-mode-spotify" type="text" />
-                <label style="margin-top:4px"><input id="edit-mode-dnd" type="checkbox" /> No Molestar · <input id="edit-mode-issleep" type="checkbox" /> Modo Dormir</label>
+                <div style="display:flex;gap:12px;margin-top:6px">
+                  <label class="check-label"><input id="edit-mode-dnd" type="checkbox" /> No Molestar</label>
+                  <label class="check-label"><input id="edit-mode-issleep" type="checkbox" /> Modo Dormir</label>
+                </div>
               </div>
             </div>
             <div class="form-grid-3">
@@ -351,11 +361,11 @@
               <div><label>Emoji meta</label><input id="edit-mode-reward-emoji" type="text" /></div>
               <div><label>Texto meta</label><input id="edit-mode-reward-label" type="text" /></div>
             </div>
-            <div class="row-between">
-              <button id="btn-delete-mode" class="mini-pill danger">Eliminar</button>
-              <div style="display:flex;gap:6px">
-                <button id="btn-cancel-mode" class="mini-pill">Cancelar</button>
-                <button id="btn-save-mode" class="mini-pill accent">Guardar</button>
+            <div class="sub-head">
+              <button id="btn-delete-mode" class="ghost-btn danger">Eliminar</button>
+              <div style="display:flex;gap:8px">
+                <button id="btn-cancel-mode" class="ghost-btn">Cancelar</button>
+                <button id="btn-save-mode" class="ghost-btn accent">Guardar</button>
               </div>
             </div>
           </div>
@@ -365,7 +375,6 @@
     </div>
   </div>
 
-  <script src="kirby-sprite.js"></script>
   <script src="audio-fx.js"></script>
   <script src="app.js"></script>
 </body>
