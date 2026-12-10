@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet("list", "focus", "move")]
+    [ValidateSet("list", "focus", "back", "move")]
     [string]$Action,
     [int]$TargetPid = 0,
     [int]$Hwnd = 0,
@@ -24,6 +24,9 @@ public class WinCtrlNative {
     public static extern bool IsWindowVisible(IntPtr hWnd);
 
     [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
     public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
     [DllImport("user32.dll")]
@@ -36,11 +39,15 @@ public class WinCtrlNative {
     public static extern bool SetForegroundWindow(IntPtr hWnd);
 
     [DllImport("user32.dll")]
+    public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+    [DllImport("user32.dll")]
     public static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
 }
 "@
 
 if ($Action -eq "list") {
+    $fg = [WinCtrlNative]::GetForegroundWindow().ToInt64()
     $results = New-Object System.Collections.Generic.List[object]
     $skip = @("TextInputHost", "ApplicationFrameHost", "ShellExperienceHost", "SystemSettings", "SearchHost", "StartMenuExperienceHost", "electron", "kirby-island")
     $cb = [WinCtrlNative+EnumWindowsProc]{
@@ -55,11 +62,13 @@ if ($Action -eq "list") {
         try {
             $p = Get-Process -Id $wpid -ErrorAction Stop
             if ($skip -notcontains $p.ProcessName) {
+                $h = $hWnd.ToInt64()
                 $results.Add([PSCustomObject]@{
-                    hwnd = $hWnd.ToInt64()
+                    hwnd = $h
                     pid = [int]$wpid
                     name = $p.ProcessName
                     title = $title
+                    isForeground = ($h -eq $fg)
                 })
             }
         } catch {}
@@ -73,14 +82,19 @@ elseif ($Action -eq "focus" -and $Hwnd -ne 0) {
     [void][WinCtrlNative]::ShowWindow($ptr, 9)
     [void][WinCtrlNative]::SetForegroundWindow($ptr)
 }
+elseif ($Action -eq "back" -and $Hwnd -ne 0) {
+    $ptr = [IntPtr]::new($Hwnd)
+    # HWND_BOTTOM = 1, SWP_NOSIZE(1) | SWP_NOMOVE(2) | SWP_NOACTIVATE(16) = 0x0013
+    [void][WinCtrlNative]::SetWindowPos($ptr, [IntPtr]::new(1), 0, 0, 0, 0, 0x0013)
+}
 elseif ($Action -eq "move" -and $Hwnd -ne 0) {
     $screens = [System.Windows.Forms.Screen]::AllScreens
     if ($MonitorIndex -ge 0 -and $MonitorIndex -lt $screens.Length) {
         $area = $screens[$MonitorIndex].WorkingArea
         $ptr = [IntPtr]::new($Hwnd)
-        [void][WinCtrlNative]::ShowWindow($ptr, 9) # SW_RESTORE first so it can move
+        [void][WinCtrlNative]::ShowWindow($ptr, 9)
         [void][WinCtrlNative]::MoveWindow($ptr, $area.X + 40, $area.Y + 40, [math]::Min(1280, $area.Width - 80), [math]::Min(820, $area.Height - 80), $true)
-        [void][WinCtrlNative]::ShowWindow($ptr, 3) # SW_MAXIMIZE on target screen
+        [void][WinCtrlNative]::ShowWindow($ptr, 3)
         [void][WinCtrlNative]::SetForegroundWindow($ptr)
     }
 }

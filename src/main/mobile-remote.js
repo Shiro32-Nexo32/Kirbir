@@ -82,21 +82,27 @@ function getMobileHtml() {
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kirby Remote</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-    body { background: #09090b; color: #fafafa; padding: 14px; display: flex; flex-direction: column; gap: 14px; max-width: 520px; margin: 0 auto; padding-bottom: 40px; }
-    h1 { font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+    body { background: #09090b; color: #fafafa; padding: 14px; display: flex; flex-direction: column; gap: 12px; max-width: 520px; margin: 0 auto; padding-bottom: 36px; }
+    h1 { font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
     .badge { font-size: 11px; background: rgba(74,222,128,0.15); color: #4ade80; padding: 4px 9px; border-radius: 999px; font-weight: 600; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #141417; padding: 5px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08); position: sticky; top: 8px; z-index: 20; }
+    .tab-btn { background: transparent; color: #a1a1aa; border-radius: 12px; padding: 9px 4px; font-size: 11.5px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .tab-btn.active { background: #272730; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+    .tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .tab-pane.active { display: flex; }
     .card { background: #141417; border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 13px; display: flex; flex-direction: column; gap: 10px; }
     .label { font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    button { border: none; border-radius: 12px; padding: 10px 13px; font-size: 13px; font-weight: 600; background: #1f1f24; color: #fafafa; cursor: pointer; }
+    button { border: none; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; background: #1f1f24; color: #fafafa; cursor: pointer; }
     button:active { transform: scale(0.96); }
     button.accent { background: #38bdf8; color: #000; }
     button.pink { background: #ff5da2; color: #fff; }
     button.danger { background: rgba(239,68,68,0.2); color: #f87171; }
+    button.warn { background: rgba(250,204,21,0.2); color: #facc15; }
     button.mini { padding: 6px 9px; font-size: 11.5px; border-radius: 9px; }
     input[type="text"], input[type="search"] { width: 100%; background: #1c1c22; border: 1px solid rgba(255,255,255,0.1); border-radius: 11px; padding: 10px 12px; color: #fff; font-size: 14px; outline: none; }
     input[type="text"]:focus, input[type="search"]:focus { border-color: #38bdf8; }
@@ -105,79 +111,170 @@ function getMobileHtml() {
     .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .item-title { font-size: 13px; font-weight: 600; color: #f4f4f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .item-sub { font-size: 11px; color: #71717a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .file-row { display: flex; justify-content: space-between; align-items: center; background: #1c1c21; padding: 10px 12px; border-radius: 12px; font-size: 13px; }
+    .file-row { display: flex; justify-content: space-between; align-items: center; background: #1c1c21; padding: 10px 12px; border-radius: 12px; font-size: 13px; gap: 8px; }
     a.dl { color: #38bdf8; text-decoration: none; font-weight: 600; }
     .status { font-size: 12px; color: #4ade80; min-height: 16px; }
-    .scroll-box { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+    .scroll-box { display: flex; flex-direction: column; gap: 8px; max-height: 270px; overflow-y: auto; }
+    .touchpad {
+      height: 155px;
+      background: linear-gradient(145deg, #18181f, #111116);
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #71717a;
+      font-size: 12px;
+      touch-action: none;
+      user-select: none;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
   </style>
 </head>
 <body>
   <h1><span>🌸 Kirby Remote</span><span id="conn-badge" class="badge">En línea</span></h1>
 
-  <div class="card">
-    <div class="label"><span>Multimedia &amp; PC</span><span id="vol-lbl" style="color:#38bdf8">50%</span></div>
-    <div class="row" style="justify-content:center">
-      <button onclick="cmd('media', 'prev')">⏮</button>
-      <button class="accent" onclick="cmd('media', 'playpause')" style="padding:12px 24px">⏯ Play / Pausa</button>
-      <button onclick="cmd('media', 'next')">⏭</button>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('audio', this)"><span>🔊</span><span>Audio</span></button>
+    <button class="tab-btn" onclick="switchTab('apps', this)"><span>🪟</span><span>Apps</span></button>
+    <button class="tab-btn" onclick="switchTab('browser', this)"><span>🌐</span><span>Navegador</span></button>
+    <button class="tab-btn" onclick="switchTab('docs', this)"><span>📁</span><span>Docs</span></button>
+  </div>
+
+  <!-- TAB 1: AUDIO -->
+  <div id="tab-audio" class="tab-pane active">
+    <div class="card">
+      <div class="label"><span>Reproductor &amp; Volumen General</span><span id="vol-lbl" style="color:#38bdf8">50%</span></div>
+      <div class="row" style="justify-content:center">
+        <button onclick="cmd('media', 'prev')">⏮</button>
+        <button class="accent" onclick="cmd('media', 'playpause')" style="padding:12px 26px">⏯ Play / Pausa</button>
+        <button onclick="cmd('media', 'next')">⏭</button>
+      </div>
+      <input id="vol" type="range" min="0" max="100" value="50" oninput="document.getElementById('vol-lbl').textContent=this.value+'%'" onchange="cmd('volume', this.value)" />
+      <div class="row" style="justify-content:center">
+        <button id="btn-mic" onclick="cmd('mic').then(loadState)">🎙️ Mute Micro</button>
+      </div>
     </div>
-    <input id="vol" type="range" min="0" max="100" value="50" oninput="document.getElementById('vol-lbl').textContent=this.value+'%'" onchange="cmd('volume', this.value)" />
-    <div class="row" style="justify-content:center">
-      <button onclick="cmd('mic')">🎙️ Micro</button>
-      <button onclick="cmd('panic')">⚠️ Pánico</button>
-      <button class="danger" onclick="if(confirm('¿Suspender PC?')) cmd('sleep')">🌙 Suspender</button>
-      <button class="danger" onclick="if(confirm('¿APAGAR el PC ahora?')) cmd('shutdown')">⏻ Apagar</button>
+
+    <div class="card">
+      <div class="label"><span>Dispositivos de Salida</span><button class="mini" onclick="loadState()">↻</button></div>
+      <div id="audio-devices-box" class="row"></div>
+    </div>
+
+    <div class="card">
+      <div class="label"><span>Volumen por Aplicación</span><button class="mini" onclick="loadState()">↻</button></div>
+      <div id="audio-apps-box" style="display:flex;flex-direction:column;gap:10px"></div>
     </div>
   </div>
 
-  <div class="card">
-    <div class="label">Modos Kirby</div>
-    <div id="modes-box" class="row"></div>
-  </div>
-
-  <div class="card">
-    <div class="label"><span>Navegador &amp; Buscador Web</span></div>
-    <input id="web-inp" type="text" placeholder="Escribe búsqueda o URL (ej. youtube.com)..." />
-    <div class="row">
-      <button class="accent" style="flex:1" onclick="doSearch()">🔍 Buscar y elegir enlace</button>
-      <button class="pink" style="flex:1" onclick="openDirectUrl()">🌐 Abrir URL directa</button>
+  <!-- TAB 2: APPS & VENTANAS -->
+  <div id="tab-apps" class="tab-pane">
+    <div class="card">
+      <div class="label">Modos Kirby &amp; Energía</div>
+      <div id="modes-box" class="row"></div>
+      <div class="row" style="justify-content:center;padding-top:4px">
+        <button onclick="cmd('panic')">⚠️ Pánico</button>
+        <button class="danger" onclick="if(confirm('¿Suspender PC?')) cmd('sleep')">🌙 Suspender</button>
+        <button class="danger" onclick="if(confirm('¿APAGAR el PC ahora?')) cmd('shutdown')">⏻ Apagar</button>
+      </div>
     </div>
-    <div id="search-results" class="scroll-box"></div>
+
+    <div class="card">
+      <div class="label"><span>Ventanas Abiertas (Traer / Atrás / Monitor)</span><button class="mini" onclick="loadWindows()">↻</button></div>
+      <div id="win-box" class="scroll-box"></div>
+    </div>
+
+    <div class="card">
+      <div class="label"><span>Abrir / Traer Apps</span><button class="mini" onclick="loadApps()">↻</button></div>
+      <div id="quick-apps-box" class="row"></div>
+      <input id="app-filter" type="search" placeholder="Buscar app instalada (Opera GX, Spotify...)..." oninput="renderFilteredApps()" />
+      <div id="apps-box" class="scroll-box" style="max-height:180px"></div>
+    </div>
   </div>
 
-  <div class="card">
-    <div class="label"><span>Ventanas Abiertas (Traer / Mover Monitor)</span><button class="mini" onclick="loadWindows()">↻</button></div>
-    <div id="win-box" class="scroll-box"></div>
+  <!-- TAB 3: NAVEGADOR & YOUTUBE -->
+  <div id="tab-browser" class="tab-pane">
+    <div class="card">
+      <div class="label"><span>Buscador Web &amp; URL Directa</span></div>
+      <input id="web-inp" type="text" placeholder="Busca (ej. illojuan youtube) o pega URL..." />
+      <div class="row">
+        <button class="accent" style="flex:1" onclick="doSearch()">🔍 Buscar enlaces</button>
+        <button class="pink" style="flex:1" onclick="openDirectUrl()">🌐 Abrir URL</button>
+      </div>
+      <div id="search-results" class="scroll-box"></div>
+    </div>
+
+    <div class="card">
+      <div class="label"><span>Control YouTube / Vídeo</span></div>
+      <div class="grid-3">
+        <button class="accent" onclick="cmd('remote_key', 'f')">⛶ Grande (F)</button>
+        <button onclick="cmd('remote_key', 'k')">⏯ Play/Pausa</button>
+        <button onclick="cmd('remote_key', 'm')">🔇 Mute (M)</button>
+        <button onclick="cmd('remote_key', 'j')">⏪ -10s</button>
+        <button onclick="cmd('remote_key', 'l')">⏩ +10s</button>
+        <button onclick="cmd('remote_key', 'c')">💬 Subs (C)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label"><span>Navegación &amp; Pestañas</span></div>
+      <div class="grid-3">
+        <button onclick="cmd('remote_key', 'alt_left')">⬅️ Atrás</button>
+        <button onclick="cmd('remote_key', 'ctrl_r')">↻ Recargar</button>
+        <button onclick="cmd('remote_key', 'alt_right')">➡️ Adelante</button>
+        <button onclick="cmd('remote_key', 'ctrl_t')">➕ Pestaña</button>
+        <button onclick="cmd('remote_key', 'ctrl_tab')">📑 Sig. Tab</button>
+        <button class="danger" onclick="cmd('remote_key', 'ctrl_w')">❌ Cerrar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label"><span>Trackpad Táctil &amp; Teclado</span></div>
+      <div id="touchpad" class="touchpad">Arrastra aquí para mover el ratón · Toca para Clic</div>
+      <div class="row">
+        <button style="flex:1" onclick="cmd('mouse_click', 'left')">Clic Izq</button>
+        <button style="flex:1" onclick="cmd('mouse_click', 'right')">Clic Der</button>
+        <button onclick="cmd('mouse_scroll', 360)">⬆️ Subir</button>
+        <button onclick="cmd('mouse_scroll', -360)">⬇️ Bajar</button>
+      </div>
+      <div class="row">
+        <input id="type-inp" type="text" placeholder="Escribir texto en el PC..." style="flex:1" />
+        <button class="accent" onclick="sendTypeText()">Enviar ↵</button>
+      </div>
+    </div>
   </div>
 
-  <div class="card">
-    <div class="label"><span>Abrir / Traer Apps</span><button class="mini" onclick="loadApps()">↻</button></div>
-    <div id="quick-apps-box" class="row"></div>
-    <input id="app-filter" type="search" placeholder="Buscar app instalada (Opera GX, Spotify...)..." oninput="renderFilteredApps()" />
-    <div id="apps-box" class="scroll-box" style="max-height:170px"></div>
-  </div>
+  <!-- TAB 4: DOCUMENTOS -->
+  <div id="tab-docs" class="tab-pane">
+    <div class="card">
+      <div class="label"><span>Archivos enviados desde Ordenador</span><button class="mini" onclick="loadState()">↻</button></div>
+      <div id="outbox-box" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
 
-  <div class="card">
-    <div class="label"><span>Archivos enviados desde Ordenador</span><button class="mini" onclick="loadState()">↻</button></div>
-    <div id="outbox-box" style="display:flex;flex-direction:column;gap:8px"></div>
-  </div>
+    <div class="card">
+      <div class="label">Enviar archivo al PC (Mesita Kirby)</div>
+      <input id="file-inp" type="file" multiple />
+      <button class="accent" onclick="uploadFiles()">⬆️ Subir al PC (o guardar en cola)</button>
+      <div id="up-status" class="status"></div>
+      <div id="queue-box" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
 
-  <div class="card">
-    <div class="label">Enviar archivo al PC (Mesita Kirby)</div>
-    <input id="file-inp" type="file" multiple />
-    <button class="accent" onclick="uploadFiles()">⬆️ Subir al PC (o guardar en cola)</button>
-    <div id="up-status" class="status"></div>
-    <div id="queue-box" style="display:flex;flex-direction:column;gap:6px"></div>
-  </div>
-
-  <div class="card">
-    <div class="label"><span>Archivos en la Mesita del PC</span><button class="mini" onclick="loadState()">↻</button></div>
-    <div id="shelf-box" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="card">
+      <div class="label"><span>Archivos en la Mesita del PC</span><button class="mini" onclick="loadState()">↻</button></div>
+      <div id="shelf-box" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
   </div>
 
   <script>
     let allMonitors = [];
     let allApps = [];
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
 
     async function cmd(action, val) {
       await fetch('/api/cmd', {
@@ -202,7 +299,45 @@ function getMobileHtml() {
           document.getElementById('vol').value = data.masterVolume;
           document.getElementById('vol-lbl').textContent = data.masterVolume + '%';
         }
+        const micBtn = document.getElementById('btn-mic');
+        if (micBtn) micBtn.textContent = data.micMuted ? '🔇 Micro Silenciado' : '🎙️ Mute Micro';
 
+        // Audio devices
+        const devBox = document.getElementById('audio-devices-box');
+        devBox.innerHTML = '';
+        (data.audioDevices || []).forEach((d) => {
+          const b = document.createElement('button');
+          b.className = 'mini' + (d.id === data.activeAudioDeviceId ? ' accent' : '');
+          b.textContent = d.name;
+          b.onclick = () => cmd('audio_device', d.id).then(loadState);
+          devBox.appendChild(b);
+        });
+
+        // Per-app volume
+        const aaBox = document.getElementById('audio-apps-box');
+        aaBox.innerHTML = '';
+        if (!data.audioApps || !data.audioApps.length) {
+          aaBox.innerHTML = '<div class="item-sub">No hay apps reproduciendo audio</div>';
+        } else {
+          data.audioApps.forEach((a) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'item-row';
+            const top = document.createElement('div');
+            top.className = 'item-top';
+            top.innerHTML = '<span class="item-title">' + esc(a.name) + '</span><span style="font-size:12px;color:#38bdf8">' + a.volume + '%</span>';
+            const rng = document.createElement('input');
+            rng.type = 'range';
+            rng.min = 0;
+            rng.max = 100;
+            rng.value = a.volume;
+            rng.oninput = () => { top.lastChild.textContent = rng.value + '%'; };
+            rng.onchange = () => cmd('app_volume', { pid: a.pid, volume: Number(rng.value) });
+            wrap.append(top, rng);
+            aaBox.appendChild(wrap);
+          });
+        }
+
+        // Modes
         const mBox = document.getElementById('modes-box');
         mBox.innerHTML = '';
         (data.modes || []).forEach((m) => {
@@ -213,6 +348,7 @@ function getMobileHtml() {
           mBox.appendChild(b);
         });
 
+        // Quick apps
         const qBox = document.getElementById('quick-apps-box');
         qBox.innerHTML = '';
         (data.quickApps || []).forEach((name) => {
@@ -223,6 +359,7 @@ function getMobileHtml() {
           qBox.appendChild(b);
         });
 
+        // Mobile outbox
         const oBox = document.getElementById('outbox-box');
         oBox.innerHTML = '';
         if (!data.mobileOutbox || data.mobileOutbox.length === 0) {
@@ -241,6 +378,7 @@ function getMobileHtml() {
           });
         }
 
+        // Shelf
         const sBox = document.getElementById('shelf-box');
         sBox.innerHTML = '';
         if (!data.fileShelf || data.fileShelf.length === 0) {
@@ -268,52 +406,62 @@ function getMobileHtml() {
     async function loadWindows() {
       const box = document.getElementById('win-box');
       box.innerHTML = '<div class="item-sub">Cargando ventanas...</div>';
-      const res = await fetch('/api/windows');
-      const data = await res.json();
-      const wins = data.windows || [];
-      box.innerHTML = '';
-      if (!wins.length) {
-        box.innerHTML = '<div class="item-sub">No hay ventanas visibles</div>';
-        return;
-      }
-      wins.forEach((w) => {
-        const row = document.createElement('div');
-        row.className = 'item-row';
-        const top = document.createElement('div');
-        top.className = 'item-top';
-        const info = document.createElement('div');
-        info.style.minWidth = '0';
-        info.innerHTML = '<div class="item-title">' + esc(w.title) + '</div><div class="item-sub">' + esc(w.name) + '</div>';
-        top.appendChild(info);
+      try {
+        const res = await fetch('/api/windows?t=' + Date.now(), { cache: 'no-store' });
+        const data = await res.json();
+        const wins = data.windows || [];
+        box.innerHTML = '';
+        if (!wins.length) {
+          box.innerHTML = '<div class="item-sub">No hay ventanas visibles</div>';
+          return;
+        }
+        wins.forEach((w) => {
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          const top = document.createElement('div');
+          top.className = 'item-top';
+          const info = document.createElement('div');
+          info.style.minWidth = '0';
+          info.innerHTML = '<div class="item-title">' + (w.isForeground ? '🟢 ' : '') + esc(w.title) + '</div><div class="item-sub">' + esc(w.name) + '</div>';
+          top.appendChild(info);
 
-        const btns = document.createElement('div');
-        btns.className = 'row';
-        const fBtn = document.createElement('button');
-        fBtn.className = 'mini accent';
-        fBtn.textContent = 'Traer';
-        fBtn.onclick = () => cmd('focus_win', w.hwnd);
-        btns.appendChild(fBtn);
+          const btns = document.createElement('div');
+          btns.className = 'row';
+          const toggleBtn = document.createElement('button');
+          if (w.isForeground) {
+            toggleBtn.className = 'mini warn';
+            toggleBtn.textContent = 'Mandar atrás';
+            toggleBtn.onclick = () => cmd('back_win', w.hwnd).then(() => setTimeout(loadWindows, 250));
+          } else {
+            toggleBtn.className = 'mini accent';
+            toggleBtn.textContent = 'Traer';
+            toggleBtn.onclick = () => cmd('focus_win', w.hwnd).then(() => setTimeout(loadWindows, 250));
+          }
+          btns.appendChild(toggleBtn);
 
-        allMonitors.forEach((mon, idx) => {
-          const mBtn = document.createElement('button');
-          mBtn.className = 'mini';
-          mBtn.textContent = 'P' + (idx + 1);
-          mBtn.title = 'Mover a Pantalla ' + (idx + 1);
-          mBtn.onclick = () => cmd('move_win', { hwnd: w.hwnd, monitorIndex: idx });
-          btns.appendChild(mBtn);
+          allMonitors.forEach((mon, idx) => {
+            const mBtn = document.createElement('button');
+            mBtn.className = 'mini';
+            mBtn.textContent = 'P' + (idx + 1);
+            mBtn.onclick = () => cmd('move_win', { hwnd: w.hwnd, monitorIndex: idx }).then(() => setTimeout(loadWindows, 300));
+            btns.appendChild(mBtn);
+          });
+
+          row.append(top, btns);
+          box.appendChild(row);
         });
-
-        row.appendChild(top);
-        row.appendChild(btns);
-        box.appendChild(row);
-      });
+      } catch {
+        box.innerHTML = '<div class="item-sub">Sin conexión con el PC</div>';
+      }
     }
 
     async function loadApps() {
-      const res = await fetch('/api/apps');
-      const data = await res.json();
-      allApps = data.apps || [];
-      renderFilteredApps();
+      try {
+        const res = await fetch('/api/apps?t=' + Date.now(), { cache: 'no-store' });
+        const data = await res.json();
+        allApps = data.apps || [];
+        renderFilteredApps();
+      } catch {}
     }
 
     function renderFilteredApps() {
@@ -331,8 +479,7 @@ function getMobileHtml() {
         b.className = 'mini accent';
         b.textContent = 'Abrir';
         b.onclick = () => cmd('launch_app', a.target || a.name).then(() => setTimeout(loadWindows, 800));
-        r.appendChild(span);
-        r.appendChild(b);
+        r.append(span, b);
         box.appendChild(r);
       });
     }
@@ -365,6 +512,49 @@ function getMobileHtml() {
         box.appendChild(row);
       });
     }
+
+    function sendTypeText() {
+      const inp = document.getElementById('type-inp');
+      const txt = inp.value;
+      if (!txt) return;
+      cmd('remote_type', { text: txt, enter: true });
+      inp.value = '';
+    }
+
+    // Trackpad logic
+    (function setupTouchpad() {
+      const pad = document.getElementById('touchpad');
+      let lastX = null, lastY = null, accX = 0, accY = 0, moved = false, timer = null;
+      pad.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        lastX = t.clientX;
+        lastY = t.clientY;
+        moved = false;
+      });
+      pad.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        const t = e.touches[0];
+        if (lastX === null) return;
+        const dx = (t.clientX - lastX) * 2.2;
+        const dy = (t.clientY - lastY) * 2.2;
+        lastX = t.clientX;
+        lastY = t.clientY;
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) moved = true;
+        accX += dx;
+        accY += dy;
+        if (!timer) {
+          timer = setTimeout(() => {
+            const mx = Math.round(accX), my = Math.round(accY);
+            accX = 0; accY = 0; timer = null;
+            if (mx || my) cmd('mouse_move', { dx: mx, dy: my });
+          }, 55);
+        }
+      }, { passive: false });
+      pad.addEventListener('touchend', () => {
+        if (!moved) cmd('mouse_click', 'left');
+        lastX = null; lastY = null;
+      });
+    })();
 
     function openQueueDb() {
       return new Promise((resolve, reject) => {
@@ -461,7 +651,7 @@ function getMobileHtml() {
       return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    loadState().then(() => { loadWindows(); loadApps(); });
+    loadState().then(() => { loadWindows(); loadApps(); renderQueue(); });
     setInterval(loadState, 4000);
   </script>
 </body>
@@ -487,20 +677,20 @@ function startMobileServer(handlers) {
 
     if (req.method === 'GET' && url.pathname === '/api/windows') {
       const windows = handlers.getWindows ? await handlers.getWindows() : [];
-      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify({ windows }));
     }
 
     if (req.method === 'GET' && url.pathname === '/api/apps') {
       const apps = handlers.getApps ? await handlers.getApps() : [];
-      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify({ apps }));
     }
 
     if (req.method === 'GET' && url.pathname === '/api/search') {
       const q = url.searchParams.get('q') || '';
       const results = await searchDuckDuckGo(q);
-      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify({ results }));
     }
 

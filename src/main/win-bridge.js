@@ -9,6 +9,7 @@ const APPS_SCRIPT = path.join(__dirname, 'win-apps.ps1');
 const LAUNCH_SCRIPT = path.join(__dirname, 'win-launch.ps1');
 const STATS_SCRIPT = path.join(__dirname, 'win-stats.ps1');
 const WIN_MOVE_SCRIPT = path.join(__dirname, 'win-window-move.ps1');
+const WIN_INPUT_SCRIPT = path.join(__dirname, 'win-input.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
 
 let cachedInstalledApps = null;
@@ -283,8 +284,32 @@ async function focusWindowHandle(hwnd) {
   await runPowerShellFile(WIN_MOVE_SCRIPT, ['-Action', 'focus', '-Hwnd', String(hwnd)], 4000);
 }
 
+async function sendBackWindowHandle(hwnd) {
+  await runPowerShellFile(WIN_MOVE_SCRIPT, ['-Action', 'back', '-Hwnd', String(hwnd)], 4000);
+}
+
 async function moveWindowToMonitor(hwnd, monitorIndex) {
   await runPowerShellFile(WIN_MOVE_SCRIPT, ['-Action', 'move', '-Hwnd', String(hwnd), '-MonitorIndex', String(monitorIndex)], 5000);
+}
+
+async function sendRemoteKey(key) {
+  await runPowerShellFile(WIN_INPUT_SCRIPT, ['-Action', 'sendkey', '-Key', String(key || '')], 4000);
+}
+
+async function typeRemoteText(text, pressEnter = true) {
+  await runPowerShellFile(WIN_INPUT_SCRIPT, ['-Action', 'type', '-Text', String(text || ''), '-PressEnter', pressEnter ? '$true' : '$false'], 4000);
+}
+
+async function moveRemoteMouse(dx, dy) {
+  await runPowerShellFile(WIN_INPUT_SCRIPT, ['-Action', 'mouse_move', '-Dx', String(Math.round(dx || 0)), '-Dy', String(Math.round(dy || 0))], 3000);
+}
+
+async function clickRemoteMouse(button = 'left') {
+  await runPowerShellFile(WIN_INPUT_SCRIPT, ['-Action', 'mouse_click', '-Button', String(button)], 3000);
+}
+
+async function scrollRemoteMouse(delta = -240) {
+  await runPowerShellFile(WIN_INPUT_SCRIPT, ['-Action', 'mouse_scroll', '-Delta', String(Math.round(delta))], 3000);
 }
 
 async function getSystemStats() {
@@ -337,7 +362,13 @@ module.exports = {
   getSystemStats,
   getOpenWindowsList,
   focusWindowHandle,
+  sendBackWindowHandle,
   moveWindowToMonitor,
+  sendRemoteKey,
+  typeRemoteText,
+  moveRemoteMouse,
+  clickRemoteMouse,
+  scrollRemoteMouse,
   executeSleepAction,
   getWindowsNotifications,
   getInstalledApps

@@ -1020,6 +1020,10 @@ function ensureMobileServerStarted() {
         modes: appData.modes.map((m) => ({ id: m.id, name: m.name, emoji: m.emoji })),
         activeModeId: runtime.activeModeId,
         masterVolume: audio?.masterVolume ?? 50,
+        micMuted: Boolean(audio?.micMuted),
+        audioApps: audio?.apps || [],
+        audioDevices: audio?.devices || [],
+        activeAudioDeviceId: audio?.activeDeviceId || '',
         quickApps: appData.quickApps || [],
         monitors: displays.map((d, i) => ({ index: i, label: `Pantalla ${i + 1} (${d.size.width}x${d.size.height})` })),
         mobileOutbox: appData.mobileOutbox || [],
@@ -1064,7 +1068,15 @@ function ensureMobileServerStarted() {
       else if (action === 'sleep') await winBridge.executeSleepAction('sleep');
       else if (action === 'shutdown') await winBridge.executeSleepAction('shutdown');
       else if (action === 'focus_win') await winBridge.focusWindowHandle(value);
+      else if (action === 'back_win') await winBridge.sendBackWindowHandle(value);
       else if (action === 'move_win' && value) await winBridge.moveWindowToMonitor(value.hwnd, value.monitorIndex);
+      else if (action === 'app_volume' && value) await winBridge.setAppVolume(value.pid, Number(value.volume));
+      else if (action === 'audio_device' && value) await winBridge.switchAudioDevice(value);
+      else if (action === 'remote_key' && value) await winBridge.sendRemoteKey(value);
+      else if (action === 'remote_type' && value) await winBridge.typeRemoteText(value.text, value.enter !== false);
+      else if (action === 'mouse_move' && value) await winBridge.moveRemoteMouse(value.dx, value.dy);
+      else if (action === 'mouse_click') await winBridge.clickRemoteMouse(value || 'left');
+      else if (action === 'mouse_scroll') await winBridge.scrollRemoteMouse(value);
       else if (action === 'launch_app' && value) await winBridge.launchAppsBatch([value]);
       else if (action === 'open_url' && value) await winBridge.openExternalTarget(value);
       else if (action === 'mode') {
