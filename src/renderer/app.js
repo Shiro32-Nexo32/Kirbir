@@ -597,6 +597,8 @@ function populateSettings() {
   }
   document.getElementById('set-color').value = s.pillColor || '#38bdf8';
   document.getElementById('set-sound').checked = Boolean(s.soundEnabled);
+  document.getElementById('set-sound-vol').value = Math.round((s.soundVolume ?? 0.18) * 100);
+  document.getElementById('set-autostart').checked = s.openAtLogin !== false;
   document.getElementById('set-idle-min').value = s.idleMinutes || 60;
   document.getElementById('set-battery').value = s.batteryThreshold || 20;
   document.getElementById('set-panic').value = s.panicShortcut || 'CommandOrControl+Shift+H';
@@ -719,6 +721,7 @@ brightSlider.onchange = () => window.kirbyAPI.setBrightness(Number(brightSlider.
 document.getElementById('btn-media-prev').onclick = () => window.kirbyAPI.sendMediaKey('prev');
 document.getElementById('btn-media-play').onclick = () => window.kirbyAPI.sendMediaKey('playpause');
 document.getElementById('btn-media-next').onclick = () => window.kirbyAPI.sendMediaKey('next');
+document.getElementById('btn-open-spotify').onclick = () => window.kirbyAPI.openUrl('spotify:');
 document.getElementById('btn-refresh-audio').onclick = () => refreshAudioStatus();
 
 const masterSlider = document.getElementById('master-vol-slider');
@@ -757,6 +760,8 @@ document.getElementById('btn-add-todo').onclick = async () => {
   await window.kirbyAPI.addTodo(inp.value);
   inp.value = '';
 };
+
+document.getElementById('btn-clear-done').onclick = () => window.kirbyAPI.clearDoneTodos();
 
 document.getElementById('btn-capture-clip').onclick = async () => {
   await window.kirbyAPI.captureClipboard();
@@ -846,6 +851,8 @@ document.getElementById('btn-save-settings').onclick = async () => {
     displayIndex: Number(document.getElementById('set-display').value) || 0,
     pillColor: document.getElementById('set-color').value,
     soundEnabled: document.getElementById('set-sound').checked,
+    soundVolume: Math.max(0.02, Math.min(0.5, (Number(document.getElementById('set-sound-vol').value) || 18) / 100)),
+    openAtLogin: document.getElementById('set-autostart').checked,
     idleMinutes: Number(document.getElementById('set-idle-min').value) || 60,
     batteryThreshold: Number(document.getElementById('set-battery').value) || 20,
     panicShortcut: document.getElementById('set-panic').value.trim() || 'CommandOrControl+Shift+H',
@@ -878,6 +885,8 @@ window.kirbyAPI.onAlert((alert) => {
   if (alert?.type === 'reward') {
     if (state?.data?.settings?.soundEnabled) window.playRewardChime(state.data.settings.soundVolume ?? 0.18);
     showToastWithKirby(alert.title || 'Meta conseguida', getCurrentKirbyMood());
+  } else if (alert?.type === 'alert') {
+    if (state?.data?.settings?.soundEnabled) window.playAlertSound(state.data.settings.soundVolume ?? 0.18);
   }
 });
 

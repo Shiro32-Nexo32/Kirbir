@@ -134,6 +134,7 @@
                 <div class="controls-row">
                   <button id="btn-cycle-audio" class="dark-pill">🔊 <span id="active-device-name">Salida</span></button>
                   <button id="btn-mic-mute" class="dark-pill">🎙️ ON</button>
+                  <button id="btn-open-spotify" class="dark-pill">🎵 Spotify</button>
                   <button class="dark-pill" data-subview="audio-apps">Volumen apps</button>
                 </div>
               </div>
@@ -162,6 +163,7 @@
                     <div id="todo-ratio" class="big-ratio">0/0</div>
                     <div id="todo-date-sub" class="muted-sub">Hoy</div>
                   </div>
+                  <button id="btn-clear-done" class="dark-pill">Limpiar ✓</button>
                 </div>
                 <div class="inline-add">
                   <input id="todo-input" type="text" placeholder="Nueva tarea..." />
@@ -219,7 +221,12 @@
               </div>
               <div class="set-row">
                 <input id="set-ics-url" type="text" placeholder="Enlace privado .ics de Google Calendar" style="flex:1" />
+                <div style="display:flex;align-items:center;gap:6px;width:110px">
+                  <span class="muted-sub">🔊</span>
+                  <input id="set-sound-vol" type="range" min="2" max="50" value="18" />
+                </div>
                 <label class="chk"><input id="set-sound" type="checkbox" /> Sonido</label>
+                <label class="chk"><input id="set-autostart" type="checkbox" /> Iniciar con PC</label>
               </div>
               <div class="sub-top">
                 <div style="display:flex;gap:6px">

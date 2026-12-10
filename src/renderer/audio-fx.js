@@ -51,6 +51,31 @@ window.playFiumChum = function (volume = 0.18) {
   window.playCustomOrDefaultSound('mode-change', volume, playProceduralFiumChum);
 };
 
+window.playAlertSound = function (volume = 0.18) {
+  window.playCustomOrDefaultSound('alert', volume, playProceduralAlert);
+};
+
+function playProceduralAlert(volume = 0.12) {
+  try {
+    const ctx = getCtx();
+    const now = ctx.currentTime;
+    [520, 420].forEach((freq, i) => {
+      const t = now + i * 0.11;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(volume * 0.5, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.13);
+    });
+  } catch {}
+}
+
 function playProceduralFiumChum(volume = 0.65) {
   try {
     const ctx = getCtx();

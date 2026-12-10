@@ -121,6 +121,16 @@ function broadcastState() {
   });
 }
 
+function applyAutoStart(enabled) {
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: Boolean(enabled),
+      path: process.execPath,
+      args: [app.getAppPath()]
+    });
+  } catch {}
+}
+
 function registerPanicShortcut() {
   globalShortcut.unregisterAll();
   const panic = appData.settings.panicShortcut || 'CommandOrControl+Shift+H';
@@ -223,6 +233,19 @@ async function runWatcherTick() {
   if (foundIdle) {
     pushKirbyNotification('Vigilante PC', `${foundIdle.name} sin uso`, `${foundIdle.idleMinutes} min · ${foundIdle.ramMb} MB RAM`, 'idle');
   }
+
+  // Trigger alert sound once when a new alert state appears
+  const alertSig = foundKeyword
+    ? `kw:${foundKeyword.keyword}`
+    : foundForbidden
+      ? `app:${foundForbidden.name}`
+      : foundIdle
+        ? `idle:${foundIdle.name}`
+        : '';
+  if (alertSig && alertSig !== runtime.__lastAlertSig && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('alert:push', { type: 'alert', sig: alertSig });
+  }
+  runtime.__lastAlertSig = alertSig;
 
   // Refresh Windows Toast Notifications
   runtime.windowsNotifications = await winBridge.getWindowsNotifications();
@@ -330,6 +353,7 @@ function createWindow() {
 
 app.whenReady().then(() => {
   appData = store.loadData();
+  applyAutoStart(appData.settings.openAtLogin !== false);
   createWindow();
   registerPanicShortcut();
   startTimers();
@@ -376,6 +400,7 @@ ipcMain.handle('settings:save', async (_e, newSettings) => {
   const prevDisplay = appData.settings.displayIndex;
   appData.settings = { ...appData.settings, ...newSettings };
   store.saveData(appData);
+  applyAutoStart(appData.settings.openAtLogin !== false);
   registerPanicShortcut();
   if (appData.settings.displayIndex !== prevDisplay && mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.setBounds(getOverlayBounds());
@@ -720,6 +745,13 @@ ipcMain.handle('todos:toggle', (_e, id) => {
 
 ipcMain.handle('todos:delete', (_e, id) => {
   appData.todos = appData.todos.filter((t) => t.id !== id);
+  store.saveData(appData);
+  broadcastState();
+  return appData.todos;
+});
+
+ipcMain.handle('todos:clear-done', () => {
+  appData.todos = appData.todos.filter((t) => !t.done);
   store.saveData(appData);
   broadcastState();
   return appData.todos;
