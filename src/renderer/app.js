@@ -492,13 +492,20 @@ function renderTodayPage() {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
     const dStr = d.toDateString();
+    const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const isToday = dStr === now.toDateString();
     const isSelected = dStr === selectedDateStr;
-    const hasEvent = allEvents.some((ev) => new Date(ev.start).toDateString() === dStr);
+    const evsForDay = allEvents.filter((ev) => new Date(ev.start).toDateString() === dStr);
+    const tasksForDay = (state.data.todos || []).filter((t) => !t.done && t.dueDate === ymd);
+    const dotColors = [...new Set([
+      ...evsForDay.map((e) => e.color || '#3b82f6'),
+      ...(tasksForDay.length > 0 ? ['#22c55e'] : [])
+    ])].slice(0, 3);
+    const dotsHtml = dotColors.map((c) => `<span class="week-dot" style="background:${c}"></span>`).join('');
     const cell = document.createElement('div');
     cell.innerHTML = `
       <div class="week-day-num ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}">${d.getDate()}</div>
-      ${hasEvent ? `<div class="week-dot" style="background:${isToday ? '#22c55e' : '#3b82f6'}"></div>` : ''}
+      <div class="week-dots-row">${dotsHtml}</div>
     `;
     cell.onclick = () => {
       selectedDateStr = dStr;
@@ -507,9 +514,12 @@ function renderTodayPage() {
     strip.appendChild(cell);
   }
 
-  const pendingTodos = (state.data.todos || []).filter((t) => !t.done);
+  const selDate = new Date(selectedDateStr);
+  const selYmd = `${selDate.getFullYear()}-${String(selDate.getMonth() + 1).padStart(2, '0')}-${String(selDate.getDate()).padStart(2, '0')}`;
+  const isSelToday = selectedDateStr === now.toDateString();
+  const dayTodos = (state.data.todos || []).filter((t) => !t.done && (t.dueDate === selYmd || (isSelToday && !t.dueDate)));
   const dayEvents = allEvents.filter((ev) => new Date(ev.start).toDateString() === selectedDateStr);
-  document.getElementById('today-tasks-count').textContent = `${pendingTodos.length} tareas · ${dayEvents.length} ev`;
+  document.getElementById('today-tasks-count').textContent = `${dayTodos.length} tareas · ${dayEvents.length} ev`;
 
   const dayItemsBox = document.getElementById('today-day-items');
   if (dayItemsBox) {
@@ -517,18 +527,22 @@ function renderTodayPage() {
     dayEvents.forEach((ev) => {
       const row = document.createElement('div');
       row.className = 'today-mini-item';
-      const hm = new Date(ev.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-      row.textContent = `📅 ${hm} ${ev.title}`;
+      row.style.borderLeft = `3px solid ${ev.color || '#3b82f6'}`;
+      row.style.paddingLeft = '5px';
+      const hm = ev.allDay ? 'Todo el día' : new Date(ev.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      row.textContent = `${hm} · ${ev.title}`;
       dayItemsBox.appendChild(row);
     });
-    pendingTodos.forEach((t) => {
+    dayTodos.forEach((t) => {
       const row = document.createElement('div');
       row.className = 'today-mini-item';
-      row.textContent = `• ${t.text}`;
+      row.style.borderLeft = '3px solid #22c55e';
+      row.style.paddingLeft = '5px';
+      row.textContent = `✓ ${t.text}`;
       dayItemsBox.appendChild(row);
     });
-    if (dayEvents.length === 0 && pendingTodos.length === 0) {
-      dayItemsBox.innerHTML = '<div class="muted-sub">Nada pendiente</div>';
+    if (dayEvents.length === 0 && dayTodos.length === 0) {
+      dayItemsBox.innerHTML = '<div class="muted-sub">Nada este día</div>';
     }
   }
 }
@@ -1256,6 +1270,11 @@ document.getElementById('btn-add-clip').onclick = async () => {
 };
 
 document.getElementById('btn-open-stats').onclick = () => window.kirbyAPI.openStatsPopup();
+document.getElementById('btn-open-mobile').onclick = () => {
+  window.kirbyAPI.openMobilePopup();
+  setUiMode(getIdleBaseMode());
+  window.kirbyAPI.setIgnoreMouse(true);
+};
 
 document.querySelectorAll('.clip-filter').forEach((btn) => {
   btn.onclick = () => {

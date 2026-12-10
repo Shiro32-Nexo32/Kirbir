@@ -5,6 +5,7 @@ const store = require('./store');
 const winBridge = require('./win-bridge');
 const calendar = require('./calendar');
 const googleOAuth = require('./google-oauth');
+const mobileRemote = require('./mobile-remote');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -15,6 +16,7 @@ let mainWindow = null;
 let modeEditorWindow = null;
 let statsWindow = null;
 let taskWindow = null;
+let mobileWindow = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -911,6 +913,86 @@ ipcMain.handle('tasks:open-popup', () => {
   return true;
 });
 
+function ensureMobileServerStarted() {
+  return mobileRemote.startMobileServer({
+    getState: async () => {
+      const audio = await winBridge.getAudioStatus();
+      return {
+        modes: appData.modes.map((m) => ({ id: m.id, name: m.name, emoji: m.emoji })),
+        activeModeId: runtime.activeModeId,
+        masterVolume: audio?.masterVolume ?? 50,
+        fileShelf: appData.fileShelf
+      };
+    },
+    getShelfFile: (id) => appData.fileShelf.find((f) => f.id === id),
+    saveUploadedFile: (name, buf) => {
+      const shelfDir = getShelfDir();
+      let dest = path.join(shelfDir, name);
+      if (fs.existsSync(dest)) {
+        const ext = path.extname(name);
+        const stem = path.basename(name, ext);
+        dest = path.join(shelfDir, `${stem}_${Date.now()}${ext}`);
+      }
+      fs.writeFileSync(dest, buf);
+      appData.fileShelf.unshift({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        path: dest
+      });
+      store.saveData(appData);
+      pushKirbyNotification('📱 Móvil', `Recibido: ${name}`, 'Guardado en Mesita', 'chill');
+      broadcastState();
+    },
+    handleCommand: async ({ action, value }) => {
+      if (action === 'media') await winBridge.sendMediaKey(value);
+      else if (action === 'volume') await winBridge.setMasterVolume(Number(value));
+      else if (action === 'mic') await winBridge.toggleMicMute();
+      else if (action === 'panic') await winBridge.minimizeAllWindows();
+      else if (action === 'sleep') await winBridge.executeSleepAction('sleep');
+      else if (action === 'mode') {
+        const m = appData.modes.find((x) => x.id === value);
+        if (m) {
+          runtime.activeModeId = m.id;
+          runtime.modeStartedAt = Date.now();
+          runtime.elapsedSeconds = 0;
+          broadcastState();
+        }
+      }
+    }
+  });
+}
+
+ipcMain.handle('mobile:open-popup', () => {
+  ensureMobileServerStarted();
+  if (mobileWindow && !mobileWindow.isDestroyed()) {
+    mobileWindow.focus();
+    return true;
+  }
+  mobileWindow = new BrowserWindow({
+    width: 410,
+    height: 410,
+    center: true,
+    resizable: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Móvil & QR · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  mobileWindow.loadFile(path.join(__dirname, '..', 'renderer', 'mobile-popup.html'));
+  mobileWindow.on('closed', () => { mobileWindow = null; });
+  return true;
+});
+
+ipcMain.handle('mobile:get-qr', async () => {
+  const url = ensureMobileServerStarted();
+  const svg = await mobileRemote.generateQrSvg(url);
+  return { url, svg };
+});
+
 ipcMain.handle('calendar:refresh', async () => {
   await syncGoogleCalendarEvents();
   broadcastState();
@@ -1247,9 +1329,11 @@ ipcMain.handle('notes:save', (_e, text) => {
   return true;
 });
 
-ipcMain.handle('todos:add', (_e, text) => {
+ipcMain.handle('todos:add', (_e, payload) => {
+  const text = typeof payload === 'string' ? payload : payload?.text;
+  const dueDate = typeof payload === 'object' ? payload?.dueDate || '' : '';
   if (!text || !text.trim()) return appData.todos;
-  appData.todos.push({ id: String(Date.now()), text: text.trim(), done: false });
+  appData.todos.push({ id: String(Date.now()), text: text.trim(), dueDate, done: false });
   store.saveData(appData);
   broadcastState();
   return appData.todos;

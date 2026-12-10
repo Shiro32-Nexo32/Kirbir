@@ -120,7 +120,7 @@
       const end = new Date(start.getTime() + 60 * 60 * 1000);
 
       if (kind === 'todo') {
-        await window.kirbyAPI.addTodo(title);
+        await window.kirbyAPI.addTodo({ text: title, dueDate: dateVal || '' });
         if (document.getElementById('item-sync-cal').checked && dateVal) {
           await window.kirbyAPI.addLocalEvent({ title, start: start.toISOString(), end: end.toISOString() });
         }

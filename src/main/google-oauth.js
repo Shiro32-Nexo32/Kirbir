@@ -184,20 +184,41 @@ async function googleFetch(url, options = {}) {
   return res.json();
 }
 
+const GCAL_COLORS = {
+  '1': '#7986cb', '2': '#33b679', '3': '#8e24aa', '4': '#e67c73',
+  '5': '#f6bf26', '6': '#f4511e', '7': '#039be5', '8': '#616161',
+  '9': '#3f51b5', '10': '#0b8043', '11': '#d50000'
+};
+
+function normalizeGCalDate(startObj) {
+  if (!startObj) return new Date().toISOString();
+  if (startObj.dateTime) return startObj.dateTime;
+  // All-day event YYYY-MM-DD -> local midnight so it never shifts day
+  const [y, m, d] = String(startObj.date).split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, 0, 0, 0).toISOString();
+}
+
 // CALENDAR API
 async function listCalendarEvents() {
   const min = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const max = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
-  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(min)}&timeMax=${encodeURIComponent(max)}&singleEvents=true&orderBy=startTime&maxResults=60`;
+  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(min)}&timeMax=${encodeURIComponent(max)}&singleEvents=true&orderBy=startTime&maxResults=250`;
   const data = await googleFetch(url);
   if (!data?.items) return [];
-  return data.items.map((item) => ({
-    id: item.id,
-    title: item.summary || 'Sin título',
-    start: item.start?.dateTime || item.start?.date,
-    end: item.end?.dateTime || item.end?.date,
-    source: 'google_api'
-  }));
+  return data.items.map((item) => {
+    const title = item.summary || 'Sin título';
+    let color = GCAL_COLORS[item.colorId] || '#3b82f6';
+    if (!item.colorId && /entrega|test|examen|pec/i.test(title)) color = '#ef4444';
+    return {
+      id: item.id,
+      title,
+      start: normalizeGCalDate(item.start),
+      end: normalizeGCalDate(item.end),
+      allDay: Boolean(item.start?.date && !item.start?.dateTime),
+      color,
+      source: 'google_api'
+    };
+  });
 }
 
 async function createCalendarEvent({ title, start, end }) {

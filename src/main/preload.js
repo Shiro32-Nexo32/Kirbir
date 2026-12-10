@@ -47,6 +47,9 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   getSystemStats: () => ipcRenderer.invoke('stats:get'),
   openStatsPopup: () => ipcRenderer.invoke('stats:open-popup'),
 
+  openMobilePopup: () => ipcRenderer.invoke('mobile:open-popup'),
+  getMobileQr: () => ipcRenderer.invoke('mobile:get-qr'),
+
   pickGoogleCreds: () => ipcRenderer.invoke('google:pick-creds'),
   loginGoogle: () => ipcRenderer.invoke('google:login'),
   logoutGoogle: () => ipcRenderer.invoke('google:logout'),

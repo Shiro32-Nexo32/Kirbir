@@ -718,7 +718,8 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 .week-day-num.is-today { background: #2563eb; color: #fff; }
 .week-day-num.is-selected { outline: 1.5px solid var(--accent); background: rgba(255, 255, 255, 0.14); }
 .week-day-num.is-today.is-selected { background: #2563eb; }
-.week-dot { width: 3.5px; height: 3.5px; border-radius: 50%; margin: 2px auto 0; }
+.week-dots-row { display: flex; justify-content: center; gap: 2px; min-height: 5px; margin-top: 2px; }
+.week-dot { width: 5px; height: 3px; border-radius: 999px; }
 
 .week-nav {
   margin-left: auto;
