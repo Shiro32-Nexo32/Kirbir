@@ -57,7 +57,24 @@
     .btn-ghost { background: #1c1c20; color: #e4e4e7; }
     .btn-accent { background: #38bdf8; color: #000; }
     .btn-danger { background: rgba(239, 68, 68, 0.18); color: #f87171; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
+    .input-with-btn { display: flex; gap: 6px; align-items: center; }
+    .btn-pick { padding: 7px 11px; border-radius: 10px; font-size: 12px; background: #1e293b; color: #38bdf8; white-space: nowrap; }
+    .picker-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .picker-modal {
+      width: 100%; max-width: 460px; max-height: 520px; background: #111114;
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .picker-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; max-height: 360px; }
+    .picker-item {
+      display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px;
+      background: #18181c; font-size: 12.5px; cursor: pointer;
+    }
+    .picker-item:hover { background: #222228; }
   </style>
 </head>
 <body>
@@ -104,22 +121,31 @@
 
   <div class="grid-2">
     <div class="field">
-      <label>Apps a abrir (nombre del Menú Inicio o ruta .exe, separadas por coma)</label>
-      <input id="mode-open" type="text" placeholder="Antigravity, Spotify, Discord" />
+      <label>Apps a abrir al activar</label>
+      <div class="input-with-btn">
+        <input id="mode-open" type="text" placeholder="Antigravity, Spotify" />
+        <button type="button" class="btn-pick" onclick="openAppPicker('mode-open', 'Apps a abrir')">Elegir...</button>
+      </div>
     </div>
     <div class="field">
-      <label>Apps a cerrar (nombre en Procesos sin .exe, separadas por coma)</label>
-      <input id="mode-close" type="text" placeholder="opera, chrome, Discord" />
+      <label>Apps a cerrar al activar</label>
+      <div class="input-with-btn">
+        <input id="mode-close" type="text" placeholder="opera, chrome" />
+        <button type="button" class="btn-pick" onclick="openAppPicker('mode-close', 'Apps a cerrar')">Elegir...</button>
+      </div>
     </div>
   </div>
 
   <div class="grid-2">
     <div class="field">
-      <label>Apps prohibidas / tentación (coma)</label>
-      <input id="mode-forbidden" type="text" placeholder="VALORANT, LeagueClient, Steam" />
+      <label>Apps prohibidas / tentación</label>
+      <div class="input-with-btn">
+        <input id="mode-forbidden" type="text" placeholder="VALORANT, Steam" />
+        <button type="button" class="btn-pick" onclick="openAppPicker('mode-forbidden', 'Apps prohibidas')">Elegir...</button>
+      </div>
     </div>
     <div class="field">
-      <label>Webs / palabras prohibidas en título (coma)</label>
+      <label>Webs / palabras prohibidas en título</label>
       <input id="mode-keywords" type="text" placeholder="Instagram, TikTok" />
     </div>
   </div>
@@ -143,9 +169,77 @@
     </div>
   </div>
 
+  <!-- APP PICKER MODAL -->
+  <div id="app-picker-modal" class="picker-backdrop hidden">
+    <div class="picker-modal">
+      <h3 id="picker-title" style="font-size:15px">Elegir aplicaciones</h3>
+      <input id="picker-search" type="text" placeholder="Buscar aplicación (ej: Antigravity, Opera, Spotify...)" />
+      <div id="picker-list" class="picker-list">Cargando aplicaciones instaladas...</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" id="picker-cancel" class="btn-ghost">Cancelar</button>
+        <button type="button" id="picker-apply" class="btn-accent">Aplicar selección</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let allModes = [];
     let editingId = null;
+    let installedAppsCache = null;
+    let pickerTargetInputId = null;
+    let pickerSelectedSet = new Set();
+
+    async function openAppPicker(inputId, title) {
+      pickerTargetInputId = inputId;
+      document.getElementById('picker-title').textContent = title;
+      const currentRaw = document.getElementById(inputId).value || '';
+      pickerSelectedSet = new Set(currentRaw.split(',').map((s) => s.trim()).filter(Boolean));
+      document.getElementById('picker-search').value = '';
+      document.getElementById('app-picker-modal').classList.remove('hidden');
+
+      if (!installedAppsCache) {
+        document.getElementById('picker-list').innerHTML = '<div style="color:#a1a1aa;font-size:12px">Detectando aplicaciones instaladas en Windows...</div>';
+        installedAppsCache = await window.kirbyAPI.getInstalledApps();
+      }
+      renderPickerList();
+    }
+
+    function renderPickerList() {
+      const q = (document.getElementById('picker-search').value || '').toLowerCase().trim();
+      const list = document.getElementById('picker-list');
+      list.innerHTML = '';
+
+      const filtered = (installedAppsCache || []).filter((a) => !q || a.name.toLowerCase().includes(q));
+      if (filtered.length === 0) {
+        list.innerHTML = '<div style="color:#a1a1aa;font-size:12px">No se encontraron coincidencias.</div>';
+        return;
+      }
+
+      filtered.forEach((app) => {
+        const label = document.createElement('label');
+        label.className = 'picker-item';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = pickerSelectedSet.has(app.name);
+        cb.onchange = () => {
+          if (cb.checked) pickerSelectedSet.add(app.name);
+          else pickerSelectedSet.delete(app.name);
+        };
+        const span = document.createElement('span');
+        span.textContent = app.name;
+        label.append(cb, span);
+        list.appendChild(label);
+      });
+    }
+
+    document.getElementById('picker-search').addEventListener('input', renderPickerList);
+    document.getElementById('picker-cancel').onclick = () => document.getElementById('app-picker-modal').classList.add('hidden');
+    document.getElementById('picker-apply').onclick = () => {
+      if (pickerTargetInputId) {
+        document.getElementById(pickerTargetInputId).value = Array.from(pickerSelectedSet).join(', ');
+      }
+      document.getElementById('app-picker-modal').classList.add('hidden');
+    };
 
     window.kirbyAPI.getInitialState().then((st) => {
       allModes = st.data.modes || [];

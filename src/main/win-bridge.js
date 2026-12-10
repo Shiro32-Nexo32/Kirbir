@@ -5,7 +5,19 @@ const path = require('path');
 const MONITOR_SCRIPT = path.join(__dirname, 'win-monitor.ps1');
 const AUDIO_SCRIPT = path.join(__dirname, 'win-audio.ps1');
 const MEDIA_SCRIPT = path.join(__dirname, 'win-media.ps1');
+const APPS_SCRIPT = path.join(__dirname, 'win-apps.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
+
+async function getInstalledApps() {
+  const raw = await runPowerShellFile(APPS_SCRIPT, [], 8000);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    return [];
+  }
+}
 
 function getWindowsNotifications() {
   return new Promise((resolve) => {
@@ -277,5 +289,6 @@ module.exports = {
   minimizeAllWindows,
   getSpotifyNowPlaying,
   executeSleepAction,
-  getWindowsNotifications
+  getWindowsNotifications,
+  getInstalledApps
 };

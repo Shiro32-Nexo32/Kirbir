@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   cancelSleepTimer: () => ipcRenderer.invoke('sleep:cancel'),
 
   openUrl: (url) => ipcRenderer.invoke('system:open-url', url),
+  getInstalledApps: () => ipcRenderer.invoke('system:installed-apps'),
   panicMinimize: () => ipcRenderer.invoke('system:panic'),
   relaunchApp: () => ipcRenderer.invoke('app:relaunch'),
   quitApp: () => ipcRenderer.invoke('app:quit'),

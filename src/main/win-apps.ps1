@@ -1,0 +1,52 @@
+$ErrorActionPreference = 'SilentlyContinue'
+$apps = @{}
+
+$roots = @(
+    "$env:APPDATA\Microsoft\Windows\Start Menu\Programs",
+    "C:\ProgramData\Microsoft\Windows\Start Menu\Programs"
+)
+
+foreach ($root in $roots) {
+    if (Test-Path $root) {
+        Get-ChildItem -Path $root -Filter "*.lnk" -Recurse | ForEach-Object {
+            $name = $_.BaseName
+            if ($name -notmatch 'Uninstall|Desinstalar|Readme|Help|Manual|Website|Update') {
+                if (-not $apps.ContainsKey($name.ToLower())) {
+                    $apps[$name.ToLower()] = [PSCustomObject]@{
+                        name = $name
+                        target = $_.FullName
+                        process = $name
+                    }
+                }
+            }
+        }
+    }
+}
+
+if (Test-Path "$env:LOCALAPPDATA\Programs") {
+    Get-ChildItem -Path "$env:LOCALAPPDATA\Programs" -Filter "*.exe" -Depth 2 | ForEach-Object {
+        $name = $_.BaseName
+        if ($name -notmatch 'unins|update|helper|crash|elevate') {
+            if (-not $apps.ContainsKey($name.ToLower())) {
+                $apps[$name.ToLower()] = [PSCustomObject]@{
+                    name = $name
+                    target = $_.FullName
+                    process = $name
+                }
+            }
+        }
+    }
+}
+
+Get-Process | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.ProcessName -ne 'electron' } | ForEach-Object {
+    $pname = $_.ProcessName
+    if (-not $apps.ContainsKey($pname.ToLower())) {
+        $apps[$pname.ToLower()] = [PSCustomObject]@{
+            name = $pname
+            target = $pname
+            process = $pname
+        }
+    }
+}
+
+$apps.Values | Sort-Object name | ConvertTo-Json -Compress
