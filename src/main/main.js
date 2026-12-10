@@ -28,6 +28,7 @@ const runtime = {
   pomodoroRemaining: 0,
   pomodoroTotal: 0,
   nowPlaying: null,
+  isFullscreen: false,
   battery: { hasBattery: false, percent: 100, charging: true },
   processes: [],
   idleAlertApp: null,
@@ -159,14 +160,8 @@ async function runWatcherTick() {
   const snap = await winBridge.getMonitorSnapshot();
   if (!snap) return;
 
-  if (snap.isFullscreen && currentWindowMode !== 'expanded') {
-    if (!isHiddenByFullscreen) {
-      isHiddenByFullscreen = true;
-      mainWindow.hide();
-    }
-    return;
-  } else if (isHiddenByFullscreen) {
-    isHiddenByFullscreen = false;
+  runtime.isFullscreen = Boolean(snap.isFullscreen);
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
     mainWindow.showInactive();
   }
 
@@ -348,7 +343,7 @@ function createWindow() {
   });
 
   mainWindow.setAlwaysOnTop(true, 'screen-saver');
-  mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
+  mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   mainWindow.setIgnoreMouseEvents(true, { forward: true });
   mainWindow.once('ready-to-show', () => {
     mainWindow.showInactive();

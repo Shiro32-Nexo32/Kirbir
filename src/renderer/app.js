@@ -76,6 +76,7 @@ function setUiMode(next) {
   uiMode = next;
   shell.classList.remove('state-collapsed', 'state-hairline', 'state-pill', 'state-expanded');
   shell.classList.add(`state-${next}`);
+  syncFullscreenGhost();
   window.kirbyAPI.setWindowMode(next);
   if (next === 'expanded') {
     window.kirbyAPI.setIgnoreMouse(false);
@@ -83,6 +84,11 @@ function setUiMode(next) {
   }
   const outside = document.getElementById('kirby-outside-slot');
   if (outside) outside.classList.toggle('hidden', next !== 'expanded');
+}
+
+function syncFullscreenGhost() {
+  const isFs = Boolean(state?.runtime?.isFullscreen);
+  shell.classList.toggle('is-fullscreen-ghost', isFs && uiMode !== 'expanded');
 }
 
 function syncBaseViewMode() {
@@ -113,8 +119,9 @@ function applyTheme() {
     : null;
   const accent = activeMode?.color || settings.pillColor || '#38bdf8';
   document.documentElement.style.setProperty('--accent', accent);
-  shell.classList.remove('theme-neon', 'theme-glass', 'theme-solid');
+  shell.classList.remove('theme-neon', 'theme-glass', 'theme-liquid', 'theme-solid');
   shell.classList.add(`theme-${settings.pillTheme || 'neon'}`);
+  syncFullscreenGhost();
 }
 
 function showToastWithKirby(message, mood = 'idle') {
