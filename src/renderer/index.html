@@ -75,13 +75,20 @@
         <!-- CAROUSEL PAGES -->
         <div class="pages-wrap">
 
-          <!-- PAGE 0: TODAY (Notifications + Week Strip + Tasks Summary) -->
+          <!-- PAGE 0: TODAY (Notifications + Clock + Week Strip + Modos Dropdown + Tasks) -->
           <div id="subview-today" class="subview active">
             <div class="today-grid">
               <div id="today-notifs" class="notifs-col"></div>
               <div class="week-col">
+                <div class="today-top-meta">
+                  <div id="today-clock" class="today-clock mono">00:00:00</div>
+                  <div class="modes-dropdown-wrap">
+                    <button id="btn-today-modes" class="dark-pill">⚡ Modos ▾</button>
+                    <div id="today-modes-menu" class="modes-dropdown hidden"></div>
+                  </div>
+                </div>
                 <div id="week-strip" class="week-strip"></div>
-                <div class="today-tasks-card" data-subview="todos">
+                <div class="today-tasks-card" data-subview="todos" data-title="TodoList & Agenda">
                   <div class="task-dot-row">
                     <span class="green-dot"></span>
                     <strong id="today-tasks-count">0 tasks today</strong>
@@ -319,13 +326,13 @@
 
         </div>
 
-        <!-- CAROUSEL DOTS AT BOTTOM (EXACTLY LIKE SCREENSHOTS) -->
+        <!-- CAROUSEL DOTS AT BOTTOM (ORDERED BY USAGE: TODAY, TODOS, BANDEJA, MEDIA, MODOS, AJUSTES) -->
         <footer class="carousel-dots" id="carousel-dots">
           <button class="c-dot active" data-subview="today" data-title="Today" title="Today"></button>
-          <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos"></button>
-          <button class="c-dot" data-subview="media" data-title="Media & Control" title="Media & Control"></button>
           <button class="c-dot" data-subview="todos" data-title="TodoList & Agenda" title="TodoList & Agenda"></button>
           <button class="c-dot" data-subview="shelf" data-title="Bandeja & Clip" title="Bandeja & Clip"></button>
+          <button class="c-dot" data-subview="media" data-title="Media & Control" title="Media & Control"></button>
+          <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos"></button>
           <button class="c-dot" data-subview="settings" data-title="Ajustes" title="Ajustes"></button>
         </footer>
       </div>

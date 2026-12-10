@@ -156,6 +156,10 @@ function renderTopViews() {
 
   document.getElementById('pill-timer').textContent = mainTimeText;
   document.getElementById('home-big-timer').textContent = mainTimeText;
+  const todayClockEl = document.getElementById('today-clock');
+  if (todayClockEl) {
+    todayClockEl.textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
   document.getElementById('pill-eq').classList.toggle('hidden', !runtime.nowPlaying);
   document.getElementById('top-eq').classList.toggle('hidden', !runtime.nowPlaying);
 
@@ -247,7 +251,7 @@ function renderAlertBanner() {
   }
 
   if (idleAlertApp) {
-    renderKirbyInto(alertSlot, 'idle');
+    renderKirbyInto(alertSlot, 'chill');
     banner.classList.remove('hidden');
     textEl.textContent = `Llevas ${idleAlertApp.idleMinutes}m sin usar ${idleAlertApp.name} (${idleAlertApp.ramMb} MB).`;
     actionsEl.innerHTML = '';
@@ -288,7 +292,8 @@ function renderTodayPage() {
       if (n.source === 'kirby') {
         const k = document.createElement('div');
         k.className = 'kirby-mini';
-        renderKirbyInto(k, n.mood || 'idle');
+        const notifMood = n.mood && n.mood !== 'idle' ? n.mood : 'chill';
+        renderKirbyInto(k, notifMood);
         left.appendChild(k);
       } else {
         const icon = document.createElement('div');
@@ -347,11 +352,33 @@ function renderTodayPage() {
 function renderModes() {
   const homePills = document.getElementById('home-modes-pills');
   const modesList = document.getElementById('modes-grid');
+  const todayMenu = document.getElementById('today-modes-menu');
+  const todayBtn = document.getElementById('btn-today-modes');
   homePills.innerHTML = '';
   modesList.innerHTML = '';
+  if (todayMenu) todayMenu.innerHTML = '';
+
+  const activeMode = state.runtime.activeModeId
+    ? state.data.modes.find((m) => m.id === state.runtime.activeModeId)
+    : null;
+  if (todayBtn) {
+    todayBtn.textContent = activeMode ? `${activeMode.emoji || '⚡'} ${activeMode.name} ▾` : '⚡ Modos ▾';
+  }
 
   state.data.modes.forEach((mode) => {
     const isActive = state.runtime.activeModeId === mode.id;
+
+    if (todayMenu) {
+      const item = document.createElement('button');
+      item.className = `modes-drop-item ${isActive ? 'is-active' : ''}`;
+      item.innerHTML = `<span>${mode.emoji || '⚡'} ${mode.name}</span><span>${isActive ? '●' : ''}</span>`;
+      item.onclick = (e) => {
+        e.stopPropagation();
+        todayMenu.classList.add('hidden');
+        handleModeClick(mode);
+      };
+      todayMenu.appendChild(item);
+    }
     const pill = document.createElement('button');
     pill.className = `mode-pill ${isActive ? 'is-active' : ''}`;
     pill.textContent = `${mode.emoji || ''} ${mode.name}`.trim();
@@ -376,6 +403,20 @@ function renderModes() {
     row.appendChild(acts);
     modesList.appendChild(row);
   });
+
+  if (todayMenu && activeMode) {
+    const stopItem = document.createElement('button');
+    stopItem.className = 'modes-drop-item';
+    stopItem.style.color = '#f87171';
+    stopItem.textContent = '⏹️ Parar modo activo';
+    stopItem.onclick = (e) => {
+      e.stopPropagation();
+      todayMenu.classList.add('hidden');
+      if (state?.data?.settings?.soundEnabled) window.playFiumChum(state.data.settings.soundVolume ?? 0.18);
+      window.kirbyAPI.stopMode();
+    };
+    todayMenu.appendChild(stopItem);
+  }
 }
 
 async function handleModeClick(mode) {
@@ -675,6 +716,18 @@ document.getElementById('kirby-outside-slot').onclick = () => {
 
 document.querySelectorAll('[data-subview]').forEach((btn) => {
   btn.addEventListener('click', () => openSubview(btn.dataset.subview, btn.dataset.title));
+});
+
+document.getElementById('btn-today-modes').onclick = (e) => {
+  e.stopPropagation();
+  document.getElementById('today-modes-menu').classList.toggle('hidden');
+};
+
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('today-modes-menu');
+  if (menu && !menu.classList.contains('hidden') && !e.target.closest('.modes-dropdown-wrap')) {
+    menu.classList.add('hidden');
+  }
 });
 
 document.getElementById('btn-stop-mode').onclick = () => {
