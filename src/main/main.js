@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, globalShortcut, clipboard, shell, dialog, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, clipboard, shell, dialog, Tray, Menu, nativeImage, desktopCapturer } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const store = require('./store');
@@ -1032,6 +1032,24 @@ function ensureMobileServerStarted() {
     },
     getWindows: () => winBridge.getOpenWindowsList(),
     getApps: () => winBridge.getInstalledApps(),
+    captureScreen: async (monitorIndex = 0) => {
+      try {
+        const displays = screen.getAllDisplays();
+        const targetDisplay = displays[monitorIndex] || displays[0];
+        const sources = await desktopCapturer.getSources({
+          types: ['screen'],
+          thumbnailSize: { width: 960, height: 540 }
+        });
+        if (!sources.length) return null;
+        const match = targetDisplay
+          ? sources.find((s) => s.display_id === String(targetDisplay.id))
+          : null;
+        const chosen = match || sources[monitorIndex] || sources[0];
+        return chosen.thumbnail.toJPEG(72);
+      } catch {
+        return null;
+      }
+    },
     getShelfFile: (id) => (appData.mobileOutbox || []).find((f) => f.id === id) || (appData.fileShelf || []).find((f) => f.id === id),
     deleteOutboxFile: (id) => {
       const target = (appData.mobileOutbox || []).find((f) => f.id === id);
@@ -1074,9 +1092,6 @@ function ensureMobileServerStarted() {
       else if (action === 'audio_device' && value) await winBridge.switchAudioDevice(value);
       else if (action === 'remote_key' && value) await winBridge.sendRemoteKey(value);
       else if (action === 'remote_type' && value) await winBridge.typeRemoteText(value.text, value.enter !== false);
-      else if (action === 'mouse_move' && value) await winBridge.moveRemoteMouse(value.dx, value.dy);
-      else if (action === 'mouse_click') await winBridge.clickRemoteMouse(value || 'left');
-      else if (action === 'mouse_scroll') await winBridge.scrollRemoteMouse(value);
       else if (action === 'launch_app' && value) await winBridge.launchAppsBatch([value]);
       else if (action === 'open_url' && value) await winBridge.openExternalTarget(value);
       else if (action === 'mode') {

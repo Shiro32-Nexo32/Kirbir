@@ -115,20 +115,8 @@ function getMobileHtml() {
     a.dl { color: #38bdf8; text-decoration: none; font-weight: 600; }
     .status { font-size: 12px; color: #4ade80; min-height: 16px; }
     .scroll-box { display: flex; flex-direction: column; gap: 8px; max-height: 270px; overflow-y: auto; }
-    .touchpad {
-      height: 155px;
-      background: linear-gradient(145deg, #18181f, #111116);
-      border: 1px dashed rgba(56, 189, 248, 0.35);
-      border-radius: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #71717a;
-      font-size: 12px;
-      touch-action: none;
-      user-select: none;
-    }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .screen-preview { width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: #000; display: block; object-fit: contain; min-height: 140px; }
   </style>
 </head>
 <body>
@@ -229,14 +217,19 @@ function getMobileHtml() {
     </div>
 
     <div class="card">
-      <div class="label"><span>Trackpad Táctil &amp; Teclado</span></div>
-      <div id="touchpad" class="touchpad">Arrastra aquí para mover el ratón · Toca para Clic</div>
-      <div class="row">
-        <button style="flex:1" onclick="cmd('mouse_click', 'left')">Clic Izq</button>
-        <button style="flex:1" onclick="cmd('mouse_click', 'right')">Clic Der</button>
-        <button onclick="cmd('mouse_scroll', 360)">⬆️ Subir</button>
-        <button onclick="cmd('mouse_scroll', -360)">⬇️ Bajar</button>
+      <div class="label">
+        <span>Ver Pantalla (Solo lectura)</span>
+        <div style="display:flex;gap:5px">
+          <button id="btn-live-screen" class="mini" onclick="toggleLiveScreen()">▶ Auto</button>
+          <button class="mini" onclick="refreshScreen()">↻</button>
+        </div>
       </div>
+      <div id="screen-monitors" class="row"></div>
+      <img id="screen-img" class="screen-preview" alt="Vista de pantalla" />
+    </div>
+
+    <div class="card">
+      <div class="label"><span>Escribir en el PC</span></div>
       <div class="row">
         <input id="type-inp" type="text" placeholder="Escribir texto en el PC..." style="flex:1" />
         <button class="accent" onclick="sendTypeText()">Enviar ↵</button>
@@ -268,12 +261,15 @@ function getMobileHtml() {
   <script>
     let allMonitors = [];
     let allApps = [];
+    let selectedMonitor = 0;
+    let liveScreenTimer = null;
 
     function switchTab(name, btn) {
       document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
       if (btn) btn.classList.add('active');
+      if (name === 'browser') refreshScreen();
     }
 
     async function cmd(action, val) {
@@ -295,6 +291,7 @@ function getMobileHtml() {
         flushOfflineQueue();
 
         allMonitors = data.monitors || [{ index: 0, label: 'Pantalla 1' }];
+        renderScreenMonitors();
         if (typeof data.masterVolume === 'number') {
           document.getElementById('vol').value = data.masterVolume;
           document.getElementById('vol-lbl').textContent = data.masterVolume + '%';
@@ -521,40 +518,43 @@ function getMobileHtml() {
       inp.value = '';
     }
 
-    // Trackpad logic
-    (function setupTouchpad() {
-      const pad = document.getElementById('touchpad');
-      let lastX = null, lastY = null, accX = 0, accY = 0, moved = false, timer = null;
-      pad.addEventListener('touchstart', (e) => {
-        const t = e.touches[0];
-        lastX = t.clientX;
-        lastY = t.clientY;
-        moved = false;
+    function renderScreenMonitors() {
+      const box = document.getElementById('screen-monitors');
+      if (!box) return;
+      box.innerHTML = '';
+      allMonitors.forEach((m, idx) => {
+        const b = document.createElement('button');
+        b.className = 'mini' + (idx === selectedMonitor ? ' accent' : '');
+        b.textContent = 'Pantalla ' + (idx + 1);
+        b.onclick = () => {
+          selectedMonitor = idx;
+          renderScreenMonitors();
+          refreshScreen();
+        };
+        box.appendChild(b);
       });
-      pad.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        const t = e.touches[0];
-        if (lastX === null) return;
-        const dx = (t.clientX - lastX) * 2.2;
-        const dy = (t.clientY - lastY) * 2.2;
-        lastX = t.clientX;
-        lastY = t.clientY;
-        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) moved = true;
-        accX += dx;
-        accY += dy;
-        if (!timer) {
-          timer = setTimeout(() => {
-            const mx = Math.round(accX), my = Math.round(accY);
-            accX = 0; accY = 0; timer = null;
-            if (mx || my) cmd('mouse_move', { dx: mx, dy: my });
-          }, 55);
-        }
-      }, { passive: false });
-      pad.addEventListener('touchend', () => {
-        if (!moved) cmd('mouse_click', 'left');
-        lastX = null; lastY = null;
-      });
-    })();
+    }
+
+    function refreshScreen() {
+      const img = document.getElementById('screen-img');
+      if (!img) return;
+      img.src = '/api/screen?monitor=' + selectedMonitor + '&t=' + Date.now();
+    }
+
+    function toggleLiveScreen() {
+      const btn = document.getElementById('btn-live-screen');
+      if (liveScreenTimer) {
+        clearInterval(liveScreenTimer);
+        liveScreenTimer = null;
+        btn.className = 'mini';
+        btn.textContent = '▶ Auto';
+      } else {
+        refreshScreen();
+        liveScreenTimer = setInterval(refreshScreen, 2000);
+        btn.className = 'mini accent';
+        btn.textContent = '⏸ Live';
+      }
+    }
 
     function openQueueDb() {
       return new Promise((resolve, reject) => {
@@ -685,6 +685,17 @@ function startMobileServer(handlers) {
       const apps = handlers.getApps ? await handlers.getApps() : [];
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify({ apps }));
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/screen') {
+      const monitorIdx = Number(url.searchParams.get('monitor') || 0);
+      const buf = handlers.captureScreen ? await handlers.captureScreen(monitorIdx) : null;
+      if (!buf) {
+        res.writeHead(404);
+        return res.end('No screen');
+      }
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+      return res.end(buf);
     }
 
     if (req.method === 'GET' && url.pathname === '/api/search') {
