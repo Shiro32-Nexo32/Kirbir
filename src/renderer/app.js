@@ -626,17 +626,39 @@ shell.addEventListener('mouseenter', () => {
   }
 });
 
+function isUserTypingInNotch() {
+  const tag = (document.activeElement?.tagName || '').toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select';
+}
+
 shell.addEventListener('mouseleave', () => {
   clearTimeout(hoverTimer);
   shell.classList.remove('is-peeking');
   if (uiMode === 'expanded') {
+    if (isUserTypingInNotch()) return;
     leaveTimer = setTimeout(() => {
+      if (isUserTypingInNotch()) return;
       setUiMode(getIdleBaseMode());
       window.kirbyAPI.setIgnoreMouse(true);
     }, 2000);
   } else {
     window.kirbyAPI.setIgnoreMouse(true);
   }
+});
+
+document.addEventListener('focusout', () => {
+  if (uiMode !== 'expanded') return;
+  setTimeout(() => {
+    if (!isUserTypingInNotch() && !shell.matches(':hover')) {
+      clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(() => {
+        if (!isUserTypingInNotch() && !shell.matches(':hover')) {
+          setUiMode(getIdleBaseMode());
+          window.kirbyAPI.setIgnoreMouse(true);
+        }
+      }, 2000);
+    }
+  }, 50);
 });
 
 document.getElementById('kirby-outside-slot').onclick = () => {
