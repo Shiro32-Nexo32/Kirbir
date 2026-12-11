@@ -12,6 +12,7 @@ const WIN_MOVE_SCRIPT = path.join(__dirname, 'win-window-move.ps1');
 const WIN_INPUT_SCRIPT = path.join(__dirname, 'win-input.ps1');
 const DAEMON_SCRIPT = path.join(__dirname, 'win-daemon.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
+const DOWNLOADS_SCRIPT = path.join(__dirname, 'win-downloads.py');
 
 let cachedInstalledApps = null;
 let lastMediaTitle = '';
@@ -152,6 +153,20 @@ async function getInstalledApps(forceRefresh = false) {
 function getWindowsNotifications() {
   return new Promise((resolve) => {
     execFile('python', [NOTIFS_SCRIPT], { timeout: 4000, windowsHide: true }, (err, stdout) => {
+      if (err || !stdout) return resolve([]);
+      try {
+        const parsed = JSON.parse(stdout.trim());
+        resolve(Array.isArray(parsed) ? parsed : []);
+      } catch {
+        resolve([]);
+      }
+    });
+  });
+}
+
+function getBrowserDownloadsProgress() {
+  return new Promise((resolve) => {
+    execFile('python', [DOWNLOADS_SCRIPT], { timeout: 3000, windowsHide: true, encoding: 'utf8' }, (err, stdout) => {
       if (err || !stdout) return resolve([]);
       try {
         const parsed = JSON.parse(stdout.trim());
@@ -613,5 +628,6 @@ module.exports = {
   scrollRemoteMouse,
   executeSleepAction,
   getWindowsNotifications,
+  getBrowserDownloadsProgress,
   getInstalledApps
 };

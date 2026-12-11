@@ -9,6 +9,20 @@ let currentBrowsePath = '';
 let clipFilter = 'all';
 let weekOffset = 0;
 let selectedDateStr = new Date().toDateString();
+let liveNotifBanner = null; // { title, sub, mood, icon, until }
+let liveNotifTimer = null;
+
+function triggerKirbyActivity({ title, sub = '', mood = 'auch', icon = '🔔', durationMs = 5500 }) {
+  liveNotifBanner = { title, sub, mood, icon, until: Date.now() + durationMs };
+  clearTimeout(liveNotifTimer);
+  renderTopViews();
+  syncBaseViewMode();
+  liveNotifTimer = setTimeout(() => {
+    liveNotifBanner = null;
+    renderTopViews();
+    syncBaseViewMode();
+  }, durationMs);
+}
 
 function formatMinSec(sec) {
   const s = Math.max(0, Math.floor(sec || 0));
@@ -33,7 +47,11 @@ function renderKirbyInto(el, mood) {
 
 function getCurrentKirbyMood() {
   if (!state) return 'idle';
+  if (liveNotifBanner && Date.now() < liveNotifBanner.until) {
+    return liveNotifBanner.mood || 'auch';
+  }
   const { runtime, data } = state;
+  if (runtime.activeDownload) return 'code';
   if (runtime.procrastinationAlertApp || runtime.procrastinationKeywordAlert) return 'angry';
   if (runtime.battery?.hasBattery && !runtime.battery.charging && runtime.battery.percent <= (data.settings.batteryThreshold || 20)) {
     return 'battery';
@@ -51,7 +69,9 @@ function shouldShowPill() {
   const { runtime, data } = state;
   if (data.settings.dockMode === 'fixed') return true;
   const lowBat = runtime.battery?.hasBattery && !runtime.battery.charging && runtime.battery.percent <= (data.settings.batteryThreshold || 20);
+  const hasLiveActivity = Boolean((liveNotifBanner && Date.now() < liveNotifBanner.until) || runtime.activeDownload);
   return Boolean(
+    hasLiveActivity ||
     runtime.activeModeId ||
     runtime.sleepTimerRemaining > 0 ||
     runtime.pomodoroRemaining > 0 ||
@@ -164,10 +184,21 @@ function renderTopViews() {
   if (!state) return;
   const { runtime, data } = state;
   const mood = getCurrentKirbyMood();
-  renderKirbyInto(document.getElementById('kirby-ball-slot'), mood);
-  renderKirbyInto(document.getElementById('kirby-pill-slot'), mood);
-  renderKirbyInto(document.getElementById('kirby-outside-slot'), mood);
-  document.getElementById('kirby-outside-slot').classList.toggle('is-hidden-slide', uiMode !== 'expanded');
+  const ballSlot = document.getElementById('kirby-ball-slot');
+  const pillSlot = document.getElementById('kirby-pill-slot');
+  const outSlot = document.getElementById('kirby-outside-slot');
+  renderKirbyInto(ballSlot, mood);
+  renderKirbyInto(pillSlot, mood);
+  renderKirbyInto(outSlot, mood);
+  outSlot.classList.toggle('is-hidden-slide', uiMode !== 'expanded');
+
+  const isNotifWaving = Boolean(liveNotifBanner && Date.now() < liveNotifBanner.until);
+  const isDownloading = Boolean(runtime.activeDownload);
+  [ballSlot, pillSlot, outSlot].forEach((el) => {
+    if (!el) return;
+    el.classList.toggle('is-kirby-waving', isNotifWaving);
+    el.classList.toggle('is-kirby-downloading', !isNotifWaving && isDownloading);
+  });
 
   const now = new Date();
   const datePart = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -187,16 +218,29 @@ function renderTopViews() {
   }
 
   const activeMode = runtime.activeModeId ? data.modes.find((m) => m.id === runtime.activeModeId) : null;
-  document.getElementById('pill-mode-name').textContent = activeMode
-    ? `${activeMode.emoji} ${activeMode.name}`
-    : runtime.pomodoroRemaining > 0
-      ? 'Pomodoro'
-      : runtime.sleepTimerRemaining > 0
-        ? 'Dormir'
-        : 'Kirby';
+  const activeBanner = liveNotifBanner && Date.now() < liveNotifBanner.until ? liveNotifBanner : null;
+  const activeDl = runtime.activeDownload;
+
+  document.getElementById('pill-mode-name').textContent = activeBanner
+    ? `${activeBanner.icon} ${activeBanner.title.slice(0, 16)}`
+    : activeDl
+      ? `⬇️ ${activeDl.name.slice(0, 14)}`
+      : activeMode
+        ? `${activeMode.emoji} ${activeMode.name}`
+        : runtime.pomodoroRemaining > 0
+          ? 'Pomodoro'
+          : runtime.sleepTimerRemaining > 0
+            ? 'Dormir'
+            : 'Kirby';
 
   let mainTimeText = timePart;
-  if (runtime.sleepTimerRemaining > 0) mainTimeText = formatSeconds(runtime.sleepTimerRemaining);
+  if (activeBanner) mainTimeText = activeBanner.sub || '';
+  else if (activeDl) {
+    const pctPart = typeof activeDl.percent === 'number' && activeDl.percent >= 0 ? `${activeDl.percent}%` : `${activeDl.sizeMb} MB`;
+    const spdPart = activeDl.speedMb > 0 ? ` · ${activeDl.speedMb} MB/s` : '';
+    mainTimeText = `${pctPart}${spdPart}`;
+  }
+  else if (runtime.sleepTimerRemaining > 0) mainTimeText = formatSeconds(runtime.sleepTimerRemaining);
   else if (runtime.pomodoroRemaining > 0) mainTimeText = formatSeconds(runtime.pomodoroRemaining);
   else if (activeMode) mainTimeText = formatSeconds(runtime.elapsedSeconds);
 
@@ -1514,14 +1558,47 @@ document.getElementById('view-expanded').addEventListener('click', (e) => {
 });
 
 window.kirbyAPI.onAlert((alert) => {
+  const vol = state?.data?.settings?.soundVolume ?? 0.18;
+  const soundOn = Boolean(state?.data?.settings?.soundEnabled);
   if (alert?.type === 'reward') {
-    if (state?.data?.settings?.soundEnabled) window.playRewardChime(state.data.settings.soundVolume ?? 0.18);
+    if (soundOn) window.playRewardChime(vol);
     showToastWithKirby(alert.title || 'Meta conseguida', getCurrentKirbyMood());
   } else if (alert?.type === 'alarm') {
-    if (state?.data?.settings?.soundEnabled) window.playAlertSound(state.data.settings.soundVolume ?? 0.18);
+    if (soundOn) window.playAlertSound(vol);
+    triggerKirbyActivity({ icon: '⏰', title: alert.title || 'Alarma', sub: 'Ahora', mood: 'angry', durationMs: 6500 });
     showToastWithKirby(alert.title || '⏰ ¡Recordatorio!', 'angry');
+  } else if (alert?.type === 'notif') {
+    if (soundOn) window.playNotifChime(vol);
+    triggerKirbyActivity({
+      icon: '🔔',
+      title: alert.title || 'Notificación',
+      sub: (alert.body || '').slice(0, 14),
+      mood: alert.mood || 'auch',
+      durationMs: 5500
+    });
+    showToastWithKirby(`🔔 ${alert.title || 'Notificación'}`, alert.mood || 'auch');
+  } else if (alert?.type === 'download-start') {
+    if (soundOn) window.playNotifChime(vol);
+    triggerKirbyActivity({
+      icon: '⬇️',
+      title: alert.title || 'Descargando',
+      sub: 'Descargando',
+      mood: 'code',
+      durationMs: 4500
+    });
+    showToastWithKirby(`⬇️ Descargando: ${alert.title || 'archivo'}`, 'code');
+  } else if (alert?.type === 'download-done') {
+    if (soundOn) window.playRewardChime(vol);
+    triggerKirbyActivity({
+      icon: '✅',
+      title: alert.title || 'Descarga lista',
+      sub: 'Listo',
+      mood: 'chill',
+      durationMs: 5500
+    });
+    showToastWithKirby(`✅ Descarga lista: ${alert.title || 'archivo'}`, 'chill');
   } else if (alert?.type === 'alert') {
-    if (state?.data?.settings?.soundEnabled) window.playAlertSound(state.data.settings.soundVolume ?? 0.18);
+    if (soundOn) window.playAlertSound(vol);
   }
 });
 

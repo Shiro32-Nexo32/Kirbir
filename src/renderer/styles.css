@@ -816,8 +816,14 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 
 .notifs-col .kirby-mini,
 .alert-strip .kirby-mini,
-.toast-strip .kirby-mini {
-  animation: kirbyNotifWave 0.65s ease-in-out infinite alternate;
+.toast-strip .kirby-mini,
+.is-kirby-waving {
+  animation: kirbyNotifWave 0.58s ease-in-out infinite alternate;
+  transform-origin: center bottom;
+}
+
+.is-kirby-downloading {
+  animation: kirbyNotifWave 0.9s ease-in-out infinite alternate;
   transform-origin: center bottom;
 }
 

@@ -49,11 +49,17 @@ const runtime = {
   kirbyNotifications: [],
   windowsNotifications: [],
   quickAppIcons: {},
-  weather: null
+  weather: null,
+  activeDownload: null
 };
 
 let watcherBusy = false;
 let watcherTick = 0;
+let winNotifsSeeded = false;
+const seenWinNotifIds = new Set();
+let downloadsSeeded = false;
+const seenDownloadFiles = new Set();
+let activeDownloadMap = new Map(); // tempFilename -> { cleanName, bytes, sizeMb, totalBytes, checkedAt }
 
 function isOnBattery() {
   return Boolean(runtime.battery?.hasBattery && !runtime.battery?.charging);
@@ -340,9 +346,26 @@ async function runWatcherTick() {
   if (watcherTick === 1 || watcherTick % 2 === 0) {
     const rawWinNotifs = await winBridge.getWindowsNotifications();
     const clearedAt = Number(appData.settings.clearedNotifsAt) || 0;
-    runtime.windowsNotifications = rawWinNotifs.filter((n) => (
+    const filteredNotifs = rawWinNotifs.filter((n) => (
       !dismissedNotifIds.has(n.id) && (!n.timestamp || n.timestamp > clearedAt)
     ));
+    if (!winNotifsSeeded) {
+      for (const n of filteredNotifs) seenWinNotifIds.add(n.id);
+      winNotifsSeeded = true;
+    } else {
+      const fresh = filteredNotifs.find((n) => !seenWinNotifIds.has(n.id));
+      for (const n of filteredNotifs) seenWinNotifIds.add(n.id);
+      if (fresh && mainWindow && !mainWindow.isDestroyed()) {
+        const label = fresh.app ? `${fresh.app}: ${fresh.title}` : fresh.title;
+        mainWindow.webContents.send('alert:push', {
+          type: 'notif',
+          title: label,
+          body: fresh.body || '',
+          mood: 'auch'
+        });
+      }
+    }
+    runtime.windowsNotifications = filteredNotifs;
   }
 
   // Media now playing (skip polling when hidden in fullscreen & collapsed)
@@ -494,6 +517,157 @@ function startTimers() {
   }
   scheduleNextClipboard();
 
+  // Lightweight pure-Node Downloads Watcher (+ browser History total_bytes only while actively downloading)
+  async function checkDownloadsTick() {
+    try {
+      const dlDir = app.getPath('downloads');
+      if (!dlDir || !fs.existsSync(dlDir)) return;
+      const entries = fs.readdirSync(dlDir);
+      const tempRe = /\.(crdownload|part|opdownload)$/i;
+      const ignoreRe = /^(desktop\.ini|\..*|\.tmp)$/i;
+      const currentTemps = new Map();
+      const nowMs = Date.now();
+
+      for (const name of entries) {
+        if (ignoreRe.test(name)) continue;
+        if (tempRe.test(name)) {
+          let bytes = 0;
+          try { bytes = fs.statSync(path.join(dlDir, name)).size; } catch {}
+          const sizeMb = Number((bytes / (1024 * 1024)).toFixed(1));
+          const cleanName = name.replace(tempRe, '').replace(/^Unconfirmed \d+$/i, 'Archivo');
+          currentTemps.set(name, { cleanName, bytes, sizeMb, totalBytes: 0, checkedAt: nowMs });
+        }
+      }
+
+      if (!downloadsSeeded) {
+        for (const name of entries) seenDownloadFiles.add(name);
+        activeDownloadMap = currentTemps;
+        downloadsSeeded = true;
+        return;
+      }
+
+      let stateChanged = false;
+
+      // Only query browser History DB while an active temp download exists (0 cost when idle)
+      if (currentTemps.size > 0) {
+        const browserDls = await winBridge.getBrowserDownloadsProgress();
+        for (const [tmpName, info] of currentTemps.entries()) {
+          const prev = activeDownloadMap.get(tmpName);
+          if (prev?.totalBytes > 0) info.totalBytes = prev.totalBytes;
+          const match = browserDls.find((d) =>
+            (d.currentName && d.currentName.toLowerCase() === tmpName.toLowerCase()) ||
+            (d.name && d.name.toLowerCase() === info.cleanName.toLowerCase())
+          ) || browserDls[0];
+          if (match) {
+            if (match.totalBytes > 0) info.totalBytes = match.totalBytes;
+            if (match.name && info.cleanName === 'Archivo') info.cleanName = match.name;
+            if (match.receivedBytes > info.bytes) {
+              info.bytes = match.receivedBytes;
+              info.sizeMb = Number((info.bytes / (1024 * 1024)).toFixed(1));
+            }
+          }
+        }
+      }
+
+      // Detect newly started active downloads
+      for (const [tmpName, info] of currentTemps.entries()) {
+        if (!activeDownloadMap.has(tmpName)) {
+          stateChanged = true;
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('alert:push', {
+              type: 'download-start',
+              title: info.cleanName,
+              sizeMb: info.sizeMb
+            });
+          }
+        }
+      }
+
+      // Detect finished temp downloads (temp file disappeared)
+      let completedName = null;
+      for (const [tmpName, prevInfo] of activeDownloadMap.entries()) {
+        if (!currentTemps.has(tmpName)) {
+          completedName = prevInfo.cleanName;
+          stateChanged = true;
+        }
+      }
+
+      // Detect brand-new finished files that appeared fast (without catching a temp file)
+      if (!completedName && currentTemps.size === 0) {
+        for (const name of entries) {
+          if (ignoreRe.test(name) || tempRe.test(name) || /\.tmp$/i.test(name)) continue;
+          if (!seenDownloadFiles.has(name)) {
+            completedName = name;
+            stateChanged = true;
+            break;
+          }
+        }
+      }
+
+      for (const name of entries) {
+        if (!tempRe.test(name)) seenDownloadFiles.add(name);
+      }
+
+      // Update activeDownload runtime object (percent FIRST, then live speed)
+      if (currentTemps.size > 0) {
+        const [firstKey, first] = [...currentTemps.entries()][0];
+        const prev = activeDownloadMap.get(firstKey);
+        let speedMb = 0;
+        if (prev && prev.checkedAt && first.checkedAt > prev.checkedAt && first.bytes >= prev.bytes) {
+          const dtSec = (first.checkedAt - prev.checkedAt) / 1000;
+          if (dtSec > 0.2) {
+            speedMb = Number((((first.bytes - prev.bytes) / dtSec) / (1024 * 1024)).toFixed(1));
+          }
+        }
+        const percent = first.totalBytes > 0
+          ? Math.min(99, Math.max(0, Math.round((first.bytes / first.totalBytes) * 100)))
+          : -1;
+        if (
+          !runtime.activeDownload ||
+          runtime.activeDownload.name !== first.cleanName ||
+          runtime.activeDownload.percent !== percent ||
+          runtime.activeDownload.speedMb !== speedMb ||
+          runtime.activeDownload.sizeMb !== first.sizeMb
+        ) {
+          runtime.activeDownload = {
+            name: first.cleanName,
+            percent,
+            speedMb,
+            sizeMb: first.sizeMb,
+            count: currentTemps.size
+          };
+          stateChanged = true;
+        }
+      } else if (runtime.activeDownload) {
+        runtime.activeDownload = null;
+        stateChanged = true;
+      }
+
+      activeDownloadMap = currentTemps;
+
+      if (completedName) {
+        pushKirbyNotification('Descargas', 'Descarga completada', completedName, 'chill');
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('alert:push', {
+            type: 'download-done',
+            title: completedName
+          });
+        }
+      }
+
+      if (stateChanged) broadcastState();
+    } catch {}
+  }
+
+  function scheduleNextDownloads() {
+    setTimeout(async () => {
+      await checkDownloadsTick();
+      scheduleNextDownloads();
+    }, isOnBattery() ? 5000 : 2500);
+  }
+  checkDownloadsTick();
+  scheduleNextDownloads();
+
   function scheduleNextWatcher() {
     setTimeout(async () => {
       await runWatcherTick();
@@ -551,10 +725,26 @@ function createWindow() {
 
   mainWindow.setAlwaysOnTop(true, 'screen-saver');
   mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  mainWindow.setIgnoreMouseEvents(true, { forward: true });
-  mainWindow.once('ready-to-show', () => {
+
+  const ensureInteractiveOverlay = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.setBounds(getOverlayBounds());
     mainWindow.showInactive();
     mainWindow.setAlwaysOnTop(true, 'screen-saver');
+    // Toggle ignore-mouse AFTER the HWND is visible so Electron 41 properly attaches the Windows forward hook at 150% DPI
+    mainWindow.setIgnoreMouseEvents(false);
+    setTimeout(() => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      if (currentWindowMode !== 'expanded') {
+        mainWindow.setIgnoreMouseEvents(true, { forward: true });
+      }
+      mainWindow.setAlwaysOnTop(true, 'screen-saver');
+    }, 120);
+  };
+
+  mainWindow.once('ready-to-show', ensureInteractiveOverlay);
+  mainWindow.webContents.once('did-finish-load', () => {
+    setTimeout(ensureInteractiveOverlay, 250);
   });
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 }
@@ -580,6 +770,8 @@ function createTray() {
     {
       label: 'Reiniciar',
       click: () => {
+        globalShortcut.unregisterAll();
+        winBridge.shutdownDaemon();
         app.relaunch({ args: [app.getAppPath()] });
         app.exit(0);
       }

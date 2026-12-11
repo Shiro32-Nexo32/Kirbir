@@ -55,6 +55,31 @@ window.playAlertSound = function (volume = 0.18) {
   window.playCustomOrDefaultSound('alert', volume, playProceduralAlert);
 };
 
+window.playNotifChime = function (volume = 0.18) {
+  window.playCustomOrDefaultSound('alert', Math.min(0.14, (Number(volume) || 0.18) * 0.8), playProceduralNotifChime);
+};
+
+function playProceduralNotifChime(volume = 0.1) {
+  try {
+    const ctx = getCtx();
+    const now = ctx.currentTime;
+    [659.25, 880.0].forEach((freq, i) => {
+      const t = now + i * 0.085;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(volume * 0.45, t + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.24);
+    });
+  } catch {}
+}
+
 function playProceduralAlert(volume = 0.12) {
   try {
     const ctx = getCtx();
