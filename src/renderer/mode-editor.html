@@ -88,7 +88,7 @@
     <div class="field"><label>Color acento</label><input id="mode-color" type="color" /></div>
   </div>
 
-  <div class="grid-2">
+  <div class="grid-3">
     <div class="field">
       <label>Cara de Kirby</label>
       <select id="mode-mood">
@@ -101,11 +101,20 @@
       </select>
     </div>
     <div class="field">
-      <label>Plan de energía de Windows</label>
+      <label>Plan de energía</label>
       <select id="mode-power">
         <option value="keep">No tocar (como esté)</option>
         <option value="high">Máximo rendimiento</option>
         <option value="saver">Ahorro de batería</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Reposo durante este modo</label>
+      <select id="mode-dock">
+        <option value="inherit">Igual que Ajustes</option>
+        <option value="smart">Solo Kirby (bolita)</option>
+        <option value="hairline">Línea fina 5px</option>
+        <option value="fixed">Píldora con contador</option>
       </select>
     </div>
   </div>
@@ -256,6 +265,7 @@
       document.getElementById('mode-color').value = mode?.color || '#38bdf8';
       document.getElementById('mode-mood').value = mode?.kirbyMood || 'idle';
       document.getElementById('mode-power').value = mode?.powerPlan || 'keep';
+      document.getElementById('mode-dock').value = mode?.dockMode || 'inherit';
       document.getElementById('mode-urls').value = (mode?.urls || []).join('\n');
       document.getElementById('mode-spotify').value = mode?.spotifyUri || '';
       document.getElementById('mode-open').value = (mode?.openApps || []).join(', ');
@@ -284,6 +294,7 @@
         color: document.getElementById('mode-color').value,
         kirbyMood: document.getElementById('mode-mood').value,
         powerPlan: document.getElementById('mode-power').value,
+        dockMode: document.getElementById('mode-dock').value,
         urls: splitLines(document.getElementById('mode-urls').value),
         spotifyUri: document.getElementById('mode-spotify').value.trim(),
         openApps: splitCsv(document.getElementById('mode-open').value),

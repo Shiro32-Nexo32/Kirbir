@@ -11,6 +11,19 @@ let weekOffset = 0;
 let selectedDateStr = new Date().toDateString();
 let liveNotifBanner = null; // { title, sub, mood, icon, until }
 let liveNotifTimer = null;
+let sessionDockOverride = null; // temporary in-island override while a mode is active
+let lastTrackedModeId = null;
+
+function getEffectiveDockMode() {
+  if (sessionDockOverride) return sessionDockOverride;
+  const activeMode = state?.runtime?.activeModeId
+    ? state.data?.modes?.find((m) => m.id === state.runtime.activeModeId)
+    : null;
+  if (activeMode && activeMode.dockMode && activeMode.dockMode !== 'inherit') {
+    return activeMode.dockMode;
+  }
+  return state?.data?.settings?.dockMode || 'smart';
+}
 
 function triggerKirbyActivity({ title, sub = '', mood = 'auch', icon = '🔔', durationMs = 5500 }) {
   liveNotifBanner = { title, sub, mood, icon, until: Date.now() + durationMs };
@@ -67,12 +80,22 @@ function getCurrentKirbyMood() {
 function shouldShowPill() {
   if (!state) return false;
   const { runtime, data } = state;
-  if (data.settings.dockMode === 'fixed') return true;
+  const effDock = getEffectiveDockMode();
+  if (effDock === 'fixed') return true;
+  const activeMode = runtime.activeModeId
+    ? data.modes.find((m) => m.id === runtime.activeModeId)
+    : null;
+  const modeForcesPill = Boolean(
+    activeMode &&
+    !sessionDockOverride &&
+    (!activeMode.dockMode || activeMode.dockMode === 'inherit') &&
+    effDock === 'smart'
+  );
   const lowBat = runtime.battery?.hasBattery && !runtime.battery.charging && runtime.battery.percent <= (data.settings.batteryThreshold || 20);
   const hasLiveActivity = Boolean((liveNotifBanner && Date.now() < liveNotifBanner.until) || runtime.activeDownload);
   return Boolean(
     hasLiveActivity ||
-    runtime.activeModeId ||
+    modeForcesPill ||
     runtime.sleepTimerRemaining > 0 ||
     runtime.pomodoroRemaining > 0 ||
     runtime.procrastinationAlertApp ||
@@ -101,7 +124,7 @@ function formatRelativeTime(ts) {
 
 function getIdleBaseMode() {
   if (shouldShowPill()) return 'pill';
-  return state?.data?.settings?.dockMode === 'hairline' ? 'hairline' : 'collapsed';
+  return getEffectiveDockMode() === 'hairline' ? 'hairline' : 'collapsed';
 }
 
 let expandRefreshTimer = null;
@@ -1105,8 +1128,8 @@ async function refreshAudioStatus() {
 
 async function refreshQuickAndAudio() {
   refreshAudioStatus();
-  const dockMode = state?.data?.settings?.dockMode || 'smart';
-  document.getElementById('btn-quick-dock-label').textContent = dockMode === 'fixed' ? 'Fija' : 'Smart';
+  const dockMode = getEffectiveDockMode();
+  document.getElementById('btn-quick-dock-label').textContent = DOCK_LABELS[dockMode] || 'Kirby';
 
   const q = await window.kirbyAPI.getQuickStatus();
   if (!q) return;
@@ -1140,8 +1163,11 @@ function populateSettings() {
   const autoLbl = document.getElementById('lbl-set-autosaver');
   const autoBtn = document.getElementById('btn-set-autosaver-toggle');
 
+  const effDock = getEffectiveDockMode();
   if (themeLbl) themeLbl.textContent = THEME_LABELS[s.pillTheme] || 'Neón';
-  if (dockLbl) dockLbl.textContent = DOCK_LABELS[s.dockMode] || 'Kirby';
+  if (dockLbl) dockLbl.textContent = DOCK_LABELS[effDock] || 'Kirby';
+  const quickDockLbl = document.getElementById('btn-quick-dock-label');
+  if (quickDockLbl) quickDockLbl.textContent = DOCK_LABELS[effDock] || 'Kirby';
 
   const soundOn = Boolean(s.soundEnabled);
   if (soundLbl) soundLbl.textContent = soundOn ? 'ON' : 'OFF';
@@ -1164,6 +1190,11 @@ function populateSettings() {
 
 function renderAll() {
   if (!state) return;
+  const curModeId = state.runtime?.activeModeId || null;
+  if (curModeId !== lastTrackedModeId) {
+    lastTrackedModeId = curModeId;
+    sessionDockOverride = null;
+  }
   window.__customSoundAssets = state.soundAssets || {};
   applyTheme();
   syncBaseViewMode();
@@ -1304,11 +1335,22 @@ document.getElementById('btn-quick-dnd').onclick = async () => {
   await window.kirbyAPI.toggleDnd(!isOn);
   refreshQuickAndAudio();
 };
-document.getElementById('btn-quick-dock').onclick = async () => {
-  const next = (state?.data?.settings?.dockMode || 'smart') === 'smart' ? 'fixed' : 'smart';
-  await window.kirbyAPI.saveSettings({ dockMode: next });
-  refreshQuickAndAudio();
-};
+async function cycleCurrentDockMode() {
+  const order = ['smart', 'hairline', 'fixed'];
+  const cur = getEffectiveDockMode();
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  if (state?.runtime?.activeModeId) {
+    sessionDockOverride = next;
+    populateSettings();
+    syncBaseViewMode();
+    showToastWithKirby(`🏝️ Reposo ahora: ${DOCK_LABELS[next]}`, 'chill');
+  } else {
+    sessionDockOverride = null;
+    await window.kirbyAPI.saveSettings({ dockMode: next });
+  }
+}
+
+document.getElementById('btn-quick-dock').onclick = () => cycleCurrentDockMode();
 
 const brightSlider = document.getElementById('brightness-slider');
 brightSlider.oninput = () => (document.getElementById('brightness-val').textContent = `${brightSlider.value}%`);
@@ -1520,12 +1562,7 @@ document.getElementById('btn-set-theme-cycle').onclick = async () => {
   const next = order[(order.indexOf(cur) + 1) % order.length];
   await window.kirbyAPI.saveSettings({ pillTheme: next });
 };
-document.getElementById('btn-set-dock-cycle').onclick = async () => {
-  const order = ['smart', 'hairline', 'fixed'];
-  const cur = state?.data?.settings?.dockMode || 'smart';
-  const next = order[(order.indexOf(cur) + 1) % order.length];
-  await window.kirbyAPI.saveSettings({ dockMode: next });
-};
+document.getElementById('btn-set-dock-cycle').onclick = () => cycleCurrentDockMode();
 document.getElementById('btn-set-sound-toggle').onclick = async () => {
   const cur = Boolean(state?.data?.settings?.soundEnabled);
   await window.kirbyAPI.saveSettings({ soundEnabled: !cur });

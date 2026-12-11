@@ -110,6 +110,7 @@
 - **Control de presentaciones** en Kirby Mobile (`◀`, `▶`, `F5`, `B`, `Esc`).
 - **Actividades en vivo (Descargas + Notificaciones Windows):** detector puro Node en `Downloads` (`.crdownload`/`.part`/`.opdownload` con MB en vivo en la píldora y aviso al completarse) + disparo al llegar nuevas notificaciones de Windows, con sonido suave (`playNotifChime` / `playRewardChime`), cambio de expresión y balanceo lateral `kirbyNotifWave`.
 - **Arranque 100% interactivo a la primera en portátil (150% DPI):** enganche diferido de `setIgnoreMouseEvents(..., { forward: true })` tras `ready-to-show` y `did-finish-load` sin necesitar pulsar el icono del tray (`^`).
+- **Reposo configurable por Modo (`mode-editor.html`):** cada modo puede fijar automáticamente su propio estilo en reposo (`Igual que Ajustes`, `Solo Kirby`, `Línea fina 5px` o `Píldora`), evitando que la píldora moleste en Estudio/Gaming/Programar, con cambio instantáneo en vivo desde **`🏝️ Reposo`** dentro de la isla.
 
 ### Decisiones / Pendiente
 - **IA Local (Ollama) / APIs de IA:** descartado por ahora (no compensa el peso/RAM en portátil frente a tener ChatGPT/Antigravity a mano).
