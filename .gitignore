@@ -1,3 +1,7 @@
 node_modules/
 *.log
+*.lnk
 .DS_Store
+kirby-island-data.json
+google-credentials.json
+google-tokens.json

@@ -17,6 +17,12 @@ let cachedInstalledApps = null;
 let lastMediaTitle = '';
 let lastMediaThumb = '';
 
+function toArray(val) {
+  if (Array.isArray(val)) return val;
+  if (val === null || val === undefined) return [];
+  return [val];
+}
+
 // Persistent PowerShell Native Daemon (compiles C# once, executes commands in ~15-30ms)
 let daemonProc = null;
 let daemonReady = false;
@@ -189,12 +195,17 @@ function runPowerShellCmd(cmd, timeout = 5000) {
 async function getMonitorSnapshot() {
   try {
     const data = await daemonCall('monitor_snapshot', {}, 6000);
-    if (data) return data;
+    if (data) {
+      data.processes = toArray(data.processes);
+      return data;
+    }
   } catch {}
   const raw = await runPowerShellFile(MONITOR_SCRIPT);
   if (!raw) return null;
   try {
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (parsed) parsed.processes = toArray(parsed.processes);
+    return parsed;
   } catch {
     return null;
   }
@@ -203,12 +214,21 @@ async function getMonitorSnapshot() {
 async function getAudioStatus() {
   try {
     const data = await daemonCall('audio_status', {}, 5000);
-    if (data) return data;
+    if (data) {
+      data.devices = toArray(data.devices);
+      data.appSessions = toArray(data.appSessions);
+      return data;
+    }
   } catch {}
   const raw = await runPowerShellFile(AUDIO_SCRIPT, ['-Action', 'status']);
   if (!raw) return null;
   try {
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (parsed) {
+      parsed.devices = toArray(parsed.devices);
+      parsed.appSessions = toArray(parsed.appSessions);
+    }
+    return parsed;
   } catch {
     return null;
   }

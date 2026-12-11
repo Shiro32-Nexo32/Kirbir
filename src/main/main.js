@@ -839,6 +839,8 @@ ipcMain.handle('weather:refresh', async () => {
 ipcMain.handle('system:installed-apps', () => winBridge.getInstalledApps());
 ipcMain.handle('system:panic', () => winBridge.minimizeAllWindows());
 ipcMain.handle('app:relaunch', () => {
+  globalShortcut.unregisterAll();
+  winBridge.shutdownDaemon();
   app.relaunch({ args: [app.getAppPath()] });
   app.exit(0);
 });

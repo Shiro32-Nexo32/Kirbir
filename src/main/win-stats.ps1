@@ -37,6 +37,20 @@ try {
     }
 } catch {}
 
+if (-not $gpuName) {
+    try {
+        $vc = Get-CimInstance Win32_VideoController | Select-Object -First 1
+        if ($vc -and $vc.Name) { $gpuName = $vc.Name }
+    } catch {}
+    try {
+        $eng = (Get-Counter '\GPU Engine(*engtype_3D)\Utilization Percentage' -ErrorAction Stop).CounterSamples
+        if ($eng) {
+            $sum = ($eng | Measure-Object -Property CookedValue -Sum).Sum
+            $gpuPct = [math]::Min(100, [math]::Round($sum))
+        }
+    } catch {}
+}
+
 # Network bytes/sec snapshot
 $netDownKb = 0
 $netUpKb = 0
