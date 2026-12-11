@@ -92,16 +92,17 @@ function getSoundAssets() {
   return result;
 }
 
-function pushKirbyNotification(app, title, body = '', mood = 'idle') {
-  const key = `${app}:${title}`;
+function pushKirbyNotification(app, title, body = '', mood = 'idle', extra = {}) {
+  const key = `${app}:${title}:${body}`;
   const recent = runtime.kirbyNotifications[0];
-  if (recent && `${recent.app}:${recent.title}` === key && Date.now() - recent.timestamp < 60000) return;
+  if (recent && `${recent.app}:${recent.title}:${recent.body}` === key && Date.now() - recent.timestamp < 60000) return;
   runtime.kirbyNotifications.unshift({
     id: `k_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
     app,
     title,
     body,
     mood,
+    ...extra,
     timestamp: Date.now(),
     source: 'kirby'
   });
@@ -646,11 +647,14 @@ function startTimers() {
       activeDownloadMap = currentTemps;
 
       if (completedName) {
-        pushKirbyNotification('Descargas', 'Descarga completada', completedName, 'chill');
+        const candidatePath = path.join(dlDir, completedName);
+        const filePath = fs.existsSync(candidatePath) ? candidatePath : dlDir;
+        pushKirbyNotification('Descargas', 'Descarga completada', completedName, 'chill', { filePath });
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send('alert:push', {
             type: 'download-done',
-            title: completedName
+            title: completedName,
+            filePath
           });
         }
       }
