@@ -64,20 +64,34 @@ html, body {
   cursor: pointer;
   z-index: 5;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
-  transition: transform 0.2s ease;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  will-change: transform, opacity;
 }
 
-.kirby-outside:hover { transform: scale(1.1); }
+.kirby-outside.is-hidden-slide {
+  opacity: 0;
+  transform: translate3d(18px, -4px, 0) scale(0.72);
+  pointer-events: none;
+}
+
+.kirby-outside:hover { transform: translate3d(0, 0, 0) scale(1.1); }
 .kirby-outside img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 
 .island-shell {
   position: relative;
   overflow: hidden;
+  transform: translateZ(0);
+  will-change: width, height, border-radius, opacity;
+  contain: layout style;
   transition:
-    width 0.36s cubic-bezier(0.22, 1.15, 0.36, 1),
-    height 0.36s cubic-bezier(0.22, 1.15, 0.36, 1),
-    border-radius 0.32s ease,
-    box-shadow 0.25s ease;
+    width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    box-shadow 0.24s ease;
 }
 
 /* 1. COLLAPSED KIRBY */
@@ -129,21 +143,22 @@ html, body {
 
 /* 2. PILL (FLUSH TOP HARDWARE NOTCH - SLEEK & COMPACT) */
 .island-shell.state-pill {
+  margin-top: 0;
   width: 264px;
   height: 28px;
   border-radius: 0 0 16px 16px;
   background: var(--notch-bg);
   cursor: pointer;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
-  transition: opacity 0.2s ease, width 0.36s cubic-bezier(0.22, 1.15, 0.36, 1), height 0.36s cubic-bezier(0.22, 1.15, 0.36, 1);
 }
 
 .island-shell.is-peeking {
-  opacity: 0.22 !important;
+  opacity: 0.28 !important;
 }
 
 /* 3. EXPANDED (EXACT LOW-PROFILE HARDWARE NOTCH PROPORTIONS) */
 .island-shell.state-expanded {
+  margin-top: 0;
   width: 636px;
   height: 218px;
   border-radius: 0 0 26px 26px;
@@ -158,20 +173,20 @@ html, body {
 
 .island-shell.state-pill.theme-glass,
 .island-shell.state-expanded.theme-glass {
-  background: rgba(10, 10, 14, 0.56);
-  backdrop-filter: blur(28px) saturate(160%);
+  background: rgba(10, 10, 14, 0.62);
+  backdrop-filter: blur(14px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .island-shell.state-pill.theme-liquid,
 .island-shell.state-expanded.theme-liquid {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(160, 195, 255, 0.14) 45%, rgba(18, 22, 34, 0.44) 100%);
-  backdrop-filter: blur(34px) saturate(190%) brightness(1.08);
-  border: 1px solid rgba(255, 255, 255, 0.36);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.20) 0%, rgba(160, 195, 255, 0.13) 45%, rgba(18, 22, 34, 0.52) 100%);
+  backdrop-filter: blur(16px) saturate(175%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   box-shadow:
     0 18px 46px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 
@@ -225,28 +240,91 @@ html, body {
 
 /* EXPANDED NOTCH */
 .view-expanded {
+  position: relative;
   width: 100%;
   height: 100%;
   padding: 12px 22px 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  animation: notchReveal 0.34s cubic-bezier(0.16, 1.12, 0.3, 1);
+  animation: notchReveal 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-origin: top center;
+  will-change: transform, opacity;
 }
 
 @keyframes notchReveal {
   0% {
     opacity: 0;
-    transform: translateY(-10px) scale(0.92);
-    filter: blur(4px);
+    transform: translate3d(0, -8px, 0) scale(0.96);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
+
+/* MINI-SPOTLIGHT COMMAND OVERLAY */
+.spotlight-overlay {
+  position: absolute;
+  inset: 8px 14px 10px;
+  background: rgba(11, 11, 15, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 40;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.72);
+  animation: notchReveal 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.spotlight-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 5px 10px;
+}
+.spotlight-head input {
+  flex: 1;
+  background: transparent !important;
+  border: none !important;
+  padding: 2px 0 !important;
+  font-size: 12.5px !important;
+  color: #fff;
+}
+.spotlight-hint { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.spotlight-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.spotlight-list::-webkit-scrollbar { width: 0; height: 0; }
+.spot-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: background 0.12s;
+}
+.spot-item:hover, .spot-item.active {
+  background: color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.08));
+}
+.spot-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.spot-title { font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spot-sub { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
 .notch-top {
   display: flex;
@@ -974,9 +1052,44 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 .todo-summary { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .big-ratio { font-size: 22px; font-weight: 700; line-height: 1; }
 
-.settings-clean { display: flex; flex-direction: column; justify-content: space-between; gap: 7px; height: 100%; }
-.set-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.set-lbl { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+.settings-hub {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: 2px 0;
+}
+.set-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.set-card-btn {
+  background: var(--item-bg);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+}
+.set-card-btn:hover { background: var(--item-hover); border-color: rgba(255, 255, 255, 0.14); }
+.set-card-btn.is-on { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.35); }
+.set-card-k { font-size: 10px; color: var(--muted); }
+.set-card-btn strong { font-size: 12px; color: var(--text); font-weight: 700; }
+.set-card-btn.is-on strong { color: #86efac; }
+.set-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.set-main-btn { padding: 6px 14px; font-size: 11.5px; }
 .todo-items-col { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; }
 .todo-pill {
   background: rgba(34, 197, 94, 0.14);

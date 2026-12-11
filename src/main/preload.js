@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   setWindowMode: (mode) => ipcRenderer.send('window:set-mode', mode),
   setIgnoreMouse: (ignore) => ipcRenderer.send('window:ignore-mouse', ignore),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
+  openSettingsPopup: () => ipcRenderer.invoke('settings:open-popup'),
   saveModes: (modes) => ipcRenderer.invoke('modes:save', modes),
   openModeEditor: (modeId) => ipcRenderer.invoke('modes:open-editor', modeId),
   activateMode: (modeId, sleepOptions) => ipcRenderer.invoke('mode:activate', modeId, sleepOptions),

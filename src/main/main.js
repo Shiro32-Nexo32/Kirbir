@@ -20,6 +20,7 @@ let taskWindow = null;
 let detailWindow = null;
 let pendingDetailItem = null;
 let mobileWindow = null;
+let settingsWindow = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -198,12 +199,25 @@ async function runWatcherTick() {
   runtime.battery = snap.battery || runtime.battery;
   runtime.processes = snap.processes || [];
 
-  // Charger connect/disconnect alert
+  // Charger connect/disconnect alert + automatic battery power plan
   if (runtime.battery?.hasBattery) {
-    if (prevChargingState !== null && prevChargingState !== runtime.battery.charging) {
+    const autoSaver = appData?.settings?.autoBatterySaver !== false;
+    if (prevChargingState === null && autoSaver && !runtime.battery.charging) {
+      winBridge.setPowerPlan('saver');
+    } else if (prevChargingState !== null && prevChargingState !== runtime.battery.charging) {
+      let extra = '';
+      if (autoSaver) {
+        if (!runtime.battery.charging) {
+          winBridge.setPowerPlan('saver');
+          extra = ' · Plan Ahorro';
+        } else {
+          winBridge.setPowerPlan('balanced');
+          extra = ' · Plan Equilibrado';
+        }
+      }
       const msg = runtime.battery.charging
-        ? `Cargador conectado (${runtime.battery.percent}%)`
-        : `Cargador desconectado (${runtime.battery.percent}%)`;
+        ? `Cargador conectado (${runtime.battery.percent}%)${extra}`
+        : `Cargador desconectado (${runtime.battery.percent}%)${extra}`;
       pushKirbyNotification('Batería', msg, '', runtime.battery.charging ? 'chill' : 'battery');
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('alert:push', { type: 'reward', title: `🔌 ${msg}` });
@@ -611,6 +625,7 @@ async function refreshQuickAppIcons() {
 app.whenReady().then(() => {
   if (!gotLock) return;
   appData = store.loadData();
+  winBridge.warmDaemon();
   applyAutoStart(appData.settings.openAtLogin !== false);
   createWindow();
   createTray();
@@ -629,6 +644,7 @@ app.whenReady().then(() => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  winBridge.shutdownDaemon();
 });
 
 // IPC Handlers
@@ -663,6 +679,7 @@ ipcMain.on('window:ignore-mouse', (_e, ignore) => {
 ipcMain.handle('settings:save', async (_e, newSettings) => {
   const prevIcs = appData.settings.googleIcsUrl;
   const prevDisplay = appData.settings.displayIndex;
+  const prevAutoSaver = appData.settings.autoBatterySaver !== false;
   appData.settings = { ...appData.settings, ...newSettings };
   store.saveData(appData);
   applyAutoStart(appData.settings.openAtLogin !== false);
@@ -670,11 +687,40 @@ ipcMain.handle('settings:save', async (_e, newSettings) => {
   if (appData.settings.displayIndex !== prevDisplay && mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.setBounds(getOverlayBounds());
   }
+  if (!prevAutoSaver && appData.settings.autoBatterySaver !== false && isOnBattery()) {
+    winBridge.setPowerPlan('saver');
+  }
   if (appData.settings.googleIcsUrl && appData.settings.googleIcsUrl !== prevIcs) {
     runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
   }
   broadcastState();
   return appData.settings;
+});
+
+ipcMain.handle('settings:open-popup', () => {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.focus();
+    return true;
+  }
+  settingsWindow = new BrowserWindow({
+    width: 620,
+    height: 675,
+    center: true,
+    resizable: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Ajustes · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  settingsWindow.loadFile(path.join(__dirname, '..', 'renderer', 'settings-popup.html'));
+  settingsWindow.on('closed', () => {
+    settingsWindow = null;
+  });
+  return true;
 });
 
 ipcMain.handle('modes:save', (_e, newModes) => {
@@ -745,9 +791,7 @@ ipcMain.handle('mode:activate', async (_e, modeId, sleepOptions) => {
     tasks.push(winBridge.setPowerPlan(mode.powerPlan));
   }
   if (Array.isArray(mode.closeApps) && mode.closeApps.length > 0) {
-    for (const appName of mode.closeApps) {
-      tasks.push(winBridge.killProcessByNameOrPid({ name: appName }));
-    }
+    tasks.push(winBridge.killProcessesBatch(mode.closeApps.map((name) => ({ name }))));
   }
 
   if (mode.isSleepMode && sleepOptions) {

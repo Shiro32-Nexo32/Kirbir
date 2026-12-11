@@ -10,11 +10,125 @@ const LAUNCH_SCRIPT = path.join(__dirname, 'win-launch.ps1');
 const STATS_SCRIPT = path.join(__dirname, 'win-stats.ps1');
 const WIN_MOVE_SCRIPT = path.join(__dirname, 'win-window-move.ps1');
 const WIN_INPUT_SCRIPT = path.join(__dirname, 'win-input.ps1');
+const DAEMON_SCRIPT = path.join(__dirname, 'win-daemon.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
 
 let cachedInstalledApps = null;
 let lastMediaTitle = '';
 let lastMediaThumb = '';
+
+// Persistent PowerShell Native Daemon (compiles C# once, executes commands in ~15-30ms)
+let daemonProc = null;
+let daemonReady = false;
+let daemonReadyWaiters = [];
+let daemonLineBuf = '';
+let daemonReqSeq = 1;
+const daemonPending = new Map(); // id -> { resolve, reject, timer }
+
+function resetDaemon(reason = 'daemon closed') {
+  daemonReady = false;
+  daemonProc = null;
+  daemonLineBuf = '';
+  for (const w of daemonReadyWaiters) w.reject(new Error(reason));
+  daemonReadyWaiters = [];
+  for (const [, p] of daemonPending) {
+    clearTimeout(p.timer);
+    p.reject(new Error(reason));
+  }
+  daemonPending.clear();
+}
+
+function ensureDaemon() {
+  if (daemonProc && !daemonProc.killed && daemonReady) {
+    return Promise.resolve();
+  }
+  if (!daemonProc || daemonProc.killed) {
+    daemonReady = false;
+    daemonLineBuf = '';
+    const proc = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', DAEMON_SCRIPT],
+      { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }
+    );
+    daemonProc = proc;
+    proc.stdout.setEncoding('utf8');
+    proc.stdout.on('data', (chunk) => {
+      daemonLineBuf += chunk;
+      let idx;
+      while ((idx = daemonLineBuf.indexOf('\n')) !== -1) {
+        const line = daemonLineBuf.slice(0, idx).trim();
+        daemonLineBuf = daemonLineBuf.slice(idx + 1);
+        if (!line || !line.startsWith('{')) continue;
+        try {
+          const msg = JSON.parse(line);
+          if (msg.ready) {
+            daemonReady = true;
+            const waiters = daemonReadyWaiters;
+            daemonReadyWaiters = [];
+            for (const w of waiters) w.resolve();
+            continue;
+          }
+          const entry = daemonPending.get(msg.id);
+          if (entry) {
+            daemonPending.delete(msg.id);
+            clearTimeout(entry.timer);
+            if (msg.ok) entry.resolve(msg.data);
+            else entry.reject(new Error(msg.error || 'daemon op failed'));
+          }
+        } catch {}
+      }
+    });
+    proc.on('exit', () => {
+      if (daemonProc === proc) resetDaemon('daemon exited');
+    });
+    proc.on('error', () => {
+      if (daemonProc === proc) resetDaemon('daemon spawn error');
+    });
+  }
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      daemonReadyWaiters = daemonReadyWaiters.filter((w) => w.resolve !== wrappedResolve);
+      reject(new Error('daemon ready timeout'));
+    }, 10000);
+    const wrappedResolve = () => { clearTimeout(t); resolve(); };
+    const wrappedReject = (e) => { clearTimeout(t); reject(e); };
+    daemonReadyWaiters.push({ resolve: wrappedResolve, reject: wrappedReject });
+  });
+}
+
+function warmDaemon() {
+  ensureDaemon().catch(() => {});
+}
+
+function shutdownDaemon() {
+  if (daemonProc && !daemonProc.killed) {
+    try { daemonProc.stdin.end(); } catch {}
+    try { daemonProc.kill(); } catch {}
+  }
+  resetDaemon('shutdown');
+}
+
+async function daemonCall(op, params = {}, timeoutMs = 6000) {
+  await ensureDaemon();
+  if (!daemonProc || daemonProc.killed || !daemonProc.stdin.writable) {
+    throw new Error('daemon unavailable');
+  }
+  const id = daemonReqSeq++;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      daemonPending.delete(id);
+      reject(new Error(`daemon timeout: ${op}`));
+    }, timeoutMs);
+    daemonPending.set(id, { resolve, reject, timer });
+    try {
+      daemonProc.stdin.write(JSON.stringify({ id, op, params }) + '\n');
+    } catch (err) {
+      daemonPending.delete(id);
+      clearTimeout(timer);
+      reject(err);
+    }
+  });
+}
 
 async function getInstalledApps(forceRefresh = false) {
   if (cachedInstalledApps && !forceRefresh) return cachedInstalledApps;
@@ -73,6 +187,10 @@ function runPowerShellCmd(cmd, timeout = 5000) {
 }
 
 async function getMonitorSnapshot() {
+  try {
+    const data = await daemonCall('monitor_snapshot', {}, 6000);
+    if (data) return data;
+  } catch {}
   const raw = await runPowerShellFile(MONITOR_SCRIPT);
   if (!raw) return null;
   try {
@@ -83,6 +201,10 @@ async function getMonitorSnapshot() {
 }
 
 async function getAudioStatus() {
+  try {
+    const data = await daemonCall('audio_status', {}, 5000);
+    if (data) return data;
+  } catch {}
   const raw = await runPowerShellFile(AUDIO_SCRIPT, ['-Action', 'status']);
   if (!raw) return null;
   try {
@@ -93,10 +215,18 @@ async function getAudioStatus() {
 }
 
 async function setMasterVolume(value) {
+  try {
+    await daemonCall('audio_set_master', { value: Number(value) || 0 }, 3000);
+    return;
+  } catch {}
   await runPowerShellFile(AUDIO_SCRIPT, ['-Action', 'set_master', '-Value', String(value)]);
 }
 
 async function toggleMicMute() {
+  try {
+    const data = await daemonCall('audio_toggle_mic', {}, 3000);
+    if (data) return data;
+  } catch {}
   const raw = await runPowerShellFile(AUDIO_SCRIPT, ['-Action', 'toggle_mic_mute']);
   try {
     return JSON.parse(raw);
@@ -106,6 +236,10 @@ async function toggleMicMute() {
 }
 
 async function setAppVolume(pid, value) {
+  try {
+    await daemonCall('audio_set_app', { pid: Number(pid) || 0, value: Number(value) || 0 }, 3000);
+    return;
+  } catch {}
   await runPowerShellFile(AUDIO_SCRIPT, [
     '-Action',
     'set_app_volume',
@@ -117,10 +251,18 @@ async function setAppVolume(pid, value) {
 }
 
 async function switchAudioDevice(deviceId) {
+  try {
+    await daemonCall('audio_switch_device', { deviceId: String(deviceId || '') }, 3000);
+    return;
+  } catch {}
   await runPowerShellFile(AUDIO_SCRIPT, ['-Action', 'switch_device', '-DeviceId', deviceId]);
 }
 
 async function sendMediaKey(key) {
+  try {
+    await daemonCall('audio_media_key', { key: String(key || '') }, 3000);
+    return;
+  } catch {}
   await runPowerShellFile(AUDIO_SCRIPT, ['-Action', 'media_key', '-Key', key]);
 }
 
@@ -137,6 +279,10 @@ async function openExternalTarget(target) {
 }
 
 async function setDoNotDisturb(enabled) {
+  try {
+    await daemonCall('set_dnd', { enabled: Boolean(enabled) }, 3000);
+    return;
+  } catch {}
   const val = enabled ? 0 : 1;
   const cmd = `
     $path = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings'
@@ -197,6 +343,10 @@ async function openWifiSettings() {
 
 async function setScreenBrightness(percent) {
   const val = Math.max(5, Math.min(100, Number(percent) || 50));
+  try {
+    await daemonCall('set_brightness', { value: val }, 3000);
+    return;
+  } catch {}
   const cmd = `
     try {
       $m = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1
@@ -215,6 +365,10 @@ async function setPowerPlan(plan) {
   };
   const guid = guids[plan];
   if (!guid) return;
+  try {
+    await daemonCall('set_power_plan', { guid }, 3000);
+    return;
+  } catch {}
   await runPowerShellCmd(`powercfg /setactive ${guid}`);
 }
 
@@ -235,6 +389,10 @@ async function launchAppsBatch(appTargets) {
     };
   });
 
+  try {
+    await daemonCall('launch_batch', { items: payload }, 5000);
+    return true;
+  } catch {}
   await runPowerShellFile(LAUNCH_SCRIPT, ['-TargetsJson', JSON.stringify(payload)], 6000);
   return true;
 }
@@ -243,7 +401,24 @@ async function launchAppTarget(appTarget) {
   return launchAppsBatch([appTarget]);
 }
 
+async function killProcessesBatch(targets) {
+  const list = Array.isArray(targets) ? targets.filter(Boolean) : [];
+  if (list.length === 0) return false;
+  try {
+    await daemonCall('kill_batch', { targets: list }, 4000);
+    return true;
+  } catch {}
+  for (const t of list) {
+    await killProcessByNameOrPid(t);
+  }
+  return true;
+}
+
 async function killProcessByNameOrPid({ pid, name }) {
+  try {
+    await daemonCall('kill_batch', { targets: [{ pid, name }] }, 3000);
+    return true;
+  } catch {}
   if (pid) {
     await runPowerShellCmd(`Stop-Process -Id ${Number(pid)} -Force -ErrorAction SilentlyContinue`);
     return true;
@@ -259,6 +434,10 @@ async function killProcessByNameOrPid({ pid, name }) {
 }
 
 async function minimizeAllWindows() {
+  try {
+    await daemonCall('minimize_all', {}, 3000);
+    return;
+  } catch {}
   await runPowerShellCmd(`(New-Object -ComObject Shell.Application).MinimizeAll()`);
 }
 
@@ -285,6 +464,11 @@ async function getSpotifyNowPlaying() {
 }
 
 async function getOpenWindowsList() {
+  try {
+    const data = await daemonCall('windows_list', {}, 4000);
+    if (Array.isArray(data)) return data;
+    if (data) return [data];
+  } catch {}
   const raw = await runPowerShellFile(WIN_MOVE_SCRIPT, ['-Action', 'list'], 6000);
   if (!raw) return [];
   try {
@@ -296,22 +480,42 @@ async function getOpenWindowsList() {
 }
 
 async function focusWindowHandle(hwnd) {
+  try {
+    await daemonCall('window_focus', { hwnd: Number(hwnd) || 0 }, 3000);
+    return;
+  } catch {}
   await runPowerShellFile(WIN_MOVE_SCRIPT, ['-Action', 'focus', '-Hwnd', String(hwnd)], 4000);
 }
 
 async function sendBackWindowHandle(hwnd) {
+  try {
+    await daemonCall('window_back', { hwnd: Number(hwnd) || 0 }, 3000);
+    return;
+  } catch {}
   await runPowerShellFile(WIN_MOVE_SCRIPT, ['-Action', 'back', '-Hwnd', String(hwnd)], 4000);
 }
 
 async function moveWindowToMonitor(hwnd, monitorIndex) {
+  try {
+    await daemonCall('window_move', { hwnd: Number(hwnd) || 0, monitorIndex: Number(monitorIndex) || 0 }, 3000);
+    return;
+  } catch {}
   await runPowerShellFile(WIN_MOVE_SCRIPT, ['-Action', 'move', '-Hwnd', String(hwnd), '-MonitorIndex', String(monitorIndex)], 5000);
 }
 
 async function sendRemoteKey(key) {
+  try {
+    await daemonCall('input_sendkey', { key: String(key || '') }, 3000);
+    return;
+  } catch {}
   await runPowerShellFile(WIN_INPUT_SCRIPT, ['-Action', 'sendkey', '-Key', String(key || '')], 4000);
 }
 
 async function typeRemoteText(text, pressEnter = true) {
+  try {
+    await daemonCall('input_type', { text: String(text || ''), pressEnter: Boolean(pressEnter) }, 3000);
+    return;
+  } catch {}
   await runPowerShellFile(WIN_INPUT_SCRIPT, ['-Action', 'type', '-Text', String(text || ''), '-PressEnter', pressEnter ? '$true' : '$false'], 4000);
 }
 
@@ -372,6 +576,9 @@ module.exports = {
   launchAppTarget,
   launchAppsBatch,
   killProcessByNameOrPid,
+  killProcessesBatch,
+  warmDaemon,
+  shutdownDaemon,
   minimizeAllWindows,
   getSpotifyNowPlaying,
   getSystemStats,

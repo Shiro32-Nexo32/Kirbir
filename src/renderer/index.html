@@ -12,7 +12,7 @@
 <body>
   <div id="stage" class="stage">
     <div class="island-anchor">
-      <div id="kirby-outside-slot" class="kirby-outside hidden" title="Clic para recoger"></div>
+      <div id="kirby-outside-slot" class="kirby-outside is-hidden-slide" title="Clic para recoger"></div>
       <div id="island-shell" class="island-shell state-collapsed theme-neon">
 
       <!-- 1. COLLAPSED: KIRBY -->
@@ -52,6 +52,7 @@
 
           <div class="top-right">
             <div id="top-eq" class="eq-bars"><span></span><span></span><span></span><span></span></div>
+            <button id="btn-open-spotlight" class="pill-action" title="Comandos rápidos (Ctrl+K)">🔍</button>
             <button id="btn-ghost-mode" class="pill-action" title="Modo invisible en reposo (pasa el ratón 0.5s para abrir)">👁️ Invisible</button>
             <button id="btn-stop-mode" class="pill-action danger hidden">Parar</button>
             <button id="btn-panic" class="pill-action warn" title="Minimizar todo (Ctrl+Shift+H)">Pánico</button>
@@ -265,41 +266,45 @@
             </div>
           </div>
 
-          <!-- PAGE 5: AJUSTES (SPACIOUS & LABELED) -->
+          <!-- PAGE 5: AJUSTES (CLEAN NUSA HUB + FULL POPUP) -->
           <div id="subview-settings" class="subview">
-            <div class="settings-clean">
-              <div class="set-grid-4">
-                <div><label class="set-lbl">Tema</label><select id="set-theme"><option value="neon">Neón</option><option value="glass">Cristal</option><option value="liquid">Liquid Cristal</option><option value="solid">Negro puro</option></select></div>
-                <div><label class="set-lbl">Reposo</label><select id="set-dock"><option value="smart">Kirby</option><option value="hairline">Línea 5px</option><option value="fixed">Píldora</option></select></div>
-                <div><label class="set-lbl">Pantalla</label><select id="set-display"></select></div>
-                <div><label class="set-lbl">Color</label><input id="set-color" type="color" style="height:27px;width:100%" /></div>
+            <div class="settings-hub">
+              <div class="set-quick-grid">
+                <button id="btn-set-theme-cycle" class="set-card-btn" title="Cambiar tema visual">
+                  <span class="set-card-k">🎨 Tema</span>
+                  <strong id="lbl-set-theme">Neón</strong>
+                </button>
+                <button id="btn-set-dock-cycle" class="set-card-btn" title="Cambiar estilo en reposo">
+                  <span class="set-card-k">🏝️ Reposo</span>
+                  <strong id="lbl-set-dock">Kirby</strong>
+                </button>
+                <button id="btn-set-sound-toggle" class="set-card-btn" title="Activar o silenciar sonidos de Kirby">
+                  <span class="set-card-k">🔊 Sonido</span>
+                  <strong id="lbl-set-sound">ON</strong>
+                </button>
+                <button id="btn-set-autosaver-toggle" class="set-card-btn" title="Activa Plan Ahorro de Windows al desenchufar">
+                  <span class="set-card-k">🔋 Auto-ahorro</span>
+                  <strong id="lbl-set-autosaver">ON</strong>
+                </button>
               </div>
-              <div class="set-grid-4">
-                <div><label class="set-lbl">Aviso RAM (min)</label><input id="set-idle-min" type="number" /></div>
-                <div><label class="set-lbl">Batería baja (%)</label><input id="set-battery" type="number" /></div>
-                <div><label class="set-lbl">Atajo Pánico</label><input id="set-panic" type="text" /></div>
-                <div><label class="set-lbl">Atajo Abrir</label><input id="set-toggle" type="text" /></div>
+
+              <div class="set-actions-row">
+                <button id="btn-open-settings-popup" class="dark-pill accent set-main-btn">⚙️ Abrir todos los ajustes</button>
+                <button class="dark-pill" data-subview="watcher" data-title="Procesos abiertos">🖥️ Procesos</button>
+                <button id="btn-settings-mobile" class="dark-pill">📱 Móvil QR</button>
+                <button id="btn-google-auth" class="dark-pill" title="Conectar Google Calendar">☁️ Google</button>
               </div>
-              <div class="set-row">
-                <input id="set-ics-url" type="text" placeholder="Enlace privado .ics de Google Calendar" style="flex:1" />
-                <div style="display:flex;align-items:center;gap:6px;width:110px">
-                  <span class="muted-sub">🔊</span>
-                  <input id="set-sound-vol" type="range" min="2" max="50" value="18" />
-                </div>
-                <label class="chk"><input id="set-sound" type="checkbox" /> Sonido</label>
-                <label class="chk"><input id="set-autostart" type="checkbox" /> Iniciar con PC</label>
-              </div>
+
               <div class="sub-top">
-                <div style="display:flex;gap:5px;flex-wrap:wrap">
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
                   <button id="btn-open-kirby-folder" class="dark-pill">📁 Kirbys</button>
                   <button id="btn-open-sounds-folder" class="dark-pill">🔊 Sonidos</button>
-                  <button id="btn-google-creds" class="dark-pill" title="Cargar credentials.json de Google Cloud">🔑 Google JSON</button>
-                  <button id="btn-google-auth" class="dark-pill" title="Conectar Google Calendar & Drive">☁️ Conectar</button>
-                  <button class="dark-pill" data-subview="watcher" data-title="Procesos abiertos">🖥️ Procesos</button>
+                  <button id="btn-google-creds" class="dark-pill" title="Cargar credentials.json de Google Cloud">🔑 JSON</button>
+                </div>
+                <div style="display:flex;gap:6px">
                   <button id="btn-relaunch-app" class="dark-pill">↻ Reiniciar</button>
                   <button id="btn-quit-app" class="dark-pill danger">Salir</button>
                 </div>
-                <button id="btn-save-settings" class="dark-pill accent">Guardar ajustes</button>
               </div>
             </div>
           </div>
@@ -401,6 +406,16 @@
           <button class="c-dot" data-subview="modes" data-title="Modos & Clips" title="Modos & Clips"></button>
           <button class="c-dot" data-subview="settings" data-title="Ajustes" title="Ajustes"></button>
         </footer>
+
+        <!-- MINI-SPOTLIGHT COMMAND BAR (Ctrl+K) -->
+        <div id="spotlight-overlay" class="spotlight-overlay hidden">
+          <div class="spotlight-head">
+            <span>⚡</span>
+            <input id="spotlight-input" type="text" placeholder="Escribe: estudio, pomo 25, vol 40, = 128*64, Spotify, yt..." autocomplete="off" />
+            <span class="spotlight-hint">↵ ejecutar · Esc</span>
+          </div>
+          <div id="spotlight-list" class="spotlight-list"></div>
+        </div>
       </div>
     </div>
     </div>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ajustes · Kirby Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #df07b7;
+      --bg: #09090b;
+      --card: #121216;
+      --item: #1a1a20;
+      --item-hover: #24242c;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
+    ::-webkit-scrollbar { width: 0; height: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 100vh;
+      user-select: none;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .head h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .head-sub { font-size: 12px; color: var(--muted); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .lbl { font-size: 12px; color: #d4d4d8; font-weight: 500; }
+
+    .seg-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg-btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--item);
+      color: #d4d4d8;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .seg-btn:hover { background: var(--item-hover); }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #000;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .color-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active { border-color: #fff; transform: scale(1.12); }
+    input[type="color"] {
+      width: 30px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--item);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--item);
+      padding: 9px 12px;
+      border-radius: 13px;
+    }
+    .toggle-info { display: flex; flex-direction: column; gap: 2px; }
+    .toggle-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .toggle-desc { font-size: 11px; color: var(--muted); }
+
+    .switch {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #2c2c35;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.18s;
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    .vol-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--item);
+      padding: 9px 12px;
+      border-radius: 13px;
+    }
+    .vol-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .vol-val { font-size: 12px; color: var(--muted); min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill-btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--item);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    .pill-btn:hover { background: var(--item-hover); }
+    .pill-btn.is-on { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+    .pill-btn.accent { background: var(--accent); border-color: transparent; color: #000; font-weight: 700; }
+    .pill-btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+
+    .footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .status-msg { font-size: 12px; color: #4ade80; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h2>⚙️ Ajustes de Kirby Island</h2>
+      <div class="head-sub">Todo ordenado, cómodo y sin solapamientos</div>
+    </div>
+    <button id="btn-relaunch" class="pill-btn">↻ Reiniciar app</button>
+  </div>
+
+  <!-- 1. APARIENCIA -->
+  <div class="card">
+    <div class="card-title">🎨 Apariencia y Pantalla</div>
+    <div class="grid-2">
+      <div class="field">
+        <span class="lbl">Tema visual</span>
+        <div class="seg-row" id="theme-group">
+          <button class="seg-btn" data-val="neon">Neón</button>
+          <button class="seg-btn" data-val="glass">Cristal</button>
+          <button class="seg-btn" data-val="liquid">Liquid</button>
+          <button class="seg-btn" data-val="solid">Negro</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">Estilo en reposo</span>
+        <div class="seg-row" id="dock-group">
+          <button class="seg-btn" data-val="smart">Kirby</button>
+          <button class="seg-btn" data-val="hairline">Línea 5px</button>
+          <button class="seg-btn" data-val="fixed">Píldora</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <span class="lbl">Monitor donde aparece</span>
+        <select id="set-display"></select>
+      </div>
+      <div class="field">
+        <span class="lbl">Color acento</span>
+        <div class="color-row">
+          <span class="swatch" data-color="#df07b7" style="background:#df07b7" title="Rosa Kirby"></span>
+          <span class="swatch" data-color="#38bdf8" style="background:#38bdf8" title="Azul cielo"></span>
+          <span class="swatch" data-color="#a855f7" style="background:#a855f7" title="Morado"></span>
+          <span class="swatch" data-color="#34d399" style="background:#34d399" title="Verde menta"></span>
+          <span class="swatch" data-color="#f43f5e" style="background:#f43f5e" title="Rojo coral"></span>
+          <span class="swatch" data-color="#f59e0b" style="background:#f59e0b" title="Ámbar"></span>
+          <input id="set-color" type="color" title="Elegir color personalizado" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. BATERÍA, SONIDO Y SISTEMA -->
+  <div class="card">
+    <div class="card-title">🔋 Batería, Sonido y Sistema</div>
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <span class="toggle-name">Auto-ahorro real en batería</span>
+        <span class="toggle-desc">Al desenchufar activa el plan Ahorro de Windows; al enchufar vuelve a Equilibrado</span>
+      </div>
+      <label class="switch"><input id="set-auto-saver" type="checkbox" /><span class="slider"></span></label>
+    </div>
+
+    <div class="grid-2">
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Sonidos de Kirby</span>
+          <span class="toggle-desc">Clics suaves y alertas</span>
+        </div>
+        <label class="switch"><input id="set-sound" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Iniciar con Windows</span>
+          <span class="toggle-desc">Arranca al encender el PC</span>
+        </div>
+        <label class="switch"><input id="set-autostart" type="checkbox" /><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="vol-row">
+      <span class="lbl">🔊 Volumen de Kirby</span>
+      <input id="set-sound-vol" type="range" min="2" max="50" value="18" />
+      <span id="vol-pct" class="vol-val">18%</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <span class="lbl">Aviso de app sin uso (minutos)</span>
+        <input id="set-idle-min" type="number" min="5" max="480" />
+      </div>
+      <div class="field">
+        <span class="lbl">Aviso de batería baja (%)</span>
+        <input id="set-battery" type="number" min="5" max="90" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. ATAJOS Y GOOGLE -->
+  <div class="card">
+    <div class="card-title">⌨️ Atajos y Google Calendar</div>
+    <div class="grid-2">
+      <div class="field">
+        <span class="lbl">Atajo Pánico (minimizar todo)</span>
+        <input id="set-panic" type="text" />
+      </div>
+      <div class="field">
+        <span class="lbl">Atajo Abrir / Cerrar isla</span>
+        <input id="set-toggle" type="text" />
+      </div>
+    </div>
+    <div class="field">
+      <span class="lbl">Enlace privado .ics de Google Calendar (opcional si usas OAuth)</span>
+      <input id="set-ics-url" type="text" placeholder="https://calendar.google.com/calendar/ical/..." />
+    </div>
+    <div class="actions-row">
+      <button id="btn-google-creds" class="pill-btn">🔑 Google JSON</button>
+      <button id="btn-google-auth" class="pill-btn">☁️ Conectar Google</button>
+      <button id="btn-open-kirby" class="pill-btn">📁 Carpeta Kirbys</button>
+      <button id="btn-open-sounds" class="pill-btn">🔊 Carpeta Sonidos</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span id="status-msg" class="status-msg"></span>
+    <div style="display:flex;gap:8px">
+      <button class="pill-btn" onclick="window.close()">Cerrar</button>
+      <button id="btn-save" class="pill-btn accent">Guardar ajustes</button>
+    </div>
+  </div>
+
+  <script>
+    let currentState = null;
+    let selectedTheme = 'neon';
+    let selectedDock = 'smart';
+
+    function setAccentPreview(hex) {
+      if (hex) document.documentElement.style.setProperty('--accent', hex);
+      document.querySelectorAll('.swatch').forEach((sw) => {
+        sw.classList.toggle('active', sw.dataset.color.toLowerCase() === (hex || '').toLowerCase());
+      });
+    }
+
+    function setGroupValue(groupId, val) {
+      document.querySelectorAll(`#${groupId} .seg-btn`).forEach((b) => {
+        b.classList.toggle('active', b.dataset.val === val);
+      });
+    }
+
+    document.querySelectorAll('#theme-group .seg-btn').forEach((btn) => {
+      btn.onclick = () => { selectedTheme = btn.dataset.val; setGroupValue('theme-group', selectedTheme); };
+    });
+    document.querySelectorAll('#dock-group .seg-btn').forEach((btn) => {
+      btn.onclick = () => { selectedDock = btn.dataset.val; setGroupValue('dock-group', selectedDock); };
+    });
+    document.querySelectorAll('.swatch').forEach((sw) => {
+      sw.onclick = () => {
+        document.getElementById('set-color').value = sw.dataset.color;
+        setAccentPreview(sw.dataset.color);
+      };
+    });
+    document.getElementById('set-color').oninput = (e) => setAccentPreview(e.target.value);
+    document.getElementById('set-sound-vol').oninput = (e) => {
+      document.getElementById('vol-pct').textContent = `${e.target.value}%`;
+    };
+
+    function syncGoogleButtons(st) {
+      const credsBtn = document.getElementById('btn-google-creds');
+      const authBtn = document.getElementById('btn-google-auth');
+      if (st?.googleStatus) {
+        credsBtn.textContent = st.googleStatus.hasCreds ? '🔑 JSON ✓' : '🔑 Google JSON';
+        authBtn.textContent = st.googleStatus.connected ? '☁️ Google conectado ✓' : '☁️ Conectar Google';
+        authBtn.classList.toggle('is-on', Boolean(st.googleStatus.connected));
+      }
+    }
+
+    function showStatus(msg) {
+      const el = document.getElementById('status-msg');
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 2600);
+    }
+
+    window.kirbyAPI.getInitialState().then((st) => {
+      currentState = st;
+      const s = st.data.settings || {};
+      selectedTheme = s.pillTheme || 'neon';
+      selectedDock = s.dockMode || 'smart';
+      setGroupValue('theme-group', selectedTheme);
+      setGroupValue('dock-group', selectedDock);
+
+      const dispSel = document.getElementById('set-display');
+      dispSel.innerHTML = '';
+      (st.displays || []).forEach((d) => {
+        const opt = document.createElement('option');
+        opt.value = String(d.index);
+        opt.textContent = d.label;
+        dispSel.appendChild(opt);
+      });
+      dispSel.value = String(s.displayIndex || 0);
+
+      const color = s.pillColor || '#df07b7';
+      document.getElementById('set-color').value = color;
+      setAccentPreview(color);
+
+      document.getElementById('set-auto-saver').checked = s.autoBatterySaver !== false;
+      document.getElementById('set-sound').checked = Boolean(s.soundEnabled);
+      document.getElementById('set-autostart').checked = s.openAtLogin !== false;
+      const vol = Math.round((s.soundVolume ?? 0.18) * 100);
+      document.getElementById('set-sound-vol').value = vol;
+      document.getElementById('vol-pct').textContent = `${vol}%`;
+      document.getElementById('set-idle-min').value = s.idleMinutes || 60;
+      document.getElementById('set-battery').value = s.batteryThreshold || 20;
+      document.getElementById('set-panic').value = s.panicShortcut || 'CommandOrControl+Shift+H';
+      document.getElementById('set-toggle').value = s.toggleShortcut || 'CommandOrControl+Shift+Space';
+      document.getElementById('set-ics-url').value = s.googleIcsUrl || '';
+      syncGoogleButtons(st);
+    });
+
+    document.getElementById('btn-open-kirby').onclick = () => window.kirbyAPI.openKirbyFolder();
+    document.getElementById('btn-open-sounds').onclick = () => window.kirbyAPI.openSoundsFolder();
+    document.getElementById('btn-relaunch').onclick = () => window.kirbyAPI.relaunchApp();
+
+    document.getElementById('btn-google-creds').onclick = async () => {
+      const ok = await window.kirbyAPI.pickGoogleCreds();
+      if (ok) {
+        currentState = await window.kirbyAPI.getInitialState();
+        syncGoogleButtons(currentState);
+        showStatus('🔑 credentials.json cargado');
+      }
+    };
+    document.getElementById('btn-google-auth').onclick = async () => {
+      if (currentState?.googleStatus?.connected) {
+        await window.kirbyAPI.logoutGoogle();
+        currentState = await window.kirbyAPI.getInitialState();
+        syncGoogleButtons(currentState);
+        showStatus('Google desconectado');
+        return;
+      }
+      if (!currentState?.googleStatus?.hasCreds) {
+        showStatus('Primero carga credentials.json');
+        return;
+      }
+      const res = await window.kirbyAPI.loginGoogle();
+      currentState = await window.kirbyAPI.getInitialState();
+      syncGoogleButtons(currentState);
+      showStatus(res === true || res?.ok ? '☁️ ¡Google conectado!' : 'Cancelado o error');
+    };
+
+    document.getElementById('btn-save').onclick = async () => {
+      await window.kirbyAPI.saveSettings({
+        pillTheme: selectedTheme,
+        dockMode: selectedDock,
+        displayIndex: Number(document.getElementById('set-display').value) || 0,
+        pillColor: document.getElementById('set-color').value,
+        autoBatterySaver: document.getElementById('set-auto-saver').checked,
+        soundEnabled: document.getElementById('set-sound').checked,
+        soundVolume: Math.max(0.02, Math.min(0.5, (Number(document.getElementById('set-sound-vol').value) || 18) / 100)),
+        openAtLogin: document.getElementById('set-autostart').checked,
+        idleMinutes: Number(document.getElementById('set-idle-min').value) || 60,
+        batteryThreshold: Number(document.getElementById('set-battery').value) || 20,
+        panicShortcut: document.getElementById('set-panic').value.trim() || 'CommandOrControl+Shift+H',
+        toggleShortcut: document.getElementById('set-toggle').value.trim() || 'CommandOrControl+Shift+Space',
+        googleIcsUrl: document.getElementById('set-ics-url').value.trim()
+      });
+      showStatus('✓ Ajustes guardados');
+      setTimeout(() => window.close(), 450);
+    };
+  </script>
+</body>
+</html>

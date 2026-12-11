@@ -11,6 +11,7 @@ const DEFAULT_DATA = {
     soundEnabled: true,
     soundVolume: 0.18,
     openAtLogin: true,
+    autoBatterySaver: true,
     idleMinutes: 60,
     batteryThreshold: 20,
     panicShortcut: 'CommandOrControl+Shift+H',

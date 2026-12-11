@@ -101,7 +101,10 @@
 
 ### Ya implementado (última actualización multi-PC)
 - **Lanzadores portables** (`Iniciar Kirby Island.vbs` y `Abrir Kirby Island.bat` sin rutas fijas de usuario, arrancan directo con `node_modules\electron\dist\electron.exe` sin consola negra).
-- **Optimización de batería y CPU (portátil):** polling adaptativo (15s en batería / 8s enchufado), chequeo de audio cada 4 ciclos y notificaciones cada 2 ciclos, caché de carátula en `win-media.ps1`, y portapapeles sin recomprimir PNG si la imagen no cambia.
+- **Motor PowerShell Persistente (`src/main/win-daemon.ps1`):** un único proceso oculto compila las clases C# (Monitor, Audio, Ventanas, Input) una sola vez al arrancar; acciones como audio (29 ms), ventanas (3–8 ms), teclas y cierre en lote de apps en modos son instantáneas.
+- **Ajustes rediseñados + Pop-up completo (`src/renderer/settings-popup.html`):** dentro de la isla solo 4 tarjetas rápidas de 1 clic (`Tema`, `Reposo`, `Sonido`, `Auto-ahorro`) + botón `⚙️ Abrir todos los ajustes` y accesos limpios sin solaparse con los puntitos.
+- **Auto-ahorro real en batería:** al desenchufar el cargador activa el plan Ahorro de Windows y espacia los timers (15s monitor / 3s portapapeles); al enchufar vuelve a Equilibrado.
+- **Apertura fluida 60fps + Mini-Spotlight (`🔍` / `Ctrl+K`):** curva spring suave sin doble blur ni saltos, entrada deslizada de Kirby y barra de comandos instantánea (calculadora `= ...`, `pomo N`, `vol N`, `brillo N`, modos, apps instaladas, `g ...`, `yt ...`).
 - **Fixes clave:** salida **UTF-8** en todos los `.ps1` (sin rombos `` en tildes), generador **QR en JS puro** (`src/main/qr-svg.js`, sin depender de Python), fix de `syncGoogleCalendarEvents()` fuera de `startTimers()`, y truncado de títulos largos en **Media & Control** sin desplazar los controles derechos.
 - **Mini-clima** en la barra superior (`src/main/weather.js`, Open-Meteo gratis cada 30 min, clic para refrescar).
 - **Control de presentaciones** en Kirby Mobile (`◀`, `▶`, `F5`, `B`, `Esc`).
