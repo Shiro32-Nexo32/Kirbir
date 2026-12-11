@@ -6,6 +6,7 @@ const winBridge = require('./win-bridge');
 const calendar = require('./calendar');
 const googleOAuth = require('./google-oauth');
 const mobileRemote = require('./mobile-remote');
+const weather = require('./weather');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -46,8 +47,16 @@ const runtime = {
   googleEvents: [],
   kirbyNotifications: [],
   windowsNotifications: [],
-  quickAppIcons: {}
+  quickAppIcons: {},
+  weather: null
 };
+
+let watcherBusy = false;
+let watcherTick = 0;
+
+function isOnBattery() {
+  return Boolean(runtime.battery?.hasBattery && !runtime.battery?.charging);
+}
 
 const lastSeenActive = new Map(); // processName.toLowerCase() -> timestamp
 const ignoredIdleApps = new Set();
@@ -174,6 +183,10 @@ function registerPanicShortcut() {
 }
 
 async function runWatcherTick() {
+  if (watcherBusy) return;
+  watcherBusy = true;
+  watcherTick += 1;
+  try {
   const snap = await winBridge.getMonitorSnapshot();
   if (!snap) return;
 
@@ -203,29 +216,31 @@ async function runWatcherTick() {
   const callRegex = /discord.*voice|zoom meeting|microsoft teams|meet\.google|llamada/i;
   runtime.inCall = runtime.processes.some((p) => callRegex.test(p.title || ''));
 
-  // Audio device connect/disconnect detection
-  try {
-    const audioSt = await winBridge.getAudioStatus();
-    if (audioSt && Array.isArray(audioSt.devices)) {
-      const curIds = new Set(audioSt.devices.map((d) => d.id));
-      if (prevAudioDeviceIds) {
-        for (const d of audioSt.devices) {
-          if (!prevAudioDeviceIds.has(d.id)) {
-            pushKirbyNotification('Audio', `Conectado: ${d.name.split('(')[0].trim()}`, '', 'chill');
-            if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.send('alert:push', { type: 'reward', title: `🎧 Conectado: ${d.name.split('(')[0].trim()}` });
+  // Audio device connect/disconnect detection (throttled: every 4 ticks to save CPU/battery)
+  if (watcherTick === 1 || watcherTick % 4 === 0) {
+    try {
+      const audioSt = await winBridge.getAudioStatus();
+      if (audioSt && Array.isArray(audioSt.devices)) {
+        const curIds = new Set(audioSt.devices.map((d) => d.id));
+        if (prevAudioDeviceIds) {
+          for (const d of audioSt.devices) {
+            if (!prevAudioDeviceIds.has(d.id)) {
+              pushKirbyNotification('Audio', `Conectado: ${d.name.split('(')[0].trim()}`, '', 'chill');
+              if (mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send('alert:push', { type: 'reward', title: `🎧 Conectado: ${d.name.split('(')[0].trim()}` });
+              }
+            }
+          }
+          for (const oldId of prevAudioDeviceIds) {
+            if (!curIds.has(oldId)) {
+              pushKirbyNotification('Audio', 'Dispositivo de audio desconectado', '', 'idle');
             }
           }
         }
-        for (const oldId of prevAudioDeviceIds) {
-          if (!curIds.has(oldId)) {
-            pushKirbyNotification('Audio', 'Dispositivo de audio desconectado', '', 'idle');
-          }
-        }
+        prevAudioDeviceIds = curIds;
       }
-      prevAudioDeviceIds = curIds;
-    }
-  } catch {}
+    } catch {}
+  }
 
   const now = Date.now();
   const fgLower = (snap.foregroundName || '').toLowerCase();
@@ -307,15 +322,19 @@ async function runWatcherTick() {
   }
   runtime.__lastAlertSig = alertSig;
 
-  // Refresh Windows Toast Notifications (respecting clearedNotifsAt & dismissedNotifIds)
-  const rawWinNotifs = await winBridge.getWindowsNotifications();
-  const clearedAt = Number(appData.settings.clearedNotifsAt) || 0;
-  runtime.windowsNotifications = rawWinNotifs.filter((n) => (
-    !dismissedNotifIds.has(n.id) && (!n.timestamp || n.timestamp > clearedAt)
-  ));
+  // Refresh Windows Toast Notifications every 2 ticks (saves Python spawns on battery)
+  if (watcherTick === 1 || watcherTick % 2 === 0) {
+    const rawWinNotifs = await winBridge.getWindowsNotifications();
+    const clearedAt = Number(appData.settings.clearedNotifsAt) || 0;
+    runtime.windowsNotifications = rawWinNotifs.filter((n) => (
+      !dismissedNotifIds.has(n.id) && (!n.timestamp || n.timestamp > clearedAt)
+    ));
+  }
 
-  // Spotify now playing
-  runtime.nowPlaying = await winBridge.getSpotifyNowPlaying();
+  // Media now playing (skip polling when hidden in fullscreen & collapsed)
+  if (!runtime.isFullscreen || currentWindowMode === 'expanded') {
+    runtime.nowPlaying = await winBridge.getSpotifyNowPlaying();
+  }
 
   // Upcoming calendar alert
   const allEvents = [...runtime.googleEvents, ...(appData.localEvents || [])];
@@ -326,6 +345,9 @@ async function runWatcherTick() {
   }) || null;
 
   broadcastState();
+  } finally {
+    watcherBusy = false;
+  }
 }
 
 function startTimers() {
@@ -391,33 +413,40 @@ function startTimers() {
     }
   }, 1000);
 
-  // Smart Clipboard History Watcher (texts & images)
-  setInterval(() => {
+  // Smart Clipboard History Watcher (texts & images, zero-waste PNG check + battery-aware interval)
+  function checkClipboardTick() {
     try {
-      const img = clipboard.readImage();
-      if (img && !img.isEmpty()) {
-        const pngBuf = img.toPNG();
-        const sig = `img:${pngBuf.length}:${pngBuf.slice(0, 24).toString('hex')}`;
-        if (sig !== lastClipSignature) {
-          lastClipSignature = sig;
-          const clipsDir = path.join(app.getPath('userData'), 'clips');
-          fs.mkdirSync(clipsDir, { recursive: true });
-          const imgPath = path.join(clipsDir, `clip_${Date.now()}.png`);
-          fs.writeFileSync(imgPath, pngBuf);
-          appData.clipboardVault.unshift({
-            id: String(Date.now()),
-            type: 'image',
-            label: `Imagen (${img.getSize().width}×${img.getSize().height})`,
-            text: '',
-            imagePath: imgPath,
-            pinned: false,
-            createdAt: new Date().toISOString()
-          });
-          trimUnpinnedClipboard();
-          store.saveData(appData);
-          broadcastState();
+      const formats = clipboard.availableFormats();
+      const hasImage = formats.some((f) => f.startsWith('image/'));
+      if (hasImage) {
+        const img = clipboard.readImage();
+        if (img && !img.isEmpty()) {
+          const sz = img.getSize();
+          const bmp = img.toBitmap();
+          const mid = Math.floor(bmp.length / 2);
+          const sig = `img:${sz.width}x${sz.height}:${bmp.length}:${bmp.subarray(0, 16).toString('hex')}:${bmp.subarray(mid, mid + 16).toString('hex')}`;
+          if (sig !== lastClipSignature) {
+            lastClipSignature = sig;
+            const pngBuf = img.toPNG();
+            const clipsDir = path.join(app.getPath('userData'), 'clips');
+            fs.mkdirSync(clipsDir, { recursive: true });
+            const imgPath = path.join(clipsDir, `clip_${Date.now()}.png`);
+            fs.writeFileSync(imgPath, pngBuf);
+            appData.clipboardVault.unshift({
+              id: String(Date.now()),
+              type: 'image',
+              label: `Imagen (${sz.width}×${sz.height})`,
+              text: '',
+              imagePath: imgPath,
+              pinned: false,
+              createdAt: new Date().toISOString()
+            });
+            trimUnpinnedClipboard();
+            store.saveData(appData);
+            broadcastState();
+          }
+          return;
         }
-        return;
       }
 
       const text = (clipboard.readText() || '').trim();
@@ -441,10 +470,44 @@ function startTimers() {
         }
       }
     } catch {}
+  }
+
+  function scheduleNextClipboard() {
+    setTimeout(() => {
+      checkClipboardTick();
+      scheduleNextClipboard();
+    }, isOnBattery() ? 3000 : 1500);
+  }
+  scheduleNextClipboard();
+
+  function scheduleNextWatcher() {
+    setTimeout(async () => {
+      await runWatcherTick();
+      scheduleNextWatcher();
+    }, isOnBattery() ? 15000 : 8000);
+  }
+  setTimeout(async () => {
+    await runWatcherTick();
+    scheduleNextWatcher();
   }, 1500);
 
-  setInterval(runWatcherTick, 8000);
-  setTimeout(runWatcherTick, 1500);
+  // Refresh Google Calendar every 5 minutes
+  setInterval(async () => {
+    await syncGoogleCalendarEvents();
+    broadcastState();
+  }, 5 * 60 * 1000);
+
+  // Refresh local weather every 30 minutes (Open-Meteo free, zero API key)
+  setInterval(async () => {
+    await syncWeather();
+    broadcastState();
+  }, 30 * 60 * 1000);
+}
+
+async function syncWeather() {
+  const w = await weather.fetchCurrentWeather();
+  if (w) runtime.weather = w;
+}
 
 async function syncGoogleCalendarEvents() {
   if (googleOAuth.isConnected()) {
@@ -452,13 +515,6 @@ async function syncGoogleCalendarEvents() {
   } else if (appData.settings.googleIcsUrl) {
     runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
   }
-}
-
-  // Refresh Google Calendar every 5 minutes
-  setInterval(async () => {
-    await syncGoogleCalendarEvents();
-    broadcastState();
-  }, 5 * 60 * 1000);
 }
 
 function createWindow() {
@@ -563,6 +619,7 @@ app.whenReady().then(() => {
   ensureMobileServerStarted();
 
   syncGoogleCalendarEvents().then(() => broadcastState());
+  syncWeather().then(() => broadcastState());
   // Pre-warm installed apps cache & icons in background
   setTimeout(async () => {
     await refreshQuickAppIcons();
@@ -730,6 +787,11 @@ ipcMain.handle('sleep:cancel', () => {
 });
 
 ipcMain.handle('system:open-url', (_e, url) => winBridge.openExternalTarget(url));
+ipcMain.handle('weather:refresh', async () => {
+  await syncWeather();
+  broadcastState();
+  return runtime.weather;
+});
 ipcMain.handle('system:installed-apps', () => winBridge.getInstalledApps());
 ipcMain.handle('system:panic', () => winBridge.minimizeAllWindows());
 ipcMain.handle('app:relaunch', () => {

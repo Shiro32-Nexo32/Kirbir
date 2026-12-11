@@ -2,7 +2,7 @@ const http = require('http');
 const os = require('os');
 const fs = require('fs');
 const path = require('path');
-const { execFile } = require('child_process');
+const { generateQrSvg: makePureQrSvg } = require('./qr-svg');
 
 const PORT = 48920;
 let server = null;
@@ -26,13 +26,7 @@ function getLocalIp() {
 }
 
 function generateQrSvg(text) {
-  return new Promise((resolve) => {
-    const py = `import qrcode, qrcode.image.svg, sys; img=qrcode.make(sys.argv[1], image_factory=qrcode.image.svg.SvgPathImage); print(img.to_string().decode('utf-8'))`;
-    execFile('python', ['-c', py, text], { timeout: 5000, windowsHide: true }, (err, stdout) => {
-      if (err || !stdout) return resolve('');
-      resolve(stdout.trim());
-    });
-  });
+  return Promise.resolve(makePureQrSvg(text));
 }
 
 function decodeHtmlEntities(str) {
@@ -201,6 +195,19 @@ function getMobileHtml() {
         <button onclick="cmd('remote_key', 'j')">⏪ -10s</button>
         <button onclick="cmd('remote_key', 'l')">⏩ +10s</button>
         <button onclick="cmd('remote_key', 'c')">💬 Subs (C)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label"><span>📽️ Control Presentaciones</span></div>
+      <div class="row">
+        <button style="flex:1;padding:12px" onclick="cmd('remote_key', 'left')">◀ Anterior</button>
+        <button class="accent" style="flex:1;padding:12px" onclick="cmd('remote_key', 'right')">Siguiente ▶</button>
+      </div>
+      <div class="grid-3">
+        <button onclick="cmd('remote_key', 'f5')">▶ F5</button>
+        <button onclick="cmd('remote_key', 'b')">⬛ Negro (B)</button>
+        <button class="danger" onclick="cmd('remote_key', 'escape')">✕ Esc</button>
       </div>
     </div>
 

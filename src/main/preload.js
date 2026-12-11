@@ -107,6 +107,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
 
   startPomodoro: (minutes) => ipcRenderer.invoke('pomodoro:start', minutes),
   stopPomodoro: () => ipcRenderer.invoke('pomodoro:stop'),
+  refreshWeather: () => ipcRenderer.invoke('weather:refresh'),
 
   onStateUpdate: (cb) => ipcRenderer.on('state:update', (_e, payload) => cb(payload)),
   onAlert: (cb) => ipcRenderer.on('alert:push', (_e, alert) => cb(alert)),

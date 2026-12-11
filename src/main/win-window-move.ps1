@@ -7,6 +7,7 @@ param(
     [int]$MonitorIndex = 0
 )
 
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @"
 using System;

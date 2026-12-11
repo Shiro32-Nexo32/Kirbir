@@ -13,6 +13,8 @@ const WIN_INPUT_SCRIPT = path.join(__dirname, 'win-input.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
 
 let cachedInstalledApps = null;
+let lastMediaTitle = '';
+let lastMediaThumb = '';
 
 async function getInstalledApps(forceRefresh = false) {
   if (cachedInstalledApps && !forceRefresh) return cachedInstalledApps;
@@ -46,7 +48,7 @@ function runPowerShellFile(scriptPath, args = [], timeout = 8000) {
     execFile(
       'powershell.exe',
       ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, ...args],
-      { timeout, windowsHide: true },
+      { timeout, windowsHide: true, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 },
       (err, stdout) => {
         if (err) return resolve(null);
         resolve((stdout || '').trim());
@@ -57,10 +59,11 @@ function runPowerShellFile(scriptPath, args = [], timeout = 8000) {
 
 function runPowerShellCmd(cmd, timeout = 5000) {
   return new Promise((resolve) => {
+    const utf8Cmd = `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; ${cmd}`;
     execFile(
       'powershell.exe',
-      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd],
-      { timeout, windowsHide: true },
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', utf8Cmd],
+      { timeout, windowsHide: true, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 },
       (err, stdout) => {
         if (err) return resolve(null);
         resolve((stdout || '').trim());
@@ -260,10 +263,22 @@ async function minimizeAllWindows() {
 }
 
 async function getSpotifyNowPlaying() {
-  const raw = await runPowerShellFile(MEDIA_SCRIPT, [], 5000);
-  if (!raw) return null;
+  const args = lastMediaTitle ? ['-LastTitle', lastMediaTitle] : [];
+  const raw = await runPowerShellFile(MEDIA_SCRIPT, args, 5000);
+  if (!raw) {
+    lastMediaTitle = '';
+    lastMediaThumb = '';
+    return null;
+  }
   try {
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (parsed.thumbnail === '__KEEP__') {
+      parsed.thumbnail = lastMediaThumb;
+    } else {
+      lastMediaTitle = parsed.title || '';
+      lastMediaThumb = parsed.thumbnail || '';
+    }
+    return parsed;
   } catch {
     return { title: raw, artist: '', isPlaying: true, posSec: 0, durSec: 0, thumbnail: '', isSpotify: true };
   }

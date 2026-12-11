@@ -1,3 +1,7 @@
+param(
+    [string]$LastTitle = ""
+)
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = 'SilentlyContinue'
 try {
     Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -33,7 +37,9 @@ try {
                 $durSec = if ($tl) { [int][math]::Floor($tl.EndTime.TotalSeconds) } else { 0 }
 
                 $thumbB64 = ""
-                if ($info.Thumbnail) {
+                if ($LastTitle -ne "" -and $info.Title -eq $LastTitle) {
+                    $thumbB64 = "__KEEP__"
+                } elseif ($info.Thumbnail) {
                     try {
                         $stream = Await-WinRT ($info.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
                         if ($stream -and $stream.Size -gt 0 -and $stream.Size -lt 1500000) {

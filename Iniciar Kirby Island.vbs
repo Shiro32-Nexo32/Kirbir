@@ -1,3 +1,6 @@
+Set fso = CreateObject("Scripting.FileSystemObject")
+baseDir = fso.GetParentFolderName(WScript.ScriptFullName)
+electronExe = fso.BuildPath(baseDir, "node_modules\electron\dist\electron.exe")
 Set WshShell = CreateObject("WScript.Shell")
-WshShell.CurrentDirectory = "C:\Users\usuario\.gemini\antigravity\scratch\kirby-island"
-WshShell.Run "cmd /c npx electron .", 0, False
+WshShell.CurrentDirectory = baseDir
+WshShell.Run """" & electronExe & """ """ & baseDir & """", 0, False

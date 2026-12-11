@@ -1,5 +1,5 @@
 @echo off
-cd /d "C:\Users\usuario\.gemini\antigravity\scratch\kirby-island"
+cd /d "%~dp0"
 echo Iniciando Kirby Island...
-call npx electron .
+"%~dp0node_modules\electron\dist\electron.exe" "%~dp0."
 if errorlevel 1 pause

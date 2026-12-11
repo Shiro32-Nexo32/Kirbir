@@ -166,6 +166,18 @@ function renderTopViews() {
   const timePart = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   document.getElementById('notch-datetime').textContent = `${datePart}  ${timePart}`;
 
+  const wEl = document.getElementById('notch-weather');
+  if (wEl) {
+    const w = runtime.weather;
+    if (w && typeof w.temp === 'number') {
+      wEl.textContent = `${w.emoji || '🌤️'} ${w.temp}°`;
+      wEl.title = `${w.city ? w.city + ' · ' : ''}${w.temp}°C · ${w.desc || ''} (clic para actualizar)`;
+      wEl.classList.remove('hidden');
+    } else {
+      wEl.classList.add('hidden');
+    }
+  }
+
   const activeMode = runtime.activeModeId ? data.modes.find((m) => m.id === runtime.activeModeId) : null;
   document.getElementById('pill-mode-name').textContent = activeMode
     ? `${activeMode.emoji} ${activeMode.name}`
@@ -1208,6 +1220,11 @@ document.getElementById('btn-collapse-notch').onclick = () => {
   setUiMode(getIdleBaseMode());
   window.kirbyAPI.setIgnoreMouse(true);
 };
+
+const weatherBtn = document.getElementById('notch-weather');
+if (weatherBtn) {
+  weatherBtn.onclick = () => window.kirbyAPI.refreshWeather?.();
+}
 document.getElementById('btn-cancel-sleep').onclick = () => window.kirbyAPI.cancelSleepTimer();
 
 function startPomodoroFromInput(inputEl) {

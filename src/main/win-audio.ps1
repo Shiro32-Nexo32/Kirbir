@@ -8,6 +8,7 @@ param(
     [string]$Key = ""
 )
 
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -Language CSharp @"
 using System;
 using System.Collections.Generic;

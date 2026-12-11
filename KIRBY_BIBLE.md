@@ -88,7 +88,7 @@
 2. **Pestaña 🪟 Apps**: Modos Kirby, Pánico, Suspender, Apagar PC, **lista de ventanas abiertas** (con botón inteligente **`Mandar atrás` / `Traer`** + **`P1` / `P2`...** para mover de monitor) y **lanzador/buscador de apps**.
 3. **Pestaña 🌐 Navegador**:
    - Buscador web DuckDuckGo con resultados clicables que abren la URL en el PC + abrir URL directa.
-   - Botones de **YouTube / Vídeo** (`F` pantalla completa, `K` play/pausa, `J` -10s, `L` +10s, `M` mute, `C` subtítulos) y **Pestañas** (`Atrás`, `Adelante`, `Recargar`, `Nueva`, `Sig. Tab`, `Cerrar`).
+   - Botones de **YouTube / Vídeo** (`F` pantalla completa, `K` play/pausa, `J` -10s, `L` +10s, `M` mute, `C` subtítulos), **Control Presentaciones** (`◀ Anterior`, `Siguiente ▶`, `F5`, `⬛ Negro (B)`, `Esc`) y **Pestañas** (`Atrás`, `Adelante`, `Recargar`, `Nueva`, `Sig. Tab`, `Cerrar`).
    - **Ver Pantalla (Solo lectura)** multi-monitor (`Pantalla 1`, `Pantalla 2`, `↻`, `▶ Auto` cada 2s) + caja para escribir texto en el PC.
 4. **Pestaña 📁 Docs**:
    - **Archivos enviados desde Ordenador** (`mobileOutbox`, independiente de la Mesita: **👁️ Ver**, **⬇️ Descargar**, **🗑 Eliminar**; permanecen ahí hasta que se borren desde el móvil).
@@ -97,21 +97,19 @@
 
 ---
 
-## 5. Hoja de Ruta Pendiente (Acordada con el Usuario)
+## 5. Estado Reciente y Hoja de Ruta
 
-En la última sesión se decidió **parar a planificar** antes de programar lo siguiente:
-1. **Exportar / Importar configuración (`.json`)** en Ajustes para clonar modos, ajustes y apps rápidas entre el sobremesa y el portátil.
-2. **Paso C (Widgets y utilidades avanzadas):**
-   - Mini-widget de **Tiempo / Clima** (API gratuita sin registro como Open-Meteo).
-   - **Control de presentaciones** desde Kirby Mobile (diapositiva siguiente/anterior).
-   - Otras utilidades ligeras sin coste de servidor.
-3. **IA Local Gratuita (Ollama, sin APIs de pago):**
-   - Conectar con `http://localhost:11434` (Ollama corriendo en local en el PC del usuario con modelo ligero tipo `qwen2.5:3b` / `llama3.2:3b` o `1.5b` según RAM del portátil).
-   - Usos reales dentro de Kirby:
-     - **Resumir / Traducir** elementos del portapapeles con 1 clic.
-     - **Ask Kirby** rápido en la isla sin abrir navegador.
-     - **Crear tareas/eventos con lenguaje natural** (*"recuérdame el viernes a las 6..."*).
-     - **Ejecutar modos/acciones por texto**.
+### Ya implementado (última actualización multi-PC)
+- **Lanzadores portables** (`Iniciar Kirby Island.vbs` y `Abrir Kirby Island.bat` sin rutas fijas de usuario, arrancan directo con `node_modules\electron\dist\electron.exe` sin consola negra).
+- **Optimización de batería y CPU (portátil):** polling adaptativo (15s en batería / 8s enchufado), chequeo de audio cada 4 ciclos y notificaciones cada 2 ciclos, caché de carátula en `win-media.ps1`, y portapapeles sin recomprimir PNG si la imagen no cambia.
+- **Fixes clave:** salida **UTF-8** en todos los `.ps1` (sin rombos `` en tildes), generador **QR en JS puro** (`src/main/qr-svg.js`, sin depender de Python), fix de `syncGoogleCalendarEvents()` fuera de `startTimers()`, y truncado de títulos largos en **Media & Control** sin desplazar los controles derechos.
+- **Mini-clima** en la barra superior (`src/main/weather.js`, Open-Meteo gratis cada 30 min, clic para refrescar).
+- **Control de presentaciones** en Kirby Mobile (`◀`, `▶`, `F5`, `B`, `Esc`).
+
+### Decisiones / Pendiente
+- **IA Local (Ollama) / APIs de IA:** descartado por ahora (no compensa el peso/RAM en portátil frente a tener ChatGPT/Antigravity a mano).
+- **PIN / autenticación Wi-Fi en Kirby Mobile:** descartado por preferencia del usuario.
+- **Exportar / Importar `.json` en Ajustes:** opcional / baja prioridad.
 
 ---
 
