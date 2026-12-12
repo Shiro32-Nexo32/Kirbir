@@ -249,9 +249,9 @@ function renderTopViews() {
   });
 
   const now = new Date();
-  const datePart = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const datePart = now.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
   const timePart = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  document.getElementById('notch-datetime').textContent = `${datePart}  ${timePart}`;
+  document.getElementById('notch-datetime').textContent = `${datePart} · ${timePart}`;
 
   const wEl = document.getElementById('notch-weather');
   if (wEl) {
@@ -1151,7 +1151,11 @@ async function refreshAudioStatus() {
   if (!status) return;
   document.getElementById('master-vol-slider').value = status.masterVolume;
   document.getElementById('master-vol-val').textContent = `${status.masterVolume}%`;
-  document.getElementById('btn-mic-mute').textContent = status.micMuted ? '🎙️ OFF' : '🎙️ ON';
+  const micBtn = document.getElementById('btn-mic-mute');
+  if (micBtn) {
+    micBtn.textContent = status.micMuted ? '🔇 Mute' : '🎙️ Mic';
+    micBtn.classList.toggle('is-on', !status.micMuted);
+  }
 
   cachedAudioDevices = status.devices || [];
   const activeDev = cachedAudioDevices.find((d) => d.isDefault) || cachedAudioDevices[0];
@@ -1193,11 +1197,11 @@ async function refreshQuickAndAudio() {
 
   const q = await window.kirbyAPI.getQuickStatus();
   if (!q) return;
-  document.getElementById('quick-wifi-state').textContent = q.wifi;
+  document.getElementById('quick-wifi-state').textContent = q.wifi === 'On' ? 'Wi-Fi' : 'Off';
   document.getElementById('btn-quick-wifi').classList.toggle('is-on', q.wifi === 'On');
-  document.getElementById('quick-bt-state').textContent = q.bluetooth;
+  document.getElementById('quick-bt-state').textContent = q.bluetooth === 'On' ? 'BT' : 'Off';
   document.getElementById('btn-quick-bt').classList.toggle('is-on', q.bluetooth === 'On');
-  document.getElementById('quick-dnd-state').textContent = q.dnd ? 'On' : 'Off';
+  document.getElementById('quick-dnd-state').textContent = 'DND';
   document.getElementById('btn-quick-dnd').classList.toggle('is-on', Boolean(q.dnd));
 
   const brightCard = document.getElementById('brightness-card');
@@ -1431,7 +1435,11 @@ masterSlider.oninput = () => (document.getElementById('master-vol-val').textCont
 masterSlider.onchange = () => window.kirbyAPI.setMasterVolume(Number(masterSlider.value));
 document.getElementById('btn-mic-mute').onclick = async () => {
   const res = await window.kirbyAPI.toggleMicMute();
-  document.getElementById('btn-mic-mute').textContent = res.micMuted ? '🎙️ OFF' : '🎙️ ON';
+  const micBtn = document.getElementById('btn-mic-mute');
+  if (micBtn) {
+    micBtn.textContent = res.micMuted ? '🔇 Mute' : '🎙️ Mic';
+    micBtn.classList.toggle('is-on', !res.micMuted);
+  }
 };
 
 const dropZone = document.getElementById('drop-zone');

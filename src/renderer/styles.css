@@ -366,12 +366,14 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
 }
 
 .top-left, .top-center, .top-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  min-width: 0;
 }
 
 .page-title {
@@ -984,6 +986,10 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   gap: 8px;
   min-width: 0;
   overflow: hidden;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  padding: 10px 12px;
 }
 
 .player-top {
@@ -1060,6 +1066,7 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   width: 0%;
   background: var(--accent);
   border-radius: 999px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
   transition: width 0.4s linear;
 }
 
@@ -1094,8 +1101,64 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 .t-circle.main { width: 32px; height: 32px; background: #fff; color: #000; }
 .transport-row input[type="range"], .bright-row input[type="range"] { flex: 1; accent-color: var(--accent); height: 3px; }
 .controls-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.controls-row-clean {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+.controls-row-clean .dark-pill {
+  padding: 5px 8px;
+  font-size: 10.5px;
+}
+.controls-row-clean #btn-cycle-audio {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.bright-row { display: flex; align-items: center; gap: 8px; background: var(--item-bg); padding: 7px 10px; border-radius: 12px; }
+.sys-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.sys-tile {
+  background: var(--item-bg);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 7px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background 0.15s, border-color 0.15s;
+}
+.sys-tile:hover { background: var(--item-hover); }
+.sys-tile.is-on {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #86efac;
+}
+.sys-col {
+  justify-content: space-between;
+  gap: 7px;
+  overflow: hidden;
+}
+.bright-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--item-bg);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 6px 10px;
+  border-radius: 12px;
+}
 
 /* PAGE 3: TODOLIST, NOTES & AGENDA */
 .todo-grid {
