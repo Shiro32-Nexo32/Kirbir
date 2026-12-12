@@ -293,32 +293,37 @@ function renderTopViews() {
   else if (activeMode) mainTimeText = formatSeconds(runtime.elapsedSeconds);
 
   const np = runtime.nowPlaying;
-  const npText = np && typeof np === 'object' ? `${np.artist ? np.artist + ' - ' : ''}${np.title}` : (np || '');
+  const npObj = np && typeof np === 'object' ? np : null;
+  const npPlaying = Boolean(npObj ? npObj.isPlaying : np);
+  const npText = npObj ? `${npObj.artist ? npObj.artist + ' - ' : ''}${npObj.title}` : (np || '');
 
   document.getElementById('pill-timer').textContent = mainTimeText;
   document.getElementById('home-big-timer').textContent = mainTimeText;
-  document.getElementById('pill-eq').classList.toggle('hidden', !npText);
-  document.getElementById('top-eq').classList.toggle('hidden', !npText);
+  document.getElementById('pill-eq').classList.toggle('hidden', !npPlaying || Boolean(activeDl));
+  document.getElementById('top-eq').classList.toggle('hidden', !npPlaying);
 
   const subEl = document.getElementById('pill-subtext');
-  if (runtime.upcomingEvent) subEl.textContent = runtime.upcomingEvent.title;
-  else if (npText) subEl.textContent = npText;
+  if (activeDl) subEl.textContent = `${activeDl.sizeMb} MB`;
+  else if (runtime.upcomingEvent) subEl.textContent = runtime.upcomingEvent.title;
+  else if (npText) subEl.textContent = npPlaying ? npText : `⏸ ${npText}`;
   else subEl.textContent = '';
 
-  // Liquid left-to-right progress bar inside the pill (zero-cost local interpolation)
+  // Liquid left-to-right progress bar inside the pill (downloads take strict priority over media; paused media clears liquid)
   let liquidPct = -1;
-  if (activeDl && typeof activeDl.percent === 'number' && activeDl.percent >= 0) {
-    liquidPct = activeDl.percent;
+  if (activeDl) {
+    if (typeof activeDl.percent === 'number' && activeDl.percent >= 0) {
+      liquidPct = activeDl.percent;
+    }
   } else if (runtime.pomodoroTotal > 0 && runtime.pomodoroRemaining > 0) {
     liquidPct = ((runtime.pomodoroTotal - runtime.pomodoroRemaining) / runtime.pomodoroTotal) * 100;
   } else if (runtime.sleepTimerTotal > 0 && runtime.sleepTimerRemaining > 0) {
     liquidPct = ((runtime.sleepTimerTotal - runtime.sleepTimerRemaining) / runtime.sleepTimerTotal) * 100;
   } else if (activeMode && activeMode.rewardMinutes > 0 && runtime.elapsedSeconds > 0) {
     liquidPct = Math.min(100, (runtime.elapsedSeconds / (activeMode.rewardMinutes * 60)) * 100);
-  } else if (np && typeof np === 'object' && np.durSec > 0) {
-    const extraSec = np.isPlaying && lastMediaSyncAt > 0 ? Math.max(0, (Date.now() - lastMediaSyncAt) / 1000) : 0;
-    const estPos = Math.min(np.durSec, (np.posSec || 0) + extraSec);
-    liquidPct = Math.min(100, Math.max(0, (estPos / np.durSec) * 100));
+  } else if (npObj && npObj.isPlaying && npObj.durSec > 0) {
+    const extraSec = lastMediaSyncAt > 0 ? Math.max(0, (Date.now() - lastMediaSyncAt) / 1000) : 0;
+    const estPos = Math.min(npObj.durSec, (npObj.posSec || 0) + extraSec);
+    liquidPct = Math.min(100, Math.max(0, (estPos / npObj.durSec) * 100));
   }
   const liqEl = document.getElementById('pill-liquid-fill');
   if (liqEl) {
@@ -382,7 +387,6 @@ function renderTopViews() {
   }
 
   // Imagen 1 Music Player
-  const npObj = typeof np === 'object' && np ? np : null;
   document.getElementById('audio-now-playing').textContent = npObj?.title || npText || 'Nada sonando';
   document.getElementById('media-artist').textContent = npObj?.artist || (npObj?.isSpotify ? 'Spotify' : 'Windows Media');
   const coverEl = document.getElementById('media-cover');
