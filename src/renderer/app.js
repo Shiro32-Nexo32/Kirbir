@@ -13,6 +13,8 @@ let liveNotifBanner = null; // { title, sub, mood, icon, until }
 let liveNotifTimer = null;
 let sessionDockOverride = null; // temporary in-island override while a mode is active
 let lastTrackedModeId = null;
+let lastMediaSyncAt = 0;
+let lastMediaSyncKey = '';
 
 function getEffectiveDockMode() {
   if (sessionDockOverride) return sessionDockOverride;
@@ -303,7 +305,7 @@ function renderTopViews() {
   else if (npText) subEl.textContent = npText;
   else subEl.textContent = '';
 
-  // Liquid left-to-right progress bar inside the pill
+  // Liquid left-to-right progress bar inside the pill (zero-cost local interpolation)
   let liquidPct = -1;
   if (activeDl && typeof activeDl.percent === 'number' && activeDl.percent >= 0) {
     liquidPct = activeDl.percent;
@@ -314,12 +316,14 @@ function renderTopViews() {
   } else if (activeMode && activeMode.rewardMinutes > 0 && runtime.elapsedSeconds > 0) {
     liquidPct = Math.min(100, (runtime.elapsedSeconds / (activeMode.rewardMinutes * 60)) * 100);
   } else if (np && typeof np === 'object' && np.durSec > 0) {
-    liquidPct = Math.min(100, Math.max(0, (np.posSec / np.durSec) * 100));
+    const extraSec = np.isPlaying && lastMediaSyncAt > 0 ? Math.max(0, (Date.now() - lastMediaSyncAt) / 1000) : 0;
+    const estPos = Math.min(np.durSec, (np.posSec || 0) + extraSec);
+    liquidPct = Math.min(100, Math.max(0, (estPos / np.durSec) * 100));
   }
   const liqEl = document.getElementById('pill-liquid-fill');
   if (liqEl) {
     if (liquidPct >= 0) {
-      liqEl.style.width = `${Math.max(2, Math.min(100, liquidPct)).toFixed(1)}%`;
+      liqEl.style.width = `${Math.max(2, Math.min(100, liquidPct)).toFixed(2)}%`;
       liqEl.classList.add('active');
     } else {
       liqEl.style.width = '0%';
@@ -1643,13 +1647,36 @@ document.getElementById('btn-quit-app').onclick = () => window.kirbyAPI.quitApp(
 
 window.kirbyAPI.getInitialState().then((initial) => {
   state = initial;
+  lastMediaSyncAt = Date.now();
   renderAll();
 });
 
 window.kirbyAPI.onStateUpdate((nextState) => {
   state = nextState;
+  const np = state?.runtime?.nowPlaying;
+  const key = np && typeof np === 'object' ? `${np.title}:${np.posSec}:${np.isPlaying}` : '';
+  if (key !== lastMediaSyncKey) {
+    lastMediaSyncKey = key;
+    lastMediaSyncAt = Date.now();
+  }
   renderAll();
 });
+
+// Zero-cost 1s local tick to keep pill liquid fill gliding smoothly without spawning PowerShell
+setInterval(() => {
+  if (!state || uiMode !== 'pill') return;
+  const np = state.runtime?.nowPlaying;
+  if (np && typeof np === 'object' && np.isPlaying && np.durSec > 0 && !state.runtime?.activeDownload) {
+    const extraSec = lastMediaSyncAt > 0 ? Math.max(0, (Date.now() - lastMediaSyncAt) / 1000) : 0;
+    const estPos = Math.min(np.durSec, (np.posSec || 0) + extraSec);
+    const pct = Math.min(100, Math.max(2, (estPos / np.durSec) * 100));
+    const liqEl = document.getElementById('pill-liquid-fill');
+    if (liqEl) {
+      liqEl.style.width = `${pct.toFixed(2)}%`;
+      liqEl.classList.add('active');
+    }
+  }
+}, 1000);
 
 // Soft cozy "pum" tap on any button click inside the notch
 document.getElementById('view-expanded').addEventListener('click', (e) => {
