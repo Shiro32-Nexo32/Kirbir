@@ -166,6 +166,33 @@
     <div class="field"><label>Nombre recompensa</label><input id="mode-reward-label" type="text" placeholder="Monster" /></div>
   </div>
 
+  <div class="grid-3">
+    <div class="field">
+      <label>Win11 Transparencias</label>
+      <select id="mode-win-transp">
+        <option value="keep">No tocar</option>
+        <option value="on">Activar</option>
+        <option value="off">Quitar (ahorro/FPS)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Win11 Animaciones</label>
+      <select id="mode-win-anim">
+        <option value="keep">No tocar</option>
+        <option value="on">Activar</option>
+        <option value="off">Quitar (velocidad)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Win11 Barra tareas</label>
+      <select id="mode-win-bar">
+        <option value="keep">No tocar</option>
+        <option value="on">Auto-ocultar</option>
+        <option value="off">Siempre visible</option>
+      </select>
+    </div>
+  </div>
+
   <div class="checks">
     <label class="chk"><input id="mode-dnd" type="checkbox" /> Activar No Molestar</label>
     <label class="chk"><input id="mode-issleep" type="checkbox" /> Es Modo Dormir (pregunta temporizador)</label>
@@ -266,6 +293,9 @@
       document.getElementById('mode-mood').value = mode?.kirbyMood || 'idle';
       document.getElementById('mode-power').value = mode?.powerPlan || 'keep';
       document.getElementById('mode-dock').value = mode?.dockMode || 'inherit';
+      document.getElementById('mode-win-transp').value = mode?.winTransparency || 'keep';
+      document.getElementById('mode-win-anim').value = mode?.winAnimations || 'keep';
+      document.getElementById('mode-win-bar').value = mode?.winAutoHideBar || 'keep';
       document.getElementById('mode-urls').value = (mode?.urls || []).join('\n');
       document.getElementById('mode-spotify').value = mode?.spotifyUri || '';
       document.getElementById('mode-open').value = (mode?.openApps || []).join(', ');
@@ -295,6 +325,9 @@
         kirbyMood: document.getElementById('mode-mood').value,
         powerPlan: document.getElementById('mode-power').value,
         dockMode: document.getElementById('mode-dock').value,
+        winTransparency: document.getElementById('mode-win-transp').value,
+        winAnimations: document.getElementById('mode-win-anim').value,
+        winAutoHideBar: document.getElementById('mode-win-bar').value,
         urls: splitLines(document.getElementById('mode-urls').value),
         spotifyUri: document.getElementById('mode-spotify').value.trim(),
         openApps: splitCsv(document.getElementById('mode-open').value),

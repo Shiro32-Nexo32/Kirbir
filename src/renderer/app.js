@@ -1473,6 +1473,11 @@ document.getElementById('btn-open-mobile').onclick = () => {
   setUiMode(getIdleBaseMode());
   window.kirbyAPI.setIgnoreMouse(true);
 };
+document.getElementById('btn-open-winlab-media').onclick = () => {
+  window.kirbyAPI.openWinLabPopup();
+  setUiMode(getIdleBaseMode());
+  window.kirbyAPI.setIgnoreMouse(true);
+};
 
 document.querySelectorAll('.clip-filter').forEach((btn) => {
   btn.onclick = () => {
@@ -1567,6 +1572,11 @@ document.getElementById('btn-google-auth').onclick = async () => {
 };
 document.getElementById('btn-open-settings-popup').onclick = () => {
   window.kirbyAPI.openSettingsPopup();
+  setUiMode(getIdleBaseMode());
+  window.kirbyAPI.setIgnoreMouse(true);
+};
+document.getElementById('btn-open-winlab-settings').onclick = () => {
+  window.kirbyAPI.openWinLabPopup();
   setUiMode(getIdleBaseMode());
   window.kirbyAPI.setIgnoreMouse(true);
 };
@@ -1829,6 +1839,7 @@ function buildSpotlightResults(query) {
   const quickActions = [
     { kw: 'parar stop modo', icon: '⏹️', title: 'Parar modo activo', sub: 'Modos', run: async () => { await window.kirbyAPI.stopMode(); closeSpotlight(); } },
     { kw: 'ajustes configuracion settings', icon: '⚙️', title: 'Abrir Ajustes', sub: 'Pop-up', run: () => { window.kirbyAPI.openSettingsPopup(); collapseNotchNow(); } },
+    { kw: 'windows lab personalizar barra oscuro iconos transparencias animaciones', icon: '🎨', title: 'Windows Lab (Personalizar Win11)', sub: 'Pop-up', run: () => { window.kirbyAPI.openWinLabPopup(); collapseNotchNow(); } },
     { kw: 'stats estadisticas cpu ram gpu', icon: '📊', title: 'Estadísticas del PC', sub: 'Pop-up', run: () => { window.kirbyAPI.openStatsPopup(); collapseNotchNow(); } },
     { kw: 'qr movil telefono remote', icon: '📱', title: 'Abrir Kirby Mobile QR', sub: 'Pop-up', run: () => { window.kirbyAPI.openMobilePopup(); collapseNotchNow(); } },
     { kw: 'tarea alarma recordatorio nueva', icon: '✅', title: 'Nueva tarea / alarma', sub: 'Pop-up', run: () => { window.kirbyAPI.openTaskPopup(); collapseNotchNow(); } },

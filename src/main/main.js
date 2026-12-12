@@ -21,6 +21,7 @@ let detailWindow = null;
 let pendingDetailItem = null;
 let mobileWindow = null;
 let settingsWindow = null;
+let winLabWindow = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -69,6 +70,8 @@ const lastSeenActive = new Map(); // processName.toLowerCase() -> timestamp
 const ignoredIdleApps = new Set();
 const snoozedForbiddenApps = new Set();
 const dismissedNotifIds = new Set();
+let prevWinTweaksBeforeMode = null;
+let prevTransparencyBeforeBattery = null;
 let prevChargingState = null;
 let prevAudioDeviceIds = null;
 let lastClipSignature = '';
@@ -206,20 +209,39 @@ async function runWatcherTick() {
   runtime.battery = snap.battery || runtime.battery;
   runtime.processes = snap.processes || [];
 
-  // Charger connect/disconnect alert + automatic battery power plan
+  // Charger connect/disconnect alert + real Windows 11 battery saver
   if (runtime.battery?.hasBattery) {
     const autoSaver = appData?.settings?.autoBatterySaver !== false;
+    const batNoTransp = appData?.settings?.batteryDisableTransparency !== false;
     if (prevChargingState === null && autoSaver && !runtime.battery.charging) {
       winBridge.setPowerPlan('saver');
+      if (batNoTransp) {
+        winBridge.getWindowsTweaks().then((tw) => {
+          if (tw && prevTransparencyBeforeBattery === null) prevTransparencyBeforeBattery = tw.transparency;
+          winBridge.setWindowsTweaks({ transparency: false });
+        }).catch(() => {});
+      }
+      pushKirbyNotification('Batería', `Sin cargador (${runtime.battery.percent}%) · Ahorro real activado`, '', 'battery');
     } else if (prevChargingState !== null && prevChargingState !== runtime.battery.charging) {
       let extra = '';
       if (autoSaver) {
         if (!runtime.battery.charging) {
           winBridge.setPowerPlan('saver');
-          extra = ' · Plan Ahorro';
+          if (batNoTransp) {
+            winBridge.getWindowsTweaks().then((tw) => {
+              if (tw && prevTransparencyBeforeBattery === null) prevTransparencyBeforeBattery = tw.transparency;
+              winBridge.setWindowsTweaks({ transparency: false });
+            }).catch(() => {});
+          }
+          extra = ' · Ahorro activado';
         } else {
           winBridge.setPowerPlan('balanced');
-          extra = ' · Plan Equilibrado';
+          if (prevTransparencyBeforeBattery !== null) {
+            const restore = prevTransparencyBeforeBattery;
+            prevTransparencyBeforeBattery = null;
+            winBridge.setWindowsTweaks({ transparency: restore });
+          }
+          extra = ' · Equilibrado';
         }
       }
       const msg = runtime.battery.charging
@@ -919,6 +941,36 @@ ipcMain.handle('settings:open-popup', () => {
   return true;
 });
 
+ipcMain.handle('winlab:open-popup', () => {
+  if (winLabWindow && !winLabWindow.isDestroyed()) {
+    winLabWindow.focus();
+    return true;
+  }
+  winLabWindow = new BrowserWindow({
+    width: 650,
+    height: 700,
+    center: true,
+    resizable: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Windows Lab · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  winLabWindow.loadFile(path.join(__dirname, '..', 'renderer', 'winlab-popup.html'));
+  winLabWindow.on('closed', () => {
+    winLabWindow = null;
+  });
+  return true;
+});
+
+ipcMain.handle('winlab:get', () => winBridge.getWindowsTweaks());
+ipcMain.handle('winlab:set', (_e, payload) => winBridge.setWindowsTweaks(payload));
+ipcMain.handle('winlab:restart-explorer', () => winBridge.restartExplorer());
+
 ipcMain.handle('modes:save', (_e, newModes) => {
   appData.modes = newModes;
   store.saveData(appData);
@@ -990,6 +1042,33 @@ ipcMain.handle('mode:activate', async (_e, modeId, sleepOptions) => {
     tasks.push(winBridge.killProcessesBatch(mode.closeApps.map((name) => ({ name }))));
   }
 
+  // Optional per-mode Windows 11 visual overrides (transparency, animations, taskbar auto-hide)
+  const winOverride = {};
+  if (mode.winTransparency === 'on') winOverride.transparency = true;
+  else if (mode.winTransparency === 'off') winOverride.transparency = false;
+  if (mode.winAnimations === 'on') winOverride.animations = true;
+  else if (mode.winAnimations === 'off') winOverride.animations = false;
+  if (mode.winAutoHideBar === 'on') winOverride.taskbarAutoHide = true;
+  else if (mode.winAutoHideBar === 'off') winOverride.taskbarAutoHide = false;
+
+  if (Object.keys(winOverride).length > 0) {
+    tasks.push((async () => {
+      if (!prevWinTweaksBeforeMode) {
+        const cur = await winBridge.getWindowsTweaks();
+        if (cur) prevWinTweaksBeforeMode = cur;
+      }
+      await winBridge.setWindowsTweaks(winOverride);
+    })());
+  } else if (prevWinTweaksBeforeMode) {
+    const restore = {
+      transparency: prevWinTweaksBeforeMode.transparency,
+      animations: prevWinTweaksBeforeMode.animations,
+      taskbarAutoHide: prevWinTweaksBeforeMode.taskbarAutoHide
+    };
+    prevWinTweaksBeforeMode = null;
+    tasks.push(winBridge.setWindowsTweaks(restore));
+  }
+
   if (mode.isSleepMode && sleepOptions) {
     if (sleepOptions.immediateUrl) {
       tasks.push(winBridge.openExternalTarget(sleepOptions.immediateUrl));
@@ -1014,6 +1093,15 @@ ipcMain.handle('mode:stop', async () => {
   runtime.procrastinationAlertApp = null;
   snoozedForbiddenApps.clear();
   await winBridge.setDoNotDisturb(false);
+  if (prevWinTweaksBeforeMode) {
+    const restore = {
+      transparency: prevWinTweaksBeforeMode.transparency,
+      animations: prevWinTweaksBeforeMode.animations,
+      taskbarAutoHide: prevWinTweaksBeforeMode.taskbarAutoHide
+    };
+    prevWinTweaksBeforeMode = null;
+    winBridge.setWindowsTweaks(restore).catch(() => {});
+  }
   broadcastState();
   return true;
 });

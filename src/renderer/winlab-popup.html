@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Windows Lab · Kirby Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #38bdf8;
+      --bg: #09090b;
+      --card: #121216;
+      --item: #1a1a20;
+      --item-hover: #24242c;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
+    ::-webkit-scrollbar { width: 0; height: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      min-height: 100vh;
+      user-select: none;
+    }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .head h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .head-sub { font-size: 12px; color: var(--muted); }
+    .head-btns { display: flex; gap: 7px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .lbl { font-size: 12px; color: #d4d4d8; font-weight: 500; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--item);
+      padding: 9px 12px;
+      border-radius: 13px;
+    }
+    .toggle-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .toggle-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .toggle-desc { font-size: 10.5px; color: var(--muted); }
+
+    .switch { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; background: #2c2c35; border-radius: 999px;
+      cursor: pointer; transition: background 0.18s;
+    }
+    .slider::before {
+      content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px;
+      background: #fff; border-radius: 50%; transition: transform 0.18s;
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    .seg-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg-btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--item);
+      color: #d4d4d8;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s;
+    }
+    .seg-btn:hover { background: var(--item-hover); }
+    .seg-btn.active { background: var(--accent); color: #000; border-color: transparent; font-weight: 700; }
+
+    .pill-btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--item);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    .pill-btn:hover { background: var(--item-hover); }
+    .pill-btn.accent { background: var(--accent); border-color: transparent; color: #000; font-weight: 700; }
+    .pill-btn.warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.35); color: #fcd34d; }
+
+    .footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .status-msg { font-size: 12px; color: #4ade80; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h2>🎨 Windows Lab</h2>
+      <div class="head-sub">Personaliza Windows 11 al instante, sin apps externas</div>
+    </div>
+    <div class="head-btns">
+      <button id="btn-sync-accent" class="pill-btn accent" title="Copia el color acento de Kirby a Windows">🎨 Sincronizar color</button>
+      <button id="btn-restart-explorer" class="pill-btn warn" title="Reinicia explorer.exe si Windows o el menú contextual lo necesitan">↻ Explorer</button>
+    </div>
+  </div>
+
+  <!-- 1. APARIENCIA -->
+  <div class="card">
+    <div class="card-title">✨ Apariencia y Rendimiento Visual</div>
+    <div class="grid-2">
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Modo Oscuro (Sistema)</span>
+          <span class="toggle-desc">Barra, Inicio y paneles</span>
+        </div>
+        <label class="switch"><input id="tw-dark-sys" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Modo Oscuro (Apps)</span>
+          <span class="toggle-desc">Explorador, Ajustes, apps</span>
+        </div>
+        <label class="switch"><input id="tw-dark-apps" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Transparencias Mica / Acrylic</span>
+          <span class="toggle-desc">Apagarla ahorra batería en portátil</span>
+        </div>
+        <label class="switch"><input id="tw-transparency" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Animaciones de ventanas</span>
+          <span class="toggle-desc">Apagarla acelera abrir/minimizar</span>
+        </div>
+        <label class="switch"><input id="tw-animations" type="checkbox" /><span class="slider"></span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. BARRA DE TAREAS -->
+  <div class="card">
+    <div class="card-title">📌 Barra de Tareas (Windows 11)</div>
+    <div class="grid-2">
+      <div class="field">
+        <span class="lbl">Alineación de iconos</span>
+        <div class="seg-row" id="align-group">
+          <button class="seg-btn" data-val="1">Centro</button>
+          <button class="seg-btn" data-val="0">Izquierda</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">Botón de Búsqueda</span>
+        <div class="seg-row" id="search-group">
+          <button class="seg-btn" data-val="0">Ocultar</button>
+          <button class="seg-btn" data-val="1">Icono</button>
+          <button class="seg-btn" data-val="2">Caja</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Auto-ocultar barra</span>
+          <span class="toggle-desc">Más pantalla libre al instante</span>
+        </div>
+        <label class="switch"><input id="tw-autohide" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Segundos en el reloj</span>
+          <span class="toggle-desc">Ej. 18:45:12 abajo a la derecha</span>
+        </div>
+        <label class="switch"><input id="tw-seconds" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Botón Widgets</span>
+          <span class="toggle-desc">Panel izquierdo del tiempo/noticias</span>
+        </div>
+        <label class="switch"><input id="tw-widgets" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Botón Vista de tareas</span>
+          <span class="toggle-desc">Escritorios virtuales en la barra</span>
+        </div>
+        <label class="switch"><input id="tw-taskview" type="checkbox" /><span class="slider"></span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. ESCRITORIO Y EXPLORADOR -->
+  <div class="card">
+    <div class="card-title">🗂️ Escritorio, Explorador y Batería</div>
+    <div class="grid-2">
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Mostrar iconos del escritorio</span>
+          <span class="toggle-desc">Apágalo en 1 clic al exponer/grabar</span>
+        </div>
+        <label class="switch"><input id="tw-desktop-icons" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Menú clic derecho clásico</span>
+          <span class="toggle-desc">Sin pulsar "Mostrar más opciones" (↻ Explorer)</span>
+        </div>
+        <label class="switch"><input id="tw-classic-menu" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Mostrar extensiones (.exe, .pdf)</span>
+          <span class="toggle-desc">Visible en el Explorador</span>
+        </div>
+        <label class="switch"><input id="tw-file-ext" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Mostrar archivos ocultos</span>
+          <span class="toggle-desc">AppData, .git, etc.</span>
+        </div>
+        <label class="switch"><input id="tw-hidden-files" type="checkbox" /><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <span class="toggle-name">🔋 Quitar transparencias automáticamente sin cargador</span>
+        <span class="toggle-desc">Al desenchufar activa Ahorro real + apaga transparencias; al enchufar restaura</span>
+      </div>
+      <label class="switch"><input id="tw-bat-notransp" type="checkbox" /><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span id="status-msg" class="status-msg"></span>
+    <button class="pill-btn" onclick="window.close()">Cerrar</button>
+  </div>
+
+  <script>
+    let kirbyAccent = '#38bdf8';
+
+    function showStatus(msg) {
+      const el = document.getElementById('status-msg');
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 2600);
+    }
+
+    function setGroup(id, val) {
+      document.querySelectorAll(`#${id} .seg-btn`).forEach((b) => {
+        b.classList.toggle('active', b.dataset.val === String(val));
+      });
+    }
+
+    function applyTweaksToUi(t) {
+      if (!t) return;
+      document.getElementById('tw-dark-sys').checked = Boolean(t.darkSystem);
+      document.getElementById('tw-dark-apps').checked = Boolean(t.darkApps);
+      document.getElementById('tw-transparency').checked = Boolean(t.transparency);
+      document.getElementById('tw-animations').checked = Boolean(t.animations);
+      document.getElementById('tw-autohide').checked = Boolean(t.taskbarAutoHide);
+      document.getElementById('tw-seconds').checked = Boolean(t.taskbarSeconds);
+      document.getElementById('tw-widgets').checked = Boolean(t.taskbarWidgets);
+      document.getElementById('tw-taskview').checked = Boolean(t.taskbarTaskView);
+      document.getElementById('tw-desktop-icons').checked = Boolean(t.desktopIcons);
+      document.getElementById('tw-classic-menu').checked = Boolean(t.classicContextMenu);
+      document.getElementById('tw-file-ext').checked = Boolean(t.fileExtensions);
+      document.getElementById('tw-hidden-files').checked = Boolean(t.hiddenFiles);
+      setGroup('align-group', t.taskbarAlign ?? 1);
+      setGroup('search-group', t.taskbarSearch ?? 1);
+    }
+
+    async function pushTweak(patch, msg = '✓ Aplicado en Windows') {
+      const next = await window.kirbyAPI.setWindowsTweaks(patch);
+      applyTweaksToUi(next);
+      showStatus(msg);
+    }
+
+    Promise.all([
+      window.kirbyAPI.getInitialState(),
+      window.kirbyAPI.getWindowsTweaks()
+    ]).then(([st, tw]) => {
+      const accent = st?.data?.settings?.pillColor || '#38bdf8';
+      kirbyAccent = accent;
+      document.documentElement.style.setProperty('--accent', accent);
+      document.getElementById('tw-bat-notransp').checked = st?.data?.settings?.batteryDisableTransparency !== false;
+      applyTweaksToUi(tw);
+    });
+
+    document.getElementById('tw-dark-sys').onchange = (e) => pushTweak({ darkSystem: e.target.checked });
+    document.getElementById('tw-dark-apps').onchange = (e) => pushTweak({ darkApps: e.target.checked });
+    document.getElementById('tw-transparency').onchange = (e) => pushTweak({ transparency: e.target.checked });
+    document.getElementById('tw-animations').onchange = (e) => pushTweak({ animations: e.target.checked });
+    document.getElementById('tw-autohide').onchange = (e) => pushTweak({ taskbarAutoHide: e.target.checked });
+    document.getElementById('tw-seconds').onchange = (e) => pushTweak({ taskbarSeconds: e.target.checked });
+    document.getElementById('tw-widgets').onchange = (e) => pushTweak({ taskbarWidgets: e.target.checked });
+    document.getElementById('tw-taskview').onchange = (e) => pushTweak({ taskbarTaskView: e.target.checked });
+    document.getElementById('tw-desktop-icons').onchange = (e) => pushTweak({ desktopIcons: e.target.checked });
+    document.getElementById('tw-classic-menu').onchange = (e) => pushTweak({ classicContextMenu: e.target.checked }, '✓ Aplicado (pulsa ↻ Explorer para activar)');
+    document.getElementById('tw-file-ext').onchange = (e) => pushTweak({ fileExtensions: e.target.checked });
+    document.getElementById('tw-hidden-files').onchange = (e) => pushTweak({ hiddenFiles: e.target.checked });
+
+    document.getElementById('tw-bat-notransp').onchange = async (e) => {
+      await window.kirbyAPI.saveSettings({ batteryDisableTransparency: e.target.checked });
+      showStatus(e.target.checked ? '✓ Auto-transparencia en batería ON' : 'Auto-transparencia en batería OFF');
+    };
+
+    document.querySelectorAll('#align-group .seg-btn').forEach((b) => {
+      b.onclick = () => pushTweak({ taskbarAlign: Number(b.dataset.val) });
+    });
+    document.querySelectorAll('#search-group .seg-btn').forEach((b) => {
+      b.onclick = () => pushTweak({ taskbarSearch: Number(b.dataset.val) });
+    });
+
+    document.getElementById('btn-sync-accent').onclick = () => pushTweak({ accentHex: kirbyAccent }, `✓ Color ${kirbyAccent} aplicado a Windows`);
+    document.getElementById('btn-restart-explorer').onclick = async () => {
+      showStatus('Reiniciando Explorer...');
+      const next = await window.kirbyAPI.restartExplorer();
+      applyTweaksToUi(next);
+      showStatus('✓ Explorer reiniciado');
+    };
+  </script>
+</body>
+</html>

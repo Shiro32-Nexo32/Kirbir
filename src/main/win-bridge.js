@@ -10,6 +10,7 @@ const LAUNCH_SCRIPT = path.join(__dirname, 'win-launch.ps1');
 const STATS_SCRIPT = path.join(__dirname, 'win-stats.ps1');
 const WIN_MOVE_SCRIPT = path.join(__dirname, 'win-window-move.ps1');
 const WIN_INPUT_SCRIPT = path.join(__dirname, 'win-input.ps1');
+const WIN_TWEAK_SCRIPT = path.join(__dirname, 'win-tweak.ps1');
 const DAEMON_SCRIPT = path.join(__dirname, 'win-daemon.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
 const DOWNLOADS_SCRIPT = path.join(__dirname, 'win-downloads.py');
@@ -401,10 +402,28 @@ async function setPowerPlan(plan) {
   const guid = guids[plan];
   if (!guid) return;
   try {
-    await daemonCall('set_power_plan', { guid }, 3000);
+    await daemonCall('set_power_plan', { plan, guid }, 4000);
     return;
   } catch {}
   await runPowerShellCmd(`powercfg /setactive ${guid}`);
+}
+
+async function getWindowsTweaks() {
+  const raw = await runPowerShellFile(WIN_TWEAK_SCRIPT, ['-Action', 'get'], 8000);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+async function setWindowsTweaks(payload = {}) {
+  const raw = await runPowerShellFile(WIN_TWEAK_SCRIPT, ['-Action', 'set', '-PayloadJson', JSON.stringify(payload)], 8000);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+async function restartExplorer() {
+  const raw = await runPowerShellFile(WIN_TWEAK_SCRIPT, ['-Action', 'restart_explorer'], 8000);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
 }
 
 async function launchAppsBatch(appTargets) {
@@ -608,6 +627,9 @@ module.exports = {
   openWifiSettings,
   setScreenBrightness,
   setPowerPlan,
+  getWindowsTweaks,
+  setWindowsTweaks,
+  restartExplorer,
   launchAppTarget,
   launchAppsBatch,
   killProcessByNameOrPid,

@@ -42,6 +42,7 @@ public class KirbyDaemonNative {
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT lpPoint);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, int dx, int dy, int dwData, UIntPtr dwExtraInfo);
+    [DllImport("powrprof.dll", EntryPoint="PowerSetActiveOverlayScheme")] public static extern uint PowerSetActiveOverlayScheme(Guid OverlaySchemeGuid);
 
     public static void SendMediaKey(string key) {
         byte vk = 0;
@@ -704,10 +705,28 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
                 $data = $true
             }
             "set_power_plan" {
+                $plan = [string]$p.plan
                 $guid = [string]$p.guid
-                if ($guid -match '^[0-9a-fA-F-]+$') {
+                $existing = (& powercfg /list 2>$null) -join "`n"
+                if ($guid -match '^[0-9a-fA-F-]+$' -and $existing -match [regex]::Escape($guid)) {
                     & powercfg /setactive $guid | Out-Null
                 }
+                # Windows 11 Modern Standby: apply Overlay Power Mode + Energy Saver threshold
+                $overlay = [Guid]::Empty
+                $esThresh = 20
+                if ($plan -eq "saver") {
+                    $overlay = [Guid]"961cc777-2547-4f9d-8174-7d86181b8a7a"
+                    $esThresh = 100
+                } elseif ($plan -eq "high") {
+                    $overlay = [Guid]"ded574b5-45a0-4f42-8737-46345c09c238"
+                    $esThresh = 20
+                } else {
+                    $overlay = [Guid]::Empty
+                    $esThresh = 20
+                }
+                try { [void][KirbyDaemonNative]::PowerSetActiveOverlayScheme($overlay) } catch {}
+                & powercfg /setdcvalueindex SCHEME_CURRENT SUB_ENERGYSAVER ESBATTTHRESHOLD $esThresh | Out-Null
+                & powercfg /setactive SCHEME_CURRENT | Out-Null
                 $data = $true
             }
             default {
