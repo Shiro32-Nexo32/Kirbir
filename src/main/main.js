@@ -22,6 +22,7 @@ let pendingDetailItem = null;
 let mobileWindow = null;
 let settingsWindow = null;
 let winLabWindow = null;
+let bluetoothWindow = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -379,12 +380,14 @@ async function runWatcherTick() {
       const fresh = filteredNotifs.find((n) => !seenWinNotifIds.has(n.id));
       for (const n of filteredNotifs) seenWinNotifIds.add(n.id);
       if (fresh && mainWindow && !mainWindow.isDestroyed()) {
+        const textJoin = `${fresh.app || ''} ${fresh.title || ''} ${fresh.body || ''}`.toLowerCase();
+        const isBtIncoming = /bluetooth|emparejar|pair|solicitud de conexi|device to pair|add a device/.test(textJoin);
         const label = fresh.app ? `${fresh.app}: ${fresh.title}` : fresh.title;
         mainWindow.webContents.send('alert:push', {
-          type: 'notif',
+          type: isBtIncoming ? 'bt-incoming' : 'notif',
           title: label,
           body: fresh.body || '',
-          mood: 'auch'
+          mood: isBtIncoming ? 'chill' : 'auch'
         });
       }
     }
@@ -970,6 +973,38 @@ ipcMain.handle('winlab:open-popup', () => {
 ipcMain.handle('winlab:get', () => winBridge.getWindowsTweaks());
 ipcMain.handle('winlab:set', (_e, payload) => winBridge.setWindowsTweaks(payload));
 ipcMain.handle('winlab:restart-explorer', () => winBridge.restartExplorer());
+
+ipcMain.handle('bt:open-popup', () => {
+  if (bluetoothWindow && !bluetoothWindow.isDestroyed()) {
+    bluetoothWindow.focus();
+    return true;
+  }
+  bluetoothWindow = new BrowserWindow({
+    width: 560,
+    height: 600,
+    center: true,
+    resizable: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Bluetooth · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  bluetoothWindow.loadFile(path.join(__dirname, '..', 'renderer', 'bluetooth-popup.html'));
+  bluetoothWindow.on('closed', () => {
+    bluetoothWindow = null;
+  });
+  return true;
+});
+
+ipcMain.handle('bt:list-paired', () => winBridge.listPairedBluetooth());
+ipcMain.handle('bt:connect', (_e, address) => winBridge.connectBluetoothDevice(address));
+ipcMain.handle('bt:disconnect', (_e, address) => winBridge.disconnectBluetoothDevice(address));
+ipcMain.handle('bt:scan-nearby', () => winBridge.scanNearbyBluetooth());
+ipcMain.handle('bt:pair', (_e, deviceId) => winBridge.pairBluetoothDevice(deviceId));
 
 ipcMain.handle('modes:save', (_e, newModes) => {
   appData.modes = newModes;

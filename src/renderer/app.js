@@ -1348,7 +1348,11 @@ document.getElementById('btn-quick-wifi').onclick = async () => {
   await window.kirbyAPI.toggleWifi();
   refreshQuickAndAudio();
 };
-document.getElementById('btn-quick-bt').onclick = () => window.kirbyAPI.openBluetoothSettings();
+document.getElementById('btn-quick-bt').onclick = () => {
+  window.kirbyAPI.openBluetoothPopup();
+  setUiMode(getIdleBaseMode());
+  window.kirbyAPI.setIgnoreMouse(true);
+};
 document.getElementById('btn-quick-dnd').onclick = async () => {
   const isOn = document.getElementById('btn-quick-dnd').classList.contains('is-on');
   await window.kirbyAPI.toggleDnd(!isOn);
@@ -1633,6 +1637,17 @@ window.kirbyAPI.onAlert((alert) => {
     if (soundOn) window.playAlertSound(vol);
     triggerKirbyActivity({ icon: '⏰', title: alert.title || 'Alarma', sub: 'Ahora', mood: 'angry', durationMs: 6500 });
     showToastWithKirby(alert.title || '⏰ ¡Recordatorio!', 'angry');
+  } else if (alert?.type === 'bt-incoming') {
+    if (soundOn) window.playNotifChime(vol);
+    triggerKirbyActivity({
+      icon: '🦷',
+      title: alert.title || 'Bluetooth',
+      sub: 'Conexión BT',
+      mood: 'chill',
+      durationMs: 7500,
+      onClick: () => window.kirbyAPI.openBluetoothPopup()
+    });
+    showToastWithKirby(`🦷 ${alert.title || 'Solicitud Bluetooth'}`, 'chill', () => window.kirbyAPI.openBluetoothPopup());
   } else if (alert?.type === 'notif') {
     if (soundOn) window.playNotifChime(vol);
     triggerKirbyActivity({
@@ -1840,6 +1855,7 @@ function buildSpotlightResults(query) {
     { kw: 'parar stop modo', icon: '⏹️', title: 'Parar modo activo', sub: 'Modos', run: async () => { await window.kirbyAPI.stopMode(); closeSpotlight(); } },
     { kw: 'ajustes configuracion settings', icon: '⚙️', title: 'Abrir Ajustes', sub: 'Pop-up', run: () => { window.kirbyAPI.openSettingsPopup(); collapseNotchNow(); } },
     { kw: 'windows lab personalizar barra oscuro iconos transparencias animaciones', icon: '🎨', title: 'Windows Lab (Personalizar Win11)', sub: 'Pop-up', run: () => { window.kirbyAPI.openWinLabPopup(); collapseNotchNow(); } },
+    { kw: 'bluetooth bt cascos auriculares emparejar conectar', icon: '🦷', title: 'Bluetooth (Dispositivos y conectar)', sub: 'Pop-up', run: () => { window.kirbyAPI.openBluetoothPopup(); collapseNotchNow(); } },
     { kw: 'stats estadisticas cpu ram gpu', icon: '📊', title: 'Estadísticas del PC', sub: 'Pop-up', run: () => { window.kirbyAPI.openStatsPopup(); collapseNotchNow(); } },
     { kw: 'qr movil telefono remote', icon: '📱', title: 'Abrir Kirby Mobile QR', sub: 'Pop-up', run: () => { window.kirbyAPI.openMobilePopup(); collapseNotchNow(); } },
     { kw: 'tarea alarma recordatorio nueva', icon: '✅', title: 'Nueva tarea / alarma', sub: 'Pop-up', run: () => { window.kirbyAPI.openTaskPopup(); collapseNotchNow(); } },

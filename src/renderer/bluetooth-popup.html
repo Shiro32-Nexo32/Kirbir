@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Bluetooth · Kirby Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #38bdf8;
+      --bg: #09090b;
+      --card: #121216;
+      --item: #1a1a20;
+      --item-hover: #24242c;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
+    ::-webkit-scrollbar { width: 0; height: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      min-height: 100vh;
+      user-select: none;
+    }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .head h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .head-sub { font-size: 12px; color: var(--muted); }
+    .head-btns { display: flex; gap: 7px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .dev-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 215px;
+      overflow-y: auto;
+    }
+    .dev-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--item);
+      padding: 9px 12px;
+      border-radius: 13px;
+    }
+    .dev-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .dev-ico { font-size: 17px; flex-shrink: 0; }
+    .dev-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .dev-name { font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dev-state { font-size: 10.5px; color: var(--muted); }
+    .dev-state.on { color: #4ade80; font-weight: 600; }
+
+    .pill-btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--item-hover);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .pill-btn:hover { background: #2e2e38; }
+    .pill-btn.accent { background: var(--accent); border-color: transparent; color: #000; font-weight: 700; }
+    .pill-btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .pill-btn:disabled { opacity: 0.5; cursor: wait; }
+
+    .empty { font-size: 12px; color: var(--muted); padding: 10px 4px; text-align: center; }
+
+    .footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .status-msg { font-size: 12px; color: #4ade80; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h2>🦷 Bluetooth</h2>
+      <div class="head-sub">Dispositivos conocidos, conexión rápida y cercanos</div>
+    </div>
+    <div class="head-btns">
+      <button id="btn-refresh" class="pill-btn">↻ Actualizar</button>
+      <button id="btn-win-bt" class="pill-btn">⚙️ Win11 BT</button>
+    </div>
+  </div>
+
+  <!-- 1. CONOCIDOS -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">📋 Dispositivos que este PC conoce</span>
+      <span id="paired-count" class="head-sub">0</span>
+    </div>
+    <div id="paired-list" class="dev-list">
+      <div class="empty">Cargando dispositivos conocidos...</div>
+    </div>
+  </div>
+
+  <!-- 2. CERCANOS / EMPAREJAR -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">📡 Dispositivos cercanos / Quieren conectarse</span>
+      <button id="btn-scan" class="pill-btn accent">Buscar cercanos</button>
+    </div>
+    <div id="nearby-list" class="dev-list">
+      <div class="empty">Pulsa "Buscar cercanos" para ver dispositivos visibles ahora mismo (móviles, cascos, mandos...).</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span id="status-msg" class="status-msg"></span>
+    <button class="pill-btn" onclick="window.close()">Cerrar</button>
+  </div>
+
+  <script>
+    const KIND_ICON = { audio: '🎧', phone: '📱', peripheral: '🎮', other: '🦷' };
+
+    function showStatus(msg) {
+      const el = document.getElementById('status-msg');
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3000);
+    }
+
+    async function loadPaired() {
+      const box = document.getElementById('paired-list');
+      const devs = await window.kirbyAPI.listPairedBluetooth();
+      document.getElementById('paired-count').textContent = `${devs.length} guardados`;
+      box.innerHTML = '';
+      if (!devs.length) {
+        box.innerHTML = '<div class="empty">No hay dispositivos Bluetooth emparejados o el Bluetooth está apagado.</div>';
+        return;
+      }
+      devs.forEach((d) => {
+        const row = document.createElement('div');
+        row.className = 'dev-row';
+        const left = document.createElement('div');
+        left.className = 'dev-left';
+        left.innerHTML = `<span class="dev-ico">${KIND_ICON[d.kind] || '🦷'}</span>`;
+        const meta = document.createElement('div');
+        meta.className = 'dev-meta';
+        const name = document.createElement('span');
+        name.className = 'dev-name';
+        name.textContent = d.name;
+        const st = document.createElement('span');
+        st.className = 'dev-state' + (d.connected ? ' on' : '');
+        st.textContent = d.connected ? '● Conectado' : '○ Desconectado';
+        meta.append(name, st);
+        left.appendChild(meta);
+
+        const btn = document.createElement('button');
+        btn.className = 'pill-btn ' + (d.connected ? 'danger' : 'accent');
+        btn.textContent = d.connected ? 'Desconectar' : 'Conectar';
+        btn.onclick = async () => {
+          btn.disabled = true;
+          btn.textContent = d.connected ? 'Desconectando...' : 'Conectando...';
+          if (d.connected) {
+            await window.kirbyAPI.disconnectBluetooth(d.address);
+            showStatus(`Desconectado: ${d.name}`);
+          } else {
+            const res = await window.kirbyAPI.connectBluetooth(d.address);
+            showStatus(res?.ok ? `Conectado: ${d.name}` : `Abriendo Windows BT para ${d.name}`);
+          }
+          setTimeout(loadPaired, 1200);
+        };
+        row.append(left, btn);
+        box.appendChild(row);
+      });
+    }
+
+    document.getElementById('btn-scan').onclick = async () => {
+      const scanBtn = document.getElementById('btn-scan');
+      const box = document.getElementById('nearby-list');
+      scanBtn.disabled = true;
+      scanBtn.textContent = 'Buscando (9s)...';
+      box.innerHTML = '<div class="empty">Escaneando dispositivos Bluetooth visibles cerca...</div>';
+      const found = await window.kirbyAPI.scanNearbyBluetooth();
+      scanBtn.disabled = false;
+      scanBtn.textContent = 'Buscar cercanos';
+      box.innerHTML = '';
+      if (!found.length) {
+        box.innerHTML = '<div class="empty">No se detectaron dispositivos nuevos en modo visible. Pon el otro dispositivo en modo emparejamiento e inténtalo de nuevo.</div>';
+        return;
+      }
+      found.forEach((d) => {
+        const row = document.createElement('div');
+        row.className = 'dev-row';
+        const left = document.createElement('div');
+        left.className = 'dev-left';
+        left.innerHTML = `<span class="dev-ico">📡</span>`;
+        const meta = document.createElement('div');
+        meta.className = 'dev-meta';
+        const name = document.createElement('span');
+        name.className = 'dev-name';
+        name.textContent = d.name;
+        const st = document.createElement('span');
+        st.className = 'dev-state';
+        st.textContent = d.canPair ? 'Listo para emparejar' : 'Detectado cerca';
+        meta.append(name, st);
+        left.appendChild(meta);
+
+        const btn = document.createElement('button');
+        btn.className = 'pill-btn accent';
+        btn.textContent = 'Emparejar';
+        btn.onclick = async () => {
+          btn.disabled = true;
+          btn.textContent = 'Emparejando...';
+          const res = await window.kirbyAPI.pairBluetooth(d.id);
+          showStatus(res?.ok ? `✓ Emparejado: ${d.name}` : `Confirma en Windows si pide PIN`);
+          btn.disabled = false;
+          btn.textContent = 'Emparejar';
+          setTimeout(loadPaired, 1200);
+        };
+        row.append(left, btn);
+        box.appendChild(row);
+      });
+    };
+
+    document.getElementById('btn-refresh').onclick = loadPaired;
+    document.getElementById('btn-win-bt').onclick = () => window.kirbyAPI.openBluetoothSettings();
+
+    window.kirbyAPI.getInitialState().then((st) => {
+      const accent = st?.data?.settings?.pillColor || '#38bdf8';
+      document.documentElement.style.setProperty('--accent', accent);
+    });
+    loadPaired();
+  </script>
+</body>
+</html>

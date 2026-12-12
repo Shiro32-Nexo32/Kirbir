@@ -11,6 +11,7 @@ const STATS_SCRIPT = path.join(__dirname, 'win-stats.ps1');
 const WIN_MOVE_SCRIPT = path.join(__dirname, 'win-window-move.ps1');
 const WIN_INPUT_SCRIPT = path.join(__dirname, 'win-input.ps1');
 const WIN_TWEAK_SCRIPT = path.join(__dirname, 'win-tweak.ps1');
+const WIN_BT_SCRIPT = path.join(__dirname, 'win-bluetooth.ps1');
 const DAEMON_SCRIPT = path.join(__dirname, 'win-daemon.ps1');
 const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
 const DOWNLOADS_SCRIPT = path.join(__dirname, 'win-downloads.py');
@@ -426,6 +427,42 @@ async function restartExplorer() {
   try { return JSON.parse(raw); } catch { return null; }
 }
 
+async function listPairedBluetooth() {
+  const raw = await runPowerShellFile(WIN_BT_SCRIPT, ['-Action', 'list_paired'], 10000);
+  if (!raw) return [];
+  try { return toArray(JSON.parse(raw)); } catch { return []; }
+}
+
+async function connectBluetoothDevice(address) {
+  const raw = await runPowerShellFile(WIN_BT_SCRIPT, ['-Action', 'connect', '-Address', String(address || '')], 10000);
+  let ok = false;
+  try { ok = Boolean(JSON.parse(raw)?.ok); } catch {}
+  if (!ok) await openBluetoothSettings();
+  return { ok };
+}
+
+async function disconnectBluetoothDevice(address) {
+  const raw = await runPowerShellFile(WIN_BT_SCRIPT, ['-Action', 'disconnect', '-Address', String(address || '')], 10000);
+  let ok = false;
+  try { ok = Boolean(JSON.parse(raw)?.ok); } catch {}
+  if (!ok) await openBluetoothSettings();
+  return { ok };
+}
+
+async function scanNearbyBluetooth() {
+  const raw = await runPowerShellFile(WIN_BT_SCRIPT, ['-Action', 'scan_nearby'], 14000);
+  if (!raw) return [];
+  try { return toArray(JSON.parse(raw)); } catch { return []; }
+}
+
+async function pairBluetoothDevice(deviceId) {
+  const raw = await runPowerShellFile(WIN_BT_SCRIPT, ['-Action', 'pair', '-DeviceId', String(deviceId || '')], 15000);
+  let ok = false;
+  try { ok = Boolean(JSON.parse(raw)?.ok); } catch {}
+  if (!ok) await openBluetoothSettings();
+  return { ok };
+}
+
 async function launchAppsBatch(appTargets) {
   const list = (Array.isArray(appTargets) ? appTargets : [appTargets])
     .map((s) => String(s || '').trim())
@@ -630,6 +667,11 @@ module.exports = {
   getWindowsTweaks,
   setWindowsTweaks,
   restartExplorer,
+  listPairedBluetooth,
+  connectBluetoothDevice,
+  disconnectBluetoothDevice,
+  scanNearbyBluetooth,
+  pairBluetoothDevice,
   launchAppTarget,
   launchAppsBatch,
   killProcessByNameOrPid,
