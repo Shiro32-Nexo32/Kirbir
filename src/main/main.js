@@ -801,6 +801,7 @@ function createTray() {
       click: () => {
         globalShortcut.unregisterAll();
         winBridge.shutdownDaemon();
+        app.releaseSingleInstanceLock();
         app.relaunch({ args: [app.getAppPath()] });
         app.exit(0);
       }
@@ -1160,6 +1161,7 @@ ipcMain.handle('system:panic', () => winBridge.minimizeAllWindows());
 ipcMain.handle('app:relaunch', () => {
   globalShortcut.unregisterAll();
   winBridge.shutdownDaemon();
+  app.releaseSingleInstanceLock();
   app.relaunch({ args: [app.getAppPath()] });
   app.exit(0);
 });
