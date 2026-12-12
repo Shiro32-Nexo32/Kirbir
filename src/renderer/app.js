@@ -91,10 +91,19 @@ function shouldShowPill() {
     (!activeMode.dockMode || activeMode.dockMode === 'inherit') &&
     effDock === 'smart'
   );
+  const hasLiveMediaProgress = Boolean(
+    runtime.nowPlaying &&
+    typeof runtime.nowPlaying === 'object' &&
+    runtime.nowPlaying.isPlaying &&
+    runtime.nowPlaying.durSec > 0 &&
+    effDock !== 'hairline' &&
+    !(activeMode && activeMode.dockMode === 'smart')
+  );
   const lowBat = runtime.battery?.hasBattery && !runtime.battery.charging && runtime.battery.percent <= (data.settings.batteryThreshold || 20);
   const hasLiveActivity = Boolean((liveNotifBanner && Date.now() < liveNotifBanner.until) || runtime.activeDownload);
   return Boolean(
     hasLiveActivity ||
+    hasLiveMediaProgress ||
     modeForcesPill ||
     runtime.sleepTimerRemaining > 0 ||
     runtime.pomodoroRemaining > 0 ||
@@ -293,6 +302,30 @@ function renderTopViews() {
   if (runtime.upcomingEvent) subEl.textContent = runtime.upcomingEvent.title;
   else if (npText) subEl.textContent = npText;
   else subEl.textContent = '';
+
+  // Liquid left-to-right progress bar inside the pill
+  let liquidPct = -1;
+  if (activeDl && typeof activeDl.percent === 'number' && activeDl.percent >= 0) {
+    liquidPct = activeDl.percent;
+  } else if (runtime.pomodoroTotal > 0 && runtime.pomodoroRemaining > 0) {
+    liquidPct = ((runtime.pomodoroTotal - runtime.pomodoroRemaining) / runtime.pomodoroTotal) * 100;
+  } else if (runtime.sleepTimerTotal > 0 && runtime.sleepTimerRemaining > 0) {
+    liquidPct = ((runtime.sleepTimerTotal - runtime.sleepTimerRemaining) / runtime.sleepTimerTotal) * 100;
+  } else if (activeMode && activeMode.rewardMinutes > 0 && runtime.elapsedSeconds > 0) {
+    liquidPct = Math.min(100, (runtime.elapsedSeconds / (activeMode.rewardMinutes * 60)) * 100);
+  } else if (np && typeof np === 'object' && np.durSec > 0) {
+    liquidPct = Math.min(100, Math.max(0, (np.posSec / np.durSec) * 100));
+  }
+  const liqEl = document.getElementById('pill-liquid-fill');
+  if (liqEl) {
+    if (liquidPct >= 0) {
+      liqEl.style.width = `${Math.max(2, Math.min(100, liquidPct)).toFixed(1)}%`;
+      liqEl.classList.add('active');
+    } else {
+      liqEl.style.width = '0%';
+      liqEl.classList.remove('active');
+    }
+  }
 
   const callEl = document.getElementById('pill-call');
   if (callEl) callEl.classList.toggle('hidden', !runtime.inCall);

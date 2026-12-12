@@ -34,6 +34,7 @@ const runtime = {
   elapsedSeconds: 0,
   rewardAchieved: false,
   sleepTimerRemaining: 0,
+  sleepTimerTotal: 0,
   sleepTimerAction: null,
   sleepTimerUrl: '',
   pomodoroRemaining: 0,
@@ -439,6 +440,7 @@ function startTimers() {
       if (runtime.sleepTimerRemaining === 0) {
         const action = runtime.sleepTimerAction;
         const url = runtime.sleepTimerUrl;
+        runtime.sleepTimerTotal = 0;
         runtime.sleepTimerAction = null;
         runtime.sleepTimerUrl = '';
         winBridge.executeSleepAction(action, url);
@@ -1122,6 +1124,7 @@ ipcMain.handle('mode:activate', async (_e, modeId, sleepOptions) => {
       tasks.push(winBridge.openExternalTarget(sleepOptions.immediateUrl));
     }
     if (sleepOptions.minutes > 0 && sleepOptions.action && sleepOptions.action !== 'none') {
+      runtime.sleepTimerTotal = sleepOptions.minutes * 60;
       runtime.sleepTimerRemaining = sleepOptions.minutes * 60;
       runtime.sleepTimerAction = sleepOptions.action;
       runtime.sleepTimerUrl = sleepOptions.actionUrl || '';
@@ -1156,6 +1159,7 @@ ipcMain.handle('mode:stop', async () => {
 
 ipcMain.handle('sleep:cancel', () => {
   runtime.sleepTimerRemaining = 0;
+  runtime.sleepTimerTotal = 0;
   runtime.sleepTimerAction = null;
   runtime.sleepTimerUrl = '';
   broadcastState();
