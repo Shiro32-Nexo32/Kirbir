@@ -780,6 +780,8 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   right: 0;
   top: 28px;
   width: 170px;
+  max-height: 150px;
+  overflow-y: auto;
   background: #141418;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
@@ -790,6 +792,7 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   z-index: 20;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
 }
+.modes-dropdown::-webkit-scrollbar { width: 0; height: 0; }
 
 .modes-drop-item {
   width: 100%;
@@ -914,7 +917,18 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
 .pomo-row { display: flex; align-items: center; gap: 6px; }
 .pomo-row input { width: 42px; text-align: center; }
 
-.mode-pills-grid { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+.mode-pills-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: flex-start;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.mode-pills-grid::-webkit-scrollbar { width: 0; height: 0; }
+.modes-col { overflow: hidden; }
 .mode-pill {
   background: var(--item-bg);
   padding: 6px 11px;

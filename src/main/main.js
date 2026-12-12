@@ -79,6 +79,7 @@ let lastClipSignature = '';
 
 const KIRBY_DIR = path.join(__dirname, '..', '..', 'assets', 'kirby');
 const SOUNDS_DIR = path.join(__dirname, '..', '..', 'assets', 'sounds');
+const KIRBY_ICON_PATH = path.join(KIRBY_DIR, 'kirby-icon.png');
 
 function getSoundAssets() {
   const names = ['mode-change', 'reward', 'alert'];
@@ -734,10 +735,17 @@ async function syncGoogleCalendarEvents() {
   }
 }
 
+function getAppIconPath() {
+  if (fs.existsSync(KIRBY_ICON_PATH)) return KIRBY_ICON_PATH;
+  const fallback = path.join(KIRBY_DIR, 'kirby-idle.gif');
+  return fs.existsSync(fallback) ? fallback : undefined;
+}
+
 function createWindow() {
   const bounds = getOverlayBounds();
   mainWindow = new BrowserWindow({
     ...bounds,
+    icon: getAppIconPath(),
     frame: false,
     transparent: true,
     alwaysOnTop: true,
@@ -780,10 +788,10 @@ function createWindow() {
 
 function createTray() {
   if (tray) return;
-  const iconPath = path.join(KIRBY_DIR, 'kirby-idle.gif');
+  const iconPath = getAppIconPath();
   let icon = nativeImage.createEmpty();
-  if (fs.existsSync(iconPath)) {
-    icon = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
+  if (iconPath) {
+    icon = nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32 });
   }
   tray = new Tray(icon);
   tray.setToolTip('Kirby Island');
@@ -927,6 +935,7 @@ ipcMain.handle('settings:open-popup', () => {
   settingsWindow = new BrowserWindow({
     width: 620,
     height: 675,
+    icon: getAppIconPath(),
     center: true,
     resizable: true,
     autoHideMenuBar: true,
@@ -953,6 +962,7 @@ ipcMain.handle('winlab:open-popup', () => {
   winLabWindow = new BrowserWindow({
     width: 650,
     height: 700,
+    icon: getAppIconPath(),
     center: true,
     resizable: true,
     autoHideMenuBar: true,
@@ -983,6 +993,7 @@ ipcMain.handle('bt:open-popup', () => {
   bluetoothWindow = new BrowserWindow({
     width: 560,
     height: 600,
+    icon: getAppIconPath(),
     center: true,
     resizable: true,
     autoHideMenuBar: true,
@@ -1025,6 +1036,7 @@ ipcMain.handle('modes:open-editor', (_e, modeId) => {
   modeEditorWindow = new BrowserWindow({
     width: 560,
     height: 700,
+    icon: getAppIconPath(),
     center: true,
     resizable: true,
     autoHideMenuBar: true,
@@ -1305,6 +1317,7 @@ ipcMain.handle('stats:open-popup', () => {
   statsWindow = new BrowserWindow({
     width: 460,
     height: 430,
+    icon: getAppIconPath(),
     center: true,
     resizable: false,
     autoHideMenuBar: true,
@@ -1329,6 +1342,7 @@ ipcMain.handle('tasks:open-popup', () => {
   taskWindow = new BrowserWindow({
     width: 460,
     height: 390,
+    icon: getAppIconPath(),
     center: true,
     resizable: false,
     autoHideMenuBar: true,
@@ -1355,6 +1369,7 @@ ipcMain.handle('detail:open-popup', (_e, payload) => {
   detailWindow = new BrowserWindow({
     width: 480,
     height: 430,
+    icon: getAppIconPath(),
     center: true,
     resizable: true,
     autoHideMenuBar: true,
@@ -1382,6 +1397,7 @@ function openMobilePopupWindow() {
   mobileWindow = new BrowserWindow({
     width: 410,
     height: 410,
+    icon: getAppIconPath(),
     center: true,
     resizable: false,
     autoHideMenuBar: true,
