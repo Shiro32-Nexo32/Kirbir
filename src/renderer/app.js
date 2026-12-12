@@ -13,8 +13,66 @@ let liveNotifBanner = null; // { title, sub, mood, icon, until }
 let liveNotifTimer = null;
 let sessionDockOverride = null; // temporary in-island override while a mode is active
 let lastTrackedModeId = null;
-let lastMediaSyncAt = 0;
-let lastMediaSyncKey = '';
+const smoothMedia = {
+  trackKey: '',
+  basePos: 0,
+  syncedAt: 0,
+  lastServerPos: -1,
+  lastPct: 0
+};
+
+function getSmoothMediaPos(npObj) {
+  if (!npObj || typeof npObj !== 'object' || !(npObj.durSec > 0)) return 0;
+  if (!npObj.isPlaying) return Math.min(npObj.durSec, Math.max(0, npObj.posSec || 0));
+  const elapsed = smoothMedia.syncedAt > 0 ? Math.max(0, (Date.now() - smoothMedia.syncedAt) / 1000) : 0;
+  return Math.min(npObj.durSec, Math.max(0, smoothMedia.basePos + elapsed));
+}
+
+function syncSmoothMedia(npObj) {
+  if (!npObj || typeof npObj !== 'object' || !(npObj.durSec > 0)) {
+    smoothMedia.trackKey = '';
+    smoothMedia.basePos = 0;
+    smoothMedia.syncedAt = 0;
+    smoothMedia.lastServerPos = -1;
+    smoothMedia.lastPct = 0;
+    return;
+  }
+  const key = `${npObj.title || ''}|${npObj.artist || ''}|${npObj.durSec}`;
+  const srvPos = Number(npObj.posSec) || 0;
+  const now = Date.now();
+
+  if (key !== smoothMedia.trackKey) {
+    smoothMedia.trackKey = key;
+    smoothMedia.basePos = srvPos;
+    smoothMedia.syncedAt = now;
+    smoothMedia.lastServerPos = srvPos;
+    smoothMedia.lastPct = 0;
+    return;
+  }
+
+  // If paused, hold exact position
+  if (!npObj.isPlaying) {
+    smoothMedia.basePos = srvPos;
+    smoothMedia.syncedAt = now;
+    smoothMedia.lastServerPos = srvPos;
+    return;
+  }
+
+  // Re-sync only when Windows SMTC actually advances or user seeks (>3.5s jump)
+  const currentEst = getSmoothMediaPos(npObj);
+  const diff = srvPos - currentEst;
+  if (srvPos !== smoothMedia.lastServerPos) {
+    smoothMedia.lastServerPos = srvPos;
+    // Ignore slight backwards jitter from frozen SMTC checkpoints; accept real seeks (>3.5s) or forward progress
+    if (Math.abs(diff) > 3.5 || diff > 0) {
+      smoothMedia.basePos = srvPos;
+      smoothMedia.syncedAt = now;
+    }
+  } else if (currentEst > npObj.durSec) {
+    smoothMedia.basePos = npObj.durSec;
+    smoothMedia.syncedAt = now;
+  }
+}
 
 function getEffectiveDockMode() {
   if (sessionDockOverride) return sessionDockOverride;
@@ -53,6 +111,9 @@ function renderKirbyInto(el, mood) {
   const assets = state?.kirbyAssets || {};
   const fallback = mood === 'auch' ? (assets.angry || assets.idle) : assets.idle;
   const url = assets[mood] || fallback;
+  const targetKey = url || '__orb__';
+  if (el.dataset.kirbyKey === targetKey) return;
+  el.dataset.kirbyKey = targetKey;
   if (url) {
     el.innerHTML = `<img src="${url}" alt="Kirby" />`;
   } else {
@@ -321,16 +382,26 @@ function renderTopViews() {
   } else if (activeMode && activeMode.rewardMinutes > 0 && runtime.elapsedSeconds > 0) {
     liquidPct = Math.min(100, (runtime.elapsedSeconds / (activeMode.rewardMinutes * 60)) * 100);
   } else if (npObj && npObj.isPlaying && npObj.durSec > 0) {
-    const extraSec = lastMediaSyncAt > 0 ? Math.max(0, (Date.now() - lastMediaSyncAt) / 1000) : 0;
-    const estPos = Math.min(npObj.durSec, (npObj.posSec || 0) + extraSec);
+    const estPos = getSmoothMediaPos(npObj);
     liquidPct = Math.min(100, Math.max(0, (estPos / npObj.durSec) * 100));
   }
   const liqEl = document.getElementById('pill-liquid-fill');
   if (liqEl) {
     if (liquidPct >= 0) {
-      liqEl.style.width = `${Math.max(2, Math.min(100, liquidPct)).toFixed(2)}%`;
+      const clamped = Math.max(2, Math.min(100, liquidPct));
+      // Snap cleanly without backwards animation on track reset
+      if (clamped < smoothMedia.lastPct - 15) {
+        liqEl.style.transition = 'none';
+        liqEl.style.width = `${clamped.toFixed(2)}%`;
+        void liqEl.offsetWidth;
+        liqEl.style.transition = '';
+      } else {
+        liqEl.style.width = `${clamped.toFixed(2)}%`;
+      }
+      smoothMedia.lastPct = clamped;
       liqEl.classList.add('active');
     } else {
+      smoothMedia.lastPct = 0;
       liqEl.style.width = '0%';
       liqEl.classList.remove('active');
     }
@@ -391,7 +462,11 @@ function renderTopViews() {
   document.getElementById('media-artist').textContent = npObj?.artist || (npObj?.isSpotify ? 'Spotify' : 'Windows Media');
   const coverEl = document.getElementById('media-cover');
   if (coverEl) {
-    coverEl.innerHTML = npObj?.thumbnail ? `<img src="${npObj.thumbnail}" alt="" />` : '🎵';
+    const thumbKey = npObj?.thumbnail || '__none__';
+    if (coverEl.dataset.thumbKey !== thumbKey) {
+      coverEl.dataset.thumbKey = thumbKey;
+      coverEl.innerHTML = npObj?.thumbnail ? `<img src="${npObj.thumbnail}" alt="" />` : '🎵';
+    }
   }
   document.getElementById('media-spotify-dot')?.classList.toggle('hidden', !npObj?.isSpotify);
   document.getElementById('media-eq')?.classList.toggle('hidden', !npObj?.isPlaying);
@@ -1659,19 +1734,22 @@ document.getElementById('btn-quit-app').onclick = () => window.kirbyAPI.quitApp(
 
 window.kirbyAPI.getInitialState().then((initial) => {
   state = initial;
-  lastMediaSyncAt = Date.now();
+  syncSmoothMedia(state?.runtime?.nowPlaying);
   renderAll();
 });
 
 window.kirbyAPI.onStateUpdate((nextState) => {
   state = nextState;
-  const np = state?.runtime?.nowPlaying;
-  const key = np && typeof np === 'object' ? `${np.title}:${np.posSec}:${np.isPlaying}` : '';
-  if (key !== lastMediaSyncKey) {
-    lastMediaSyncKey = key;
-    lastMediaSyncAt = Date.now();
-  }
+  syncSmoothMedia(state?.runtime?.nowPlaying);
   renderAll();
+});
+
+// Lightweight 1s timer tick (updates only clocks & liquid progress without re-rendering lists/GIFs/scrolls)
+window.kirbyAPI.onTimerTick?.((tick) => {
+  if (!state || !tick) return;
+  Object.assign(state.runtime, tick);
+  renderTopViews();
+  syncBaseViewMode();
 });
 
 // Zero-cost 1s local tick to keep pill liquid fill gliding smoothly without spawning PowerShell
@@ -1679,9 +1757,9 @@ setInterval(() => {
   if (!state || uiMode !== 'pill') return;
   const np = state.runtime?.nowPlaying;
   if (np && typeof np === 'object' && np.isPlaying && np.durSec > 0 && !state.runtime?.activeDownload) {
-    const extraSec = lastMediaSyncAt > 0 ? Math.max(0, (Date.now() - lastMediaSyncAt) / 1000) : 0;
-    const estPos = Math.min(np.durSec, (np.posSec || 0) + extraSec);
+    const estPos = getSmoothMediaPos(np);
     const pct = Math.min(100, Math.max(2, (estPos / np.durSec) * 100));
+    smoothMedia.lastPct = pct;
     const liqEl = document.getElementById('pill-liquid-fill');
     if (liqEl) {
       liqEl.style.width = `${pct.toFixed(2)}%`;

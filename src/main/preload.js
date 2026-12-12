@@ -121,6 +121,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   refreshWeather: () => ipcRenderer.invoke('weather:refresh'),
 
   onStateUpdate: (cb) => ipcRenderer.on('state:update', (_e, payload) => cb(payload)),
+  onTimerTick: (cb) => ipcRenderer.on('state:tick', (_e, payload) => cb(payload)),
   onAlert: (cb) => ipcRenderer.on('alert:push', (_e, alert) => cb(alert)),
   onToggleExpand: (cb) => ipcRenderer.on('window:toggle-expand', () => cb())
 });

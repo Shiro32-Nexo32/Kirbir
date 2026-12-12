@@ -154,6 +154,18 @@ function applyWindowMode(mode) {
   }
 }
 
+function broadcastTimerTick() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send('state:tick', {
+    elapsedSeconds: runtime.elapsedSeconds,
+    sleepTimerRemaining: runtime.sleepTimerRemaining,
+    sleepTimerTotal: runtime.sleepTimerTotal,
+    pomodoroRemaining: runtime.pomodoroRemaining,
+    pomodoroTotal: runtime.pomodoroTotal,
+    rewardAchieved: runtime.rewardAchieved
+  });
+}
+
 function broadcastState() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.webContents.send('state:update', {
@@ -475,7 +487,7 @@ function startTimers() {
     }
 
     if (changed) {
-      broadcastState();
+      broadcastTimerTick();
     }
   }, 1000);
 
