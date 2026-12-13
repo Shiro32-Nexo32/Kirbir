@@ -53,7 +53,9 @@ const runtime = {
   windowsNotifications: [],
   quickAppIcons: {},
   weather: null,
-  activeDownload: null
+  activeDownload: null,
+  lowPowerActive: false,
+  batteryHeavyApps: []
 };
 
 let watcherBusy = false;
@@ -66,6 +68,67 @@ let activeDownloadMap = new Map(); // tempFilename -> { cleanName, bytes, sizeMb
 
 function isOnBattery() {
   return Boolean(runtime.battery?.hasBattery && !runtime.battery?.charging);
+}
+
+function isLaptopProfile() {
+  return appData?.settings?.deviceProfile === 'laptop';
+}
+
+function getHeavyBatteryApps(processes = []) {
+  const skip = new Set([
+    'explorer', 'electron', 'dwm', 'svchost', 'memory compression',
+    'searchhost', 'startmenuexperiencehost', 'shellexperiencehost',
+    'textinputhost', 'systemsettings', 'applicationframehost', 'csrss', 'winlogon'
+  ]);
+  return (processes || [])
+    .filter((p) => p && p.name && !skip.has(p.name.toLowerCase()) && (p.ramMb >= 300 || p.cpu >= 8))
+    .sort((a, b) => (b.ramMb || 0) - (a.ramMb || 0))
+    .slice(0, 3);
+}
+
+function activateLaptopLowPower() {
+  runtime.lowPowerActive = true;
+  mobileRemote.stopMobileServer();
+  winBridge.setPowerPlan('saver');
+  winBridge.setScreenBrightness(35);
+  winBridge.getWindowsTweaks().then((tw) => {
+    if (tw && prevTransparencyBeforeBattery === null) prevTransparencyBeforeBattery = tw.transparency;
+    winBridge.setWindowsTweaks({ transparency: false });
+  }).catch(() => {});
+
+  const heavy = getHeavyBatteryApps(runtime.processes);
+  runtime.batteryHeavyApps = heavy;
+  const heavyTxt = heavy.length
+    ? `Consumo alto: ${heavy.map((a) => `${a.name} (${a.ramMb} MB)`).join(', ')}`
+    : 'Sin apps pesadas en segundo plano';
+  pushKirbyNotification('Modo Portátil Mínimo', `Sin cargador (${runtime.battery.percent}%) · Brillo 35% + Ahorro`, heavyTxt, 'battery');
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('alert:push', {
+      type: 'notif',
+      title: `🔋 Modo Mínimo (${runtime.battery.percent}%)`,
+      body: heavyTxt,
+      mood: 'battery'
+    });
+  }
+}
+
+function deactivateLaptopLowPower() {
+  const wasLow = runtime.lowPowerActive;
+  runtime.lowPowerActive = false;
+  runtime.batteryHeavyApps = [];
+  if (!wasLow) return;
+  winBridge.setPowerPlan('balanced');
+  winBridge.setScreenBrightness(80);
+  if (prevTransparencyBeforeBattery !== null) {
+    const restore = prevTransparencyBeforeBattery;
+    prevTransparencyBeforeBattery = null;
+    winBridge.setWindowsTweaks({ transparency: restore });
+  }
+  ensureMobileServerStarted();
+  pushKirbyNotification('Batería', `Cargador conectado (${runtime.battery.percent}%) · Kirby normal`, '', 'chill');
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('alert:push', { type: 'reward', title: `🔌 Cargador conectado (${runtime.battery.percent}%)` });
+  }
 }
 
 const lastSeenActive = new Map(); // processName.toLowerCase() -> timestamp
@@ -224,50 +287,35 @@ async function runWatcherTick() {
   runtime.battery = snap.battery || runtime.battery;
   runtime.processes = snap.processes || [];
 
-  // Charger connect/disconnect alert + real Windows 11 battery saver
-  if (runtime.battery?.hasBattery) {
-    const autoSaver = appData?.settings?.autoBatterySaver !== false;
-    const batNoTransp = appData?.settings?.batteryDisableTransparency !== false;
-    if (prevChargingState === null && autoSaver && !runtime.battery.charging) {
-      winBridge.setPowerPlan('saver');
-      if (batNoTransp) {
-        winBridge.getWindowsTweaks().then((tw) => {
-          if (tw && prevTransparencyBeforeBattery === null) prevTransparencyBeforeBattery = tw.transparency;
-          winBridge.setWindowsTweaks({ transparency: false });
-        }).catch(() => {});
-      }
-      pushKirbyNotification('Batería', `Sin cargador (${runtime.battery.percent}%) · Ahorro real activado`, '', 'battery');
-    } else if (prevChargingState !== null && prevChargingState !== runtime.battery.charging) {
-      let extra = '';
-      if (autoSaver) {
-        if (!runtime.battery.charging) {
-          winBridge.setPowerPlan('saver');
-          if (batNoTransp) {
-            winBridge.getWindowsTweaks().then((tw) => {
-              if (tw && prevTransparencyBeforeBattery === null) prevTransparencyBeforeBattery = tw.transparency;
-              winBridge.setWindowsTweaks({ transparency: false });
-            }).catch(() => {});
-          }
-          extra = ' · Ahorro activado';
-        } else {
-          winBridge.setPowerPlan('balanced');
-          if (prevTransparencyBeforeBattery !== null) {
-            const restore = prevTransparencyBeforeBattery;
-            prevTransparencyBeforeBattery = null;
-            winBridge.setWindowsTweaks({ transparency: restore });
-          }
-          extra = ' · Equilibrado';
-        }
-      }
-      const msg = runtime.battery.charging
-        ? `Cargador conectado (${runtime.battery.percent}%)${extra}`
-        : `Cargador desconectado (${runtime.battery.percent}%)${extra}`;
-      pushKirbyNotification('Batería', msg, '', runtime.battery.charging ? 'chill' : 'battery');
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('alert:push', { type: 'reward', title: `🔌 ${msg}` });
-      }
+  // Laptop-only minimal offline battery saver on unplug
+  if (runtime.battery?.hasBattery && isLaptopProfile()) {
+    if (!runtime.battery.charging && !runtime.lowPowerActive) {
+      activateLaptopLowPower();
+    } else if (runtime.battery.charging && runtime.lowPowerActive) {
+      deactivateLaptopLowPower();
+    } else if (runtime.lowPowerActive) {
+      runtime.batteryHeavyApps = getHeavyBatteryApps(runtime.processes);
     }
     prevChargingState = runtime.battery.charging;
+  } else if (runtime.lowPowerActive) {
+    deactivateLaptopLowPower();
+  }
+
+  // Skip heavy background polling when Laptop Low-Power Offline Mode is active
+  if (runtime.lowPowerActive) {
+    runtime.nowPlaying = null;
+    runtime.activeDownload = null;
+    runtime.idleAlertApp = null;
+    runtime.procrastinationAlertApp = null;
+    runtime.procrastinationKeywordAlert = null;
+    const allEvents = [...runtime.googleEvents, ...(appData.localEvents || [])];
+    const alertWindowMs = (Number(appData.settings.calendarAlertMinutes) || 10) * 60 * 1000;
+    runtime.upcomingEvent = allEvents.find((ev) => {
+      const diff = new Date(ev.start).getTime() - now;
+      return diff > -60000 && diff <= alertWindowMs;
+    }) || null;
+    broadcastState();
+    return;
   }
 
   // Active call detection (Discord voice, Zoom, Teams, Meet)
@@ -560,6 +608,7 @@ function startTimers() {
 
   // Lightweight pure-Node Downloads Watcher (+ browser History total_bytes only while actively downloading)
   async function checkDownloadsTick() {
+    if (runtime.lowPowerActive) return;
     try {
       const dlDir = app.getPath('downloads');
       if (!dlDir || !fs.existsSync(dlDir)) return;
@@ -707,7 +756,7 @@ function startTimers() {
     setTimeout(async () => {
       await checkDownloadsTick();
       scheduleNextDownloads();
-    }, isOnBattery() ? 5000 : 2500);
+    }, runtime.lowPowerActive ? 30000 : (isOnBattery() ? 5000 : 2500));
   }
   checkDownloadsTick();
   scheduleNextDownloads();
@@ -716,21 +765,23 @@ function startTimers() {
     setTimeout(async () => {
       await runWatcherTick();
       scheduleNextWatcher();
-    }, isOnBattery() ? 15000 : 8000);
+    }, runtime.lowPowerActive ? 30000 : (isOnBattery() ? 15000 : 8000));
   }
   setTimeout(async () => {
     await runWatcherTick();
     scheduleNextWatcher();
   }, 1500);
 
-  // Refresh Google Calendar every 5 minutes
+  // Refresh Google Calendar every 5 minutes (skip when offline low-power)
   setInterval(async () => {
+    if (runtime.lowPowerActive) return;
     await syncGoogleCalendarEvents();
     broadcastState();
   }, 5 * 60 * 1000);
 
-  // Refresh local weather every 30 minutes (Open-Meteo free, zero API key)
+  // Refresh local weather every 30 minutes (skip when offline low-power)
   setInterval(async () => {
+    if (runtime.lowPowerActive) return;
     await syncWeather();
     broadcastState();
   }, 30 * 60 * 1000);
@@ -923,7 +974,6 @@ ipcMain.on('window:ignore-mouse', (_e, ignore) => {
 ipcMain.handle('settings:save', async (_e, newSettings) => {
   const prevIcs = appData.settings.googleIcsUrl;
   const prevDisplay = appData.settings.displayIndex;
-  const prevAutoSaver = appData.settings.autoBatterySaver !== false;
   appData.settings = { ...appData.settings, ...newSettings };
   store.saveData(appData);
   applyAutoStart(appData.settings.openAtLogin !== false);
@@ -931,8 +981,10 @@ ipcMain.handle('settings:save', async (_e, newSettings) => {
   if (appData.settings.displayIndex !== prevDisplay && mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.setBounds(getOverlayBounds());
   }
-  if (!prevAutoSaver && appData.settings.autoBatterySaver !== false && isOnBattery()) {
-    winBridge.setPowerPlan('saver');
+  if (isLaptopProfile() && isOnBattery() && !runtime.lowPowerActive) {
+    activateLaptopLowPower();
+  } else if ((!isLaptopProfile() || !isOnBattery()) && runtime.lowPowerActive) {
+    deactivateLaptopLowPower();
   }
   if (appData.settings.googleIcsUrl && appData.settings.googleIcsUrl !== prevIcs) {
     runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);

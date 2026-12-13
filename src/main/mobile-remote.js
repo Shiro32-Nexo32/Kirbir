@@ -788,12 +788,20 @@ function startMobileServer(handlers) {
   return getServerUrl();
 }
 
+function stopMobileServer() {
+  if (server) {
+    try { server.close(); } catch {}
+    server = null;
+  }
+}
+
 function getServerUrl() {
   return `http://${getLocalIp()}:${PORT}`;
 }
 
 module.exports = {
   startMobileServer,
+  stopMobileServer,
   getServerUrl,
   generateQrSvg
 };

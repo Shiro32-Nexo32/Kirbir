@@ -254,12 +254,22 @@
   <!-- 2. BATERÍA, SONIDO Y SISTEMA -->
   <div class="card">
     <div class="card-title">🔋 Batería, Sonido y Sistema</div>
-    <div class="toggle-row">
-      <div class="toggle-info">
-        <span class="toggle-name">Auto-ahorro real en batería</span>
-        <span class="toggle-desc">Al desenchufar activa el plan Ahorro de Windows; al enchufar vuelve a Equilibrado</span>
+    <div class="field">
+      <span class="lbl">Tipo de equipo</span>
+      <div class="seg-row" id="profile-group">
+        <button class="seg-btn" data-val="desktop">🖥️ Sobremesa</button>
+        <button class="seg-btn" data-val="laptop">💻 Portátil (Ahorro Batería al desenchufar)</button>
       </div>
-      <label class="switch"><input id="set-auto-saver" type="checkbox" /><span class="slider"></span></label>
+    </div>
+    <div id="laptop-options-box" class="grid-2" style="display:none;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.2);border-radius:12px;padding:10px">
+      <div class="toggle-info">
+        <span class="toggle-name" style="color:#38bdf8">Modo Mínimo sin conexión automático</span>
+        <span class="toggle-desc">Al desenchufar: Kirby al mínimo (solo reloj, Pomodoro, notas, tareas y Mesita), baja brillo al 35%, pausa red y avisa de apps pesadas.</span>
+      </div>
+      <div class="field">
+        <span class="lbl">Aviso de batería baja (%)</span>
+        <input id="set-battery" type="number" min="5" max="90" />
+      </div>
     </div>
 
     <div class="grid-2">
@@ -285,15 +295,9 @@
       <span id="vol-pct" class="vol-val">18%</span>
     </div>
 
-    <div class="grid-2">
-      <div class="field">
-        <span class="lbl">Aviso de app sin uso (minutos)</span>
-        <input id="set-idle-min" type="number" min="5" max="480" />
-      </div>
-      <div class="field">
-        <span class="lbl">Aviso de batería baja (%)</span>
-        <input id="set-battery" type="number" min="5" max="90" />
-      </div>
+    <div class="field">
+      <span class="lbl">Aviso de app sin uso (minutos)</span>
+      <input id="set-idle-min" type="number" min="5" max="480" />
     </div>
   </div>
 
@@ -334,6 +338,12 @@
     let currentState = null;
     let selectedTheme = 'neon';
     let selectedDock = 'smart';
+    let selectedProfile = 'desktop';
+
+    function updateLaptopBoxVisibility() {
+      const box = document.getElementById('laptop-options-box');
+      if (box) box.style.display = selectedProfile === 'laptop' ? 'grid' : 'none';
+    }
 
     function setAccentPreview(hex) {
       if (hex) document.documentElement.style.setProperty('--accent', hex);
@@ -353,6 +363,13 @@
     });
     document.querySelectorAll('#dock-group .seg-btn').forEach((btn) => {
       btn.onclick = () => { selectedDock = btn.dataset.val; setGroupValue('dock-group', selectedDock); };
+    });
+    document.querySelectorAll('#profile-group .seg-btn').forEach((btn) => {
+      btn.onclick = () => {
+        selectedProfile = btn.dataset.val;
+        setGroupValue('profile-group', selectedProfile);
+        updateLaptopBoxVisibility();
+      };
     });
     document.querySelectorAll('.swatch').forEach((sw) => {
       sw.onclick = () => {
@@ -403,7 +420,9 @@
       document.getElementById('set-color').value = color;
       setAccentPreview(color);
 
-      document.getElementById('set-auto-saver').checked = s.autoBatterySaver !== false;
+      selectedProfile = s.deviceProfile === 'laptop' ? 'laptop' : 'desktop';
+      setGroupValue('profile-group', selectedProfile);
+      updateLaptopBoxVisibility();
       document.getElementById('set-sound').checked = Boolean(s.soundEnabled);
       document.getElementById('set-autostart').checked = s.openAtLogin !== false;
       const vol = Math.round((s.soundVolume ?? 0.18) * 100);
@@ -453,7 +472,7 @@
         dockMode: selectedDock,
         displayIndex: Number(document.getElementById('set-display').value) || 0,
         pillColor: document.getElementById('set-color').value,
-        autoBatterySaver: document.getElementById('set-auto-saver').checked,
+        deviceProfile: selectedProfile,
         soundEnabled: document.getElementById('set-sound').checked,
         soundVolume: Math.max(0.02, Math.min(0.5, (Number(document.getElementById('set-sound-vol').value) || 18) / 100)),
         openAtLogin: document.getElementById('set-autostart').checked,

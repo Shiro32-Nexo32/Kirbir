@@ -855,6 +855,13 @@ button { cursor: pointer; border: none; background: transparent; color: var(--te
   font-weight: 700;
 }
 
+body.low-power-mode *,
+body.low-power-mode *::before,
+body.low-power-mode *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
 .notifs-col .kirby-mini,
 .alert-strip .kirby-mini,
 .toast-strip .kirby-mini,

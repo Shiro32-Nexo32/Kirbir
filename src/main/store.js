@@ -11,8 +11,7 @@ const DEFAULT_DATA = {
     soundEnabled: true,
     soundVolume: 0.18,
     openAtLogin: true,
-    autoBatterySaver: true,
-    batteryDisableTransparency: true,
+    deviceProfile: 'desktop', // 'desktop' | 'laptop'
     idleMinutes: 60,
     batteryThreshold: 20,
     panicShortcut: 'CommandOrControl+Shift+H',
@@ -156,7 +155,11 @@ function loadData() {
         })
       : structuredClone(DEFAULT_DATA.modes);
     return {
-      settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },
+      settings: {
+        ...DEFAULT_DATA.settings,
+        ...(parsed.settings || {}),
+        deviceProfile: parsed.settings?.deviceProfile === 'laptop' ? 'laptop' : 'desktop'
+      },
       modes,
       clipboardVault: Array.isArray(parsed.clipboardVault) ? parsed.clipboardVault : [],
       localEvents: Array.isArray(parsed.localEvents) ? parsed.localEvents : [],

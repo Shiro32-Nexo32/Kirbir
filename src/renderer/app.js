@@ -292,6 +292,7 @@ function showToastWithKirby(message, mood = 'idle', actionLabel = '', onAction =
 function renderTopViews() {
   if (!state) return;
   const { runtime, data } = state;
+  document.body.classList.toggle('low-power-mode', Boolean(runtime.lowPowerActive));
   const mood = getCurrentKirbyMood();
   const ballSlot = document.getElementById('kirby-ball-slot');
   const pillSlot = document.getElementById('kirby-pill-slot');
