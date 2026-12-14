@@ -3,396 +3,534 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kirby Island — Tu Dynamic Island Rosa para Windows</title>
+  <title>Kirby Island — Tu escritorio. Tus reglas. Con Kirby.</title>
+  <meta name="description" content="Kirby Island es una isla interactiva para Windows 10/11 con calendario, tareas, Spotify, notas rápidas, modos automáticos y control remoto desde el móvil por Wi-Fi." />
+  <meta property="og:title" content="Kirby Island v2.0 — Isla interactiva para Windows" />
+  <meta property="og:description" content="Calendario, tareas, Spotify, modos automáticos y Kirby Mobile en una isla siempre a mano." />
+  <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" href="assets/kirby-icon.png" />
   <link rel="apple-touch-icon" href="assets/kirby-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Kirby Island",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "2.0.0",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+  }
+  </script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    :root {
+      --bg: #fff8fc;
+      --surface: #ffffff;
+      --surface-soft: #fce7f1;
+      --text: #2a0a1e;
+      --text-muted: #6b2145;
+      --accent: #c21867;
+      --accent-hover: #a01254;
+      --border: #f0d8e5;
+      --radius-card: 20px;
+      --radius-btn: 10px;
+      --radius-shot: 14px;
+      --shadow-card: 0 10px 30px rgba(42, 10, 30, 0.06);
+      --shadow-shot: 0 16px 40px rgba(42, 10, 30, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
-      background: linear-gradient(180deg, #ffe4f2 0%, #ffcce6 35%, #ffd9ec 70%, #ffeaf5 100%);
-      color: #2a0a1e;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', system-ui, sans-serif;
+      line-height: 1.6;
       overflow-x: hidden;
-      line-height: 1.55;
     }
-
-    /* FLOATING PINK BLOBS */
-    .blob {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(95px);
-      pointer-events: none;
-      z-index: 0;
-      opacity: 0.65;
+    h1, h2, h3 {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      color: var(--text);
     }
-    .blob-1 { width: 520px; height: 520px; background: #ff7ac6; top: -140px; left: -120px; }
-    .blob-2 { width: 460px; height: 460px; background: #ff4fa8; top: 38%; right: -140px; }
-    .blob-3 { width: 500px; height: 500px; background: #ff9ed2; bottom: -160px; left: 20%; }
+    code, .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.88em; }
 
-    nav {
+    /* NAV */
+    .site-header {
       position: sticky;
-      top: 14px;
-      z-index: 50;
-      max-width: 1080px;
-      margin: 14px auto 0;
-      padding: 12px 24px;
-      border-radius: 999px;
-      backdrop-filter: blur(20px);
-      background: rgba(255, 255, 255, 0.72);
-      border: 1px solid rgba(255, 79, 168, 0.25);
-      box-shadow: 0 10px 30px rgba(219, 39, 119, 0.12);
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 248, 252, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 16px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; color: #831843; }
-    .brand img { width: 30px; height: 30px; image-rendering: pixelated; }
-    .nav-links { display: flex; gap: 20px; align-items: center; font-size: 13.5px; }
-    .nav-links a { color: #831843; text-decoration: none; font-weight: 700; transition: opacity 0.15s; }
-    .nav-links a:hover { opacity: 0.7; }
-    .nav-cta {
-      background: linear-gradient(135deg, #ff2e93, #ff69b4);
-      color: #fff !important;
-      padding: 8px 16px;
-      border-radius: 999px;
-      box-shadow: 0 6px 18px rgba(255, 46, 147, 0.32);
-    }
-
-    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
-
-    /* HERO */
-    .hero {
-      padding: 64px 0 48px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 20px;
-    }
-    .k-badge {
+    .brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      background: rgba(255, 255, 255, 0.85);
-      border: 1.5px solid rgba(255, 46, 147, 0.35);
-      padding: 8px 18px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 800;
-      color: #be185d;
-      box-shadow: 0 8px 24px rgba(255, 46, 147, 0.16);
-      animation: floatY 3.2s ease-in-out infinite;
-    }
-    .k-badge img { width: 26px; height: 26px; image-rendering: pixelated; }
-    @keyframes floatY {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-6px); }
-    }
-
-    h1 {
-      font-size: clamp(40px, 6.2vw, 68px);
-      font-weight: 900;
-      letter-spacing: -0.035em;
-      line-height: 1.05;
-      color: #500724;
-    }
-    h1 span {
-      background: linear-gradient(135deg, #ff1e8a, #ec4899, #a855f7);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .hero-sub {
-      max-width: 650px;
-      font-size: 18px;
-      font-weight: 500;
-      color: #6b2145;
-    }
-    .cta-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      padding: 15px 28px;
-      border-radius: 16px;
-      font-size: 15.5px;
-      font-weight: 800;
       text-decoration: none;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+      color: var(--text);
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
     }
-    .btn:hover { transform: translateY(-3px) scale(1.02); }
-    .btn-primary {
-      background: linear-gradient(135deg, #ff1e8a, #ff5da2);
-      color: #fff;
-      box-shadow: 0 14px 30px rgba(255, 30, 138, 0.35);
-    }
-    .btn-ghost {
-      background: rgba(255, 255, 255, 0.78);
-      color: #831843;
-      border: 1.5px solid rgba(255, 46, 147, 0.25);
-    }
-
-    .hero-pill-wrap {
-      margin-top: 16px;
-      padding: 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.55);
-      border: 1.5px solid rgba(255, 46, 147, 0.3);
-      box-shadow: 0 20px 50px rgba(190, 24, 93, 0.22);
-    }
-    .hero-shot {
-      max-width: 460px;
-      width: 100%;
-      border-radius: 999px;
-      display: block;
-    }
-
-    /* SHOWCASE SECTIONS */
-    .features { display: flex; flex-direction: column; gap: 68px; padding: 64px 0 80px; }
-    .feat-row {
-      display: grid;
-      grid-template-columns: 0.92fr 1.08fr;
-      gap: 34px;
+    .brand img { width: 28px; height: 28px; image-rendering: pixelated; }
+    .nav-links {
+      display: flex;
       align-items: center;
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(18px);
-      border: 1.5px solid rgba(255, 255, 255, 0.9);
-      border-radius: 30px;
-      padding: 32px;
-      box-shadow: 0 20px 50px rgba(190, 24, 93, 0.12);
-      overflow: hidden;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 500;
     }
-    .feat-row.reverse { grid-template-columns: 1.08fr 0.92fr; }
-    .feat-row.reverse .feat-text { order: 2; }
-    .feat-row.reverse .feat-visual { order: 1; }
-
-    .feat-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #fff;
-      background: linear-gradient(135deg, #ff2e93, #f472b6);
-      padding: 5px 12px;
-      border-radius: 999px;
-      margin-bottom: 12px;
-    }
-    .feat-title { font-size: 28px; font-weight: 900; color: #500724; line-height: 1.15; margin-bottom: 10px; }
-    .feat-desc { font-size: 15.5px; color: #6b2145; margin-bottom: 16px; }
-    .feat-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600; color: #831843; }
-
-    .feat-visual {
-      background: #120911;
-      border: 2px solid rgba(255, 46, 147, 0.35);
-      border-radius: 22px;
-      padding: 12px;
-      box-shadow: 0 18px 42px rgba(80, 7, 36, 0.25);
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .feat-visual:hover { transform: scale(1.025) rotate(-0.4deg); }
-    .feat-visual img.shot {
-      width: 100%;
-      border-radius: 14px;
-      display: block;
-    }
-
-    /* SCROLL REVEAL ANIMATIONS */
-    .reveal-left { opacity: 0; transform: translateX(-75px) scale(0.97); transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
-    .reveal-right { opacity: 0; transform: translateX(75px) scale(0.97); transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
-    .reveal-up { opacity: 0; transform: translateY(45px); transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
-    .is-visible { opacity: 1 !important; transform: translate(0, 0) scale(1) !important; }
-
-    /* INSTALL BOX */
-    .install-box {
-      background: rgba(255, 255, 255, 0.8);
-      backdrop-filter: blur(18px);
-      border: 1.5px solid #fff;
-      border-radius: 30px;
-      padding: 40px;
-      margin-bottom: 72px;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(190, 24, 93, 0.14);
-    }
-    .steps-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-      margin-top: 26px;
-      text-align: left;
-    }
-    .step-card {
-      background: rgba(255, 240, 247, 0.9);
-      border-radius: 20px;
-      padding: 20px;
-      border: 1.5px solid rgba(255, 46, 147, 0.2);
-    }
-    .step-num { font-size: 12px; font-weight: 900; color: #ff1e8a; margin-bottom: 6px; }
-    .step-card h3 { font-size: 16px; color: #500724; margin-bottom: 6px; }
-    .step-card p { font-size: 13.5px; color: #6b2145; }
-    .step-card code { background: #ffd6eb; padding: 2px 6px; border-radius: 6px; font-weight: 700; color: #831843; }
-
-    footer {
-      padding: 30px 24px;
-      text-align: center;
-      color: #831843;
+    .nav-links a { color: var(--text-muted); text-decoration: none; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-dl {
+      background: var(--accent);
+      color: #fff !important;
+      padding: 8px 14px;
+      border-radius: var(--radius-btn);
       font-weight: 700;
       font-size: 13.5px;
     }
+    .nav-dl:hover { background: var(--accent-hover); }
 
-    @media (max-width: 820px) {
-      .feat-row, .feat-row.reverse { grid-template-columns: 1fr; padding: 22px; }
-      .feat-row.reverse .feat-text, .feat-row.reverse .feat-visual { order: initial; }
-      .steps-grid { grid-template-columns: 1fr; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* HERO 2-COLUMN */
+    .hero {
+      padding: 56px 0 64px;
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 44px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--surface-soft);
+      padding: 5px 11px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+    .eyebrow img { width: 18px; height: 18px; image-rendering: pixelated; }
+    .hero h1 { font-size: clamp(36px, 4.6vw, 54px); font-weight: 800; margin-bottom: 16px; }
+    .hero-lead { font-size: 17.5px; color: var(--text-muted); max-width: 500px; margin-bottom: 24px; }
+    .cta-group { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      padding: 13px 22px;
+      border-radius: var(--radius-btn);
+      font-weight: 700;
+      font-size: 15px;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      padding: 12px 18px;
+      border-radius: var(--radius-btn);
+      font-weight: 600;
+      font-size: 14.5px;
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .hero-meta { margin-top: 12px; font-size: 13px; color: var(--text-muted); }
+
+    .hero-showcase {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .shot-frame {
+      background: #0d0d11;
+      border-radius: var(--radius-shot);
+      padding: 8px;
+      box-shadow: var(--shadow-shot);
+    }
+    .shot-frame img { width: 100%; height: auto; display: block; border-radius: 10px; }
+    .pill-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 4px 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .pill-caption img { max-width: 240px; height: auto; border-radius: 999px; border: 1px solid var(--border); }
+
+    /* SECTIONS WITH VARIED COMPOSITION */
+    .section { padding: 64px 0; border-top: 1px solid var(--border); }
+    .section-soft { background: var(--surface-soft); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .sec-head { max-width: 660px; margin-bottom: 34px; }
+    .sec-head h2 { font-size: clamp(28px, 3.6vw, 40px); font-weight: 700; margin-bottom: 10px; }
+    .sec-head p { font-size: 16.5px; color: var(--text-muted); }
+
+    /* ASYMMETRIC FEATURE 1: BIG SCREENSHOT + 3 ANNOTATIONS */
+    .today-layout {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .anno-list { display: flex; flex-direction: column; gap: 16px; }
+    .anno-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .anno-item h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .anno-item p { font-size: 14px; color: var(--text-muted); }
+
+    /* FEATURE 2: MODES SPLIT */
+    .split-2 {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .bullet-clean { list-style: none; display: flex; flex-direction: column; gap: 11px; margin-top: 16px; }
+    .bullet-clean li {
+      padding-left: 16px;
+      position: relative;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .bullet-clean li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* FEATURE 3: MEDIA + REMOTE GRID */
+    .dual-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 28px;
+    }
+    .clean-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .clean-card h3 { font-size: 20px; font-weight: 700; }
+    .clean-card p { font-size: 14.5px; color: var(--text-muted); }
+
+    /* TRUST & INSTALL */
+    .trust-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .trust-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+    }
+    .trust-box h3 { font-size: 19px; margin-bottom: 10px; }
+    .trust-box p, .trust-box li { font-size: 14px; color: var(--text-muted); }
+    .trust-box ul, .trust-box ol { padding-left: 18px; display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+    .hash-box {
+      margin-top: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    /* FAQ */
+    .faq-list { display: flex; flex-direction: column; gap: 10px; max-width: 820px; }
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+    }
+    summary {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    details p { margin-top: 8px; font-size: 14.5px; color: var(--text-muted); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 24px;
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    footer a { color: var(--accent); font-weight: 600; text-decoration: none; }
+
+    /* SUBTLE PROGRESSIVE REVEAL (VISIBLE EVEN WITHOUT JS) */
+    html.js-ready .slide-left { opacity: 0; transform: translateX(-28px); transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    html.js-ready .slide-right { opacity: 0; transform: translateX(28px); transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    html.js-ready .is-visible { opacity: 1; transform: translateX(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation: none !important;
+        transition: none !important;
+      }
+      html.js-ready .slide-left, html.js-ready .slide-right { opacity: 1 !important; transform: none !important; }
+    }
+
+    @media (max-width: 860px) {
+      .hero, .today-layout, .split-2, .dual-cards, .trust-grid { grid-template-columns: 1fr; }
+      .nav-links a:not(.nav-dl) { display: none; }
     }
   </style>
+  <script>document.documentElement.classList.add('js-ready');</script>
 </head>
 <body>
-  <div class="blob blob-1"></div>
-  <div class="blob blob-2"></div>
-  <div class="blob blob-3"></div>
-
-  <nav>
-    <div class="brand">
-      <img src="assets/kirby-icon.png" alt="Kirby" />
-      <span>Kirby Island</span>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <img src="assets/kirby-icon.png" alt="Kirby Island" width="28" height="28" />
+        <span>Kirby Island</span>
+      </a>
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a href="#today">Today</a>
+        <a href="#modos">Modos</a>
+        <a href="#control">Media y Móvil</a>
+        <a href="#instalar">Instalación</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-dl" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">Descargar v2.0</a>
+      </nav>
     </div>
-    <div class="nav-links">
-      <a href="#funciones">Funciones</a>
-      <a href="#instalar">Instalar</a>
-      <a class="nav-cta" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">⬇️ Descargar v2.0</a>
-    </div>
-  </nav>
+  </header>
 
-  <main class="container">
-    <section class="hero">
-      <div class="k-badge">
-        <img src="assets/kirby-idle.gif" alt="Kirby" />
-        <span>Kirby Island v2.0 · Gratis para Windows</span>
-      </div>
-      <h1>Tu ordenador, más rápido,<br />más bonito y <span>con Kirby.</span></h1>
-      <p class="hero-sub">
-        Olvídate de tener mil pestañas abiertas. Pasa el ratón por arriba de tu pantalla y controla tu calendario, Spotify, archivos, modos de estudio y hasta tu PC desde el móvil.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">⬇️ Descargar Instalador (.exe)</a>
-        <a class="btn btn-ghost" href="https://github.com/Shiro32-Nexo32/Kirbir" target="_blank">⭐ Ver en GitHub</a>
-      </div>
-      <div class="hero-pill-wrap reveal-up is-visible">
-        <img class="hero-shot" src="assets/shot-pill.png" alt="Píldora en vivo de Kirby Island" />
-      </div>
-    </section>
-
-    <section id="funciones" class="features">
-      <div class="feat-row">
-        <div class="feat-text reveal-left">
-          <span class="feat-tag">📅 Today · Todo tu día</span>
-          <h2 class="feat-title">Tu agenda entera sin abrir el navegador</h2>
-          <p class="feat-desc">
-            Mira de un vistazo tus próximas dos semanas conectadas con Google Calendar, marca tareas con sonido de recompensa y lanza tus apps favoritas en 1 clic.
-          </p>
-          <ul class="feat-list">
-            <li>✨ Calendario real de 2 semanas + Pomodoro integrado</li>
-            <li>✨ Tareas con ✓ de celebración y borrado seguro en 2 clics</li>
-            <li>✨ Dock rápido con los iconos reales de tus programas</li>
-          </ul>
+  <main>
+    <section class="container hero">
+      <div>
+        <div class="eyebrow">
+          <img src="assets/kirby-idle.gif" alt="" width="18" height="18" />
+          <span>WINDOWS 10 / 11 · V2.0.0</span>
         </div>
-        <div class="feat-visual reveal-right">
-          <img class="shot" src="assets/shot-today.png" alt="Vista Today de Kirby Island" />
+        <h1>Tu escritorio. Tus reglas. Con Kirby.</h1>
+        <p class="hero-lead">
+          Calendario real, tareas, Spotify, notas rápidas y controles del sistema en una isla interactiva siempre a mano en la parte superior de tu pantalla.
+        </p>
+        <div class="cta-group">
+          <a class="btn-primary" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">Descargar para Windows (.exe)</a>
+          <a class="btn-secondary" href="#instalar">Requisitos y verificación</a>
         </div>
+        <div class="hero-meta">Gratis · Código abierto · Sin cuentas obligatorias · ~96 MB</div>
       </div>
 
-      <div class="feat-row reverse">
-        <div class="feat-text reveal-right">
-          <span class="feat-tag">⚡ Modos · Cero distracciones</span>
-          <h2 class="feat-title">Un clic para estudiar, jugar o desconectar</h2>
-          <p class="feat-desc">
-            Activa un Modo y Kirby prepara el PC entero por ti: abre tus apuntes, pone tu playlist de Spotify, silencia notificaciones y te regaña si abres un juego.
-          </p>
-          <ul class="feat-list">
-            <li>🎮 Cierra apps pesadas en Gaming o bloquea distracciones en Estudio</li>
-            <li>📊 Acceso directo a Stats en vivo (CPU/RAM/GPU) y Windows 11</li>
-            <li>📱 Código QR para abrir Kirby Mobile al instante en tu teléfono</li>
-          </ul>
+      <div class="hero-showcase">
+        <div class="shot-frame">
+          <img src="assets/shot-today.png" alt="Vista principal Today de Kirby Island con calendario y tareas" width="900" height="310" decoding="async" />
         </div>
-        <div class="feat-visual reveal-left">
-          <img class="shot" src="assets/shot-modos.png" alt="Vista Modos de Kirby Island" />
-        </div>
-      </div>
-
-      <div class="feat-row">
-        <div class="feat-text reveal-left">
-          <span class="feat-tag">🎧 Media & Notas Rápidas</span>
-          <h2 class="feat-title">Spotify en vivo, cascos y notas con fecha</h2>
-          <p class="feat-desc">
-            Cambia de canción, ajusta el volumen o salta de auriculares a altavoces al momento. Apunta ideas en tarjetas autoguardadas y enlázalas a cualquier día del calendario.
-          </p>
-          <ul class="feat-list">
-            <li>🎵 Reproductor con carátula y barra de progreso fluida</li>
-            <li>📝 Notas Rápidas en cuadrícula ordenadas por última edición</li>
-            <li>📅 Enlaza cualquier nota a un evento para saltar a su día en 1 clic</li>
-          </ul>
-        </div>
-        <div class="feat-visual reveal-right">
-          <img class="shot" src="assets/shot-media-notas.png" alt="Vista Media y Notas Rápidas" />
-        </div>
-      </div>
-
-      <div class="feat-row reverse">
-        <div class="feat-text reveal-right">
-          <span class="feat-tag">🎨 Ajustes, Portátil & Kirby Mobile</span>
-          <h2 class="feat-title">A tu gusto en sobremesa, portátil y móvil</h2>
-          <p class="feat-desc">
-            Elige tema Neón o Cristal, personaliza los sprites de Kirby y activa el Modo Portátil para que al desenchufar el cargador baje el brillo y ahorre batería real.
-          </p>
-          <ul class="feat-list">
-            <li>📱 Controla volumen por app, ventanas y YouTube desde la cama</li>
-            <li>🔋 Modo mínimo automático al desenchufar tu portátil</li>
-            <li>🎓 Tour interactivo guiado por Kirby la primera vez que lo abres</li>
-          </ul>
-        </div>
-        <div class="feat-visual reveal-left">
-          <img class="shot" src="assets/shot-ajustes.png" alt="Vista Ajustes de Kirby Island" />
+        <div class="pill-caption">
+          <span>En reposo, una píldora discreta con barra de progreso en vivo:</span>
+          <img src="assets/shot-pill.png" alt="Píldora compacta de Kirby Island" width="380" height="44" decoding="async" />
         </div>
       </div>
     </section>
 
-    <section id="instalar" class="install-box reveal-up">
-      <span class="feat-tag">🚀 Instalación en 30 segundos</span>
-      <h2 class="feat-title">Listo para usar en cualquier Windows</h2>
-      <div class="steps-grid">
-        <div class="step-card">
-          <div class="step-num">01 · DESCARGAR</div>
-          <h3>Solo el archivo .exe</h3>
-          <p>Descarga <code>Kirby.Island.Setup.2.0.0.exe</code>. No necesitas instalar Node, Git ni nada raro.</p>
+    <section id="today" class="section section-soft">
+      <div class="container">
+        <div class="sec-head">
+          <h2>Tu día organizado sin abrir el navegador</h2>
+          <p>Pasa el cursor arriba y consulta tus próximas dos semanas, marca tareas con sonido de recompensa o lanza tus programas favoritos al instante.</p>
         </div>
-        <div class="step-card">
-          <div class="step-num">02 · INSTALAR</div>
-          <h3>Haz el Tour con Kirby</h3>
-          <p>Si sale SmartScreen, pulsa <em>Más información → Ejecutar de todas formas</em>. Kirby te guiará al abrir.</p>
+        <div class="today-layout">
+          <div class="shot-frame slide-left">
+            <img src="assets/shot-today.png" alt="Calendario de 2 semanas y dock de apps en Today" width="900" height="310" loading="lazy" decoding="async" />
+          </div>
+          <div class="anno-list slide-right">
+            <div class="anno-item">
+              <h3>Agenda local o Google Calendar</h3>
+              <p>Funciona sin configurar nada y, si conectas tu cuenta de Google, muestra tus calendarios con sus colores reales.</p>
+            </div>
+            <div class="anno-item">
+              <h3>Tareas y lectura en grande</h3>
+              <p>Marca tareas como hechas con ✓, bórralas de forma segura en 2 clics o ábrelas en un pop-up amplio.</p>
+            </div>
+            <div class="anno-item">
+              <h3>Dock de apps e inicios rápidos</h3>
+              <p>Tus aplicaciones más usadas con sus iconos reales siempre listas debajo de las notificaciones.</p>
+            </div>
+          </div>
         </div>
-        <div class="step-card">
-          <div class="step-num">03 · OPCIONAL</div>
-          <h3>Mejoras con Python</h3>
-          <p>Si quieres notificaciones de Windows y % exacto de descargas, instala Python desde la bienvenida.</p>
+      </div>
+    </section>
+
+    <section id="modos" class="section">
+      <div class="container split-2">
+        <div class="slide-left">
+          <h2>Un clic y el PC se adapta a lo que haces</h2>
+          <p style="color:var(--text-muted);margin-top:10px">
+            Crea modos para estudiar, jugar, programar o dormir. Kirby automatiza todo el entorno en segundos.
+          </p>
+          <ul class="bullet-clean">
+            <li>Abre tus apuntes o IDE y cierra programas que distraen.</li>
+            <li>Lanza tu playlist en Spotify y activa No Molestar en Windows.</li>
+            <li>Avisa si abres juegos o redes sociales mientras estás en modo Estudio.</li>
+            <li>Acceso directo a Estadísticas en vivo (CPU/RAM/GPU), Windows 11 y código QR de Kirby Mobile.</li>
+          </ul>
+        </div>
+        <div class="shot-frame slide-right">
+          <img src="assets/shot-modos.png" alt="Pantalla de Modos con acceso a Stats, QR y Win11" width="900" height="310" loading="lazy" decoding="async" />
+        </div>
+      </div>
+    </section>
+
+    <section id="control" class="section section-soft">
+      <div class="container">
+        <div class="sec-head">
+          <h2>Música, notas rápidas y control desde el móvil</h2>
+          <p>Todo lo que tocas a diario reunido en una interfaz limpia, tanto en escritorio como desde tu teléfono por Wi-Fi local.</p>
+        </div>
+        <div class="dual-cards">
+          <article class="clean-card slide-left">
+            <div class="shot-frame">
+              <img src="assets/shot-media-notas.png" alt="Reproductor Spotify y tarjetas de Notas Rápidas" width="900" height="310" loading="lazy" decoding="async" />
+            </div>
+            <h3>Media &amp; Notas Rápidas</h3>
+            <p>Controla Spotify, cambia de auriculares a altavoces y guarda notas en tarjetas autoguardadas que puedes enlazar a cualquier día del calendario.</p>
+          </article>
+
+          <article class="clean-card slide-right">
+            <div class="shot-frame">
+              <img src="assets/shot-ajustes.png" alt="Panel de Ajustes, Portátil y Kirby Mobile" width="900" height="310" loading="lazy" decoding="async" />
+            </div>
+            <h3>Portátil, Ajustes y Kirby Mobile</h3>
+            <p>En portátil, optimiza el rendimiento enchufado y al desenchufar baja el brillo y pausa funciones pesadas. Además, controla audio por app, ventanas y archivos desde el móvil.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="instalar" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <h2>Instalación, seguridad y privacidad</h2>
+          <p>Transparencia total antes de descargar un ejecutable en tu ordenador.</p>
+        </div>
+        <div class="trust-grid">
+          <div class="trust-box">
+            <h3>Requisitos e instalación</h3>
+            <ul>
+              <li><strong>Sistema:</strong> Windows 10 o Windows 11 (64-bit).</li>
+              <li><strong>Instalador:</strong> Descarga solo <span class="mono">Kirby.Island.Setup.2.0.0.exe</span> (~96 MB). No necesitas Node ni Git.</li>
+              <li><strong>Python (opcional):</strong> Habilita la lectura de notificaciones de Windows y el porcentaje exacto de descargas del navegador. Sin Python, Kirby funciona con normalidad.</li>
+              <li><strong>Primera apertura:</strong> Kirby incluye un asistente inicial para elegir Sobremesa o Portátil y un tour guiado por cada pestaña.</li>
+            </ul>
+          </div>
+
+          <div class="trust-box">
+            <h3>Aviso SmartScreen, SHA-256 y privacidad</h3>
+            <p>
+              Al ser un proyecto independiente sin certificado comercial de firma digital de pago, Windows SmartScreen puede mostrar un aviso preventivo la primera vez mientras el archivo gana reputación.
+            </p>
+            <p style="margin-top:8px">
+              <strong>Privacidad:</strong> Tus notas, portapapeles y configuración se guardan localmente en tu PC (<span class="mono">%APPDATA%\kirby-island</span>). Sin telemetría ni servidores externos.
+            </p>
+            <div class="hash-box">
+              SHA-256 (v2.0.0): aa36101ac2f799e00818042031223c39ed150975ef9dd8d3859e950cf241c6d4
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-soft">
+      <div class="container">
+        <div class="sec-head">
+          <h2>Preguntas frecuentes</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>¿Necesito conectar Google Calendar para usar la agenda?</summary>
+            <p>No. La agenda y las tareas funcionan 100% en local dentro de Kirby. Conectar Google Calendar mediante OAuth2 es totalmente opcional.</p>
+          </details>
+          <details>
+            <summary>¿Cómo funciona el Modo Portátil?</summary>
+            <p>En Ajustes puedes elegir entre Sobremesa o Portátil. En Portátil, al desenchufar el cargador Kirby pasa a modo mínimo (conservando reloj, Pomodoro, notas, tareas y bandeja), baja el brillo y activa el ahorro de batería de Windows.</p>
+          </details>
+          <details>
+            <summary>¿Cómo llegan las actualizaciones?</summary>
+            <p>La versión instalada comprueba nuevas versiones en GitHub Releases al iniciarse y las descarga automáticamente en segundo plano.</p>
+          </details>
+          <details>
+            <summary>¿Cómo puedo verificar que el .exe no ha sido modificado?</summary>
+            <p>Puedes comprobar la suma SHA-256 en PowerShell con <span class="mono">Get-FileHash .\Kirby.Island.Setup.2.0.0.exe</span> o revisar todo el código fuente público en GitHub.</p>
+          </details>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    🌸 Kirby Island v2.0 · Hecho para disfrutar tu ordenador · <a href="https://github.com/Shiro32-Nexo32/Kirbir" style="color:#be185d">GitHub</a>
+    Kirby Island v2.0.0 · Licencia MIT · <a href="https://github.com/Shiro32-Nexo32/Kirbir" target="_blank">Código fuente en GitHub</a> · <a href="https://github.com/Shiro32-Nexo32/Kirbir/releases" target="_blank">Releases</a>
   </footer>
 
   <script>
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((e) => {
-        if (e.isIntersecting) e.target.classList.add('is-visible');
+        if (e.isIntersecting) {
+          e.target.classList.add('is-visible');
+          observer.unobserve(e.target);
+        }
       });
-    }, { threshold: 0.15 });
-
-    document.querySelectorAll('.reveal-left, .reveal-right, .reveal-up').forEach((el) => observer.observe(el));
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.slide-left, .slide-right').forEach((el) => observer.observe(el));
   </script>
 </body>
 </html>
