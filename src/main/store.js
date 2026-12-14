@@ -12,6 +12,7 @@ const DEFAULT_DATA = {
     soundVolume: 0.18,
     openAtLogin: true,
     deviceProfile: 'desktop', // 'desktop' | 'laptop'
+    laptopAutoSaverOnUnplug: true,
     idleMinutes: 60,
     batteryThreshold: 20,
     panicShortcut: 'CommandOrControl+Shift+H',
@@ -159,7 +160,8 @@ function loadData() {
       settings: {
         ...DEFAULT_DATA.settings,
         ...(parsed.settings || {}),
-        deviceProfile: parsed.settings?.deviceProfile === 'laptop' ? 'laptop' : 'desktop'
+        deviceProfile: parsed.settings?.deviceProfile === 'laptop' ? 'laptop' : 'desktop',
+        laptopAutoSaverOnUnplug: parsed.settings?.laptopAutoSaverOnUnplug !== false
       },
       modes,
       clipboardVault: Array.isArray(parsed.clipboardVault) ? parsed.clipboardVault : [],

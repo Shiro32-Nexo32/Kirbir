@@ -258,13 +258,20 @@
       <span class="lbl">Tipo de equipo</span>
       <div class="seg-row" id="profile-group">
         <button class="seg-btn" data-val="desktop">🖥️ Sobremesa</button>
-        <button class="seg-btn" data-val="laptop">💻 Portátil (Ahorro Batería al desenchufar)</button>
+        <button class="seg-btn" data-val="laptop">💻 Portátil</button>
       </div>
     </div>
-    <div id="laptop-options-box" class="grid-2" style="display:none;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.2);border-radius:12px;padding:10px">
+    <div id="laptop-options-box" style="display:none;flex-direction:column;gap:8px;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.2);border-radius:12px;padding:10px">
       <div class="toggle-info">
-        <span class="toggle-name" style="color:#38bdf8">Modo Mínimo sin conexión automático</span>
-        <span class="toggle-desc">Al desenchufar: Kirby al mínimo (solo reloj, Pomodoro, notas, tareas y Mesita), baja brillo al 35%, pausa red y avisa de apps pesadas.</span>
+        <span class="toggle-name" style="color:#38bdf8">⚡ Modo Portátil Base (enchufado)</span>
+        <span class="toggle-desc">Pone Windows en Máximo Rendimiento y te avisa de apps pesadas en 2º plano para que el portátil vuele.</span>
+      </div>
+      <div class="toggle-row" style="border-top:1px solid rgba(255,255,255,0.08);padding-top:8px">
+        <div class="toggle-info">
+          <span class="toggle-name">🔋 Activar Modo Ahorro al desenchufar</span>
+          <span class="toggle-desc">Al quitar el cargador: Kirby al mínimo, baja brillo al 35%, pausa red y activa ahorro real.</span>
+        </div>
+        <label class="switch"><input id="set-laptop-unplug-saver" type="checkbox" /><span class="slider"></span></label>
       </div>
       <div class="field">
         <span class="lbl">Aviso de batería baja (%)</span>
@@ -342,7 +349,7 @@
 
     function updateLaptopBoxVisibility() {
       const box = document.getElementById('laptop-options-box');
-      if (box) box.style.display = selectedProfile === 'laptop' ? 'grid' : 'none';
+      if (box) box.style.display = selectedProfile === 'laptop' ? 'flex' : 'none';
     }
 
     function setAccentPreview(hex) {
@@ -422,6 +429,7 @@
 
       selectedProfile = s.deviceProfile === 'laptop' ? 'laptop' : 'desktop';
       setGroupValue('profile-group', selectedProfile);
+      document.getElementById('set-laptop-unplug-saver').checked = s.laptopAutoSaverOnUnplug !== false;
       updateLaptopBoxVisibility();
       document.getElementById('set-sound').checked = Boolean(s.soundEnabled);
       document.getElementById('set-autostart').checked = s.openAtLogin !== false;
@@ -473,6 +481,7 @@
         displayIndex: Number(document.getElementById('set-display').value) || 0,
         pillColor: document.getElementById('set-color').value,
         deviceProfile: selectedProfile,
+        laptopAutoSaverOnUnplug: document.getElementById('set-laptop-unplug-saver').checked,
         soundEnabled: document.getElementById('set-sound').checked,
         soundVolume: Math.max(0.02, Math.min(0.5, (Number(document.getElementById('set-sound-vol').value) || 18) / 100)),
         openAtLogin: document.getElementById('set-autostart').checked,

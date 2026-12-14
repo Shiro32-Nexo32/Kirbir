@@ -120,7 +120,7 @@ function deactivateLaptopLowPower() {
   runtime.lowPowerActive = false;
   runtime.batteryHeavyApps = [];
   if (!wasLow) return;
-  winBridge.setPowerPlan('balanced');
+  winBridge.setPowerPlan(isLaptopProfile() ? 'high' : 'balanced');
   winBridge.setScreenBrightness(80);
   if (prevTransparencyBeforeBattery !== null) {
     const restore = prevTransparencyBeforeBattery;
@@ -128,9 +128,20 @@ function deactivateLaptopLowPower() {
     winBridge.setWindowsTweaks({ transparency: restore });
   }
   ensureMobileServerStarted();
-  pushKirbyNotification('Batería', `Cargador conectado (${runtime.battery.percent}%) · Kirby normal`, '', 'chill');
+  pushKirbyNotification('Portátil Optimizado', `Cargador conectado (${runtime.battery.percent}%) · Máximo rendimiento`, '', 'chill');
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('alert:push', { type: 'reward', title: `🔌 Cargador conectado (${runtime.battery.percent}%)` });
+    mainWindow.webContents.send('alert:push', { type: 'reward', title: `⚡ Cargador conectado · Máximo rendimiento` });
+  }
+}
+
+function applyLaptopPluggedPerformance() {
+  if (prevLaptopPluggedPerf) return;
+  prevLaptopPluggedPerf = true;
+  winBridge.setPowerPlan('high');
+  const heavy = getHeavyBatteryApps(runtime.processes);
+  if (heavy.length) {
+    const heavyTxt = `En 2º plano: ${heavy.map((a) => `${a.name} (${a.ramMb} MB)`).join(', ')}`;
+    pushKirbyNotification('Portátil Optimizado', 'Máximo rendimiento activo', heavyTxt, 'chill');
   }
 }
 
@@ -141,6 +152,7 @@ const dismissedNotifIds = new Set();
 let prevWinTweaksBeforeMode = null;
 let prevTransparencyBeforeBattery = null;
 let prevChargingState = null;
+let prevLaptopPluggedPerf = false;
 let prevAudioDeviceIds = null;
 let lastClipSignature = '';
 
@@ -290,18 +302,24 @@ async function runWatcherTick() {
   runtime.battery = snap.battery || runtime.battery;
   runtime.processes = snap.processes || [];
 
-  // Laptop-only minimal offline battery saver on unplug
-  if (runtime.battery?.hasBattery && isLaptopProfile()) {
-    if (!runtime.battery.charging && !runtime.lowPowerActive) {
-      activateLaptopLowPower();
-    } else if (runtime.battery.charging && runtime.lowPowerActive) {
-      deactivateLaptopLowPower();
-    } else if (runtime.lowPowerActive) {
-      runtime.batteryHeavyApps = getHeavyBatteryApps(runtime.processes);
+  // Laptop profile: High Performance when plugged, Minimal Offline Saver when unplugged (if enabled)
+  if (isLaptopProfile()) {
+    const unplugSaverOn = appData?.settings?.laptopAutoSaverOnUnplug !== false;
+    if (runtime.battery?.hasBattery && !runtime.battery.charging && unplugSaverOn) {
+      prevLaptopPluggedPerf = false;
+      if (!runtime.lowPowerActive) {
+        activateLaptopLowPower();
+      } else {
+        runtime.batteryHeavyApps = getHeavyBatteryApps(runtime.processes);
+      }
+    } else {
+      if (runtime.lowPowerActive) deactivateLaptopLowPower();
+      applyLaptopPluggedPerformance();
     }
-    prevChargingState = runtime.battery.charging;
-  } else if (runtime.lowPowerActive) {
-    deactivateLaptopLowPower();
+    if (runtime.battery?.hasBattery) prevChargingState = runtime.battery.charging;
+  } else {
+    prevLaptopPluggedPerf = false;
+    if (runtime.lowPowerActive) deactivateLaptopLowPower();
   }
 
   // Skip heavy background polling when Laptop Low-Power Offline Mode is active
@@ -984,10 +1002,15 @@ ipcMain.handle('settings:save', async (_e, newSettings) => {
   if (appData.settings.displayIndex !== prevDisplay && mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.setBounds(getOverlayBounds());
   }
-  if (isLaptopProfile() && isOnBattery() && !runtime.lowPowerActive) {
+  if (isLaptopProfile() && isOnBattery() && appData?.settings?.laptopAutoSaverOnUnplug !== false && !runtime.lowPowerActive) {
+    prevLaptopPluggedPerf = false;
     activateLaptopLowPower();
-  } else if ((!isLaptopProfile() || !isOnBattery()) && runtime.lowPowerActive) {
-    deactivateLaptopLowPower();
+  } else if (isLaptopProfile() && !isOnBattery()) {
+    if (runtime.lowPowerActive) deactivateLaptopLowPower();
+    applyLaptopPluggedPerformance();
+  } else if (!isLaptopProfile()) {
+    prevLaptopPluggedPerf = false;
+    if (runtime.lowPowerActive) deactivateLaptopLowPower();
   }
   if (appData.settings.googleIcsUrl && appData.settings.googleIcsUrl !== prevIcs) {
     runtime.googleEvents = await calendar.fetchIcsEvents(appData.settings.googleIcsUrl);
