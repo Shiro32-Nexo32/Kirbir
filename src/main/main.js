@@ -115,12 +115,17 @@ function activateLaptopLowPower() {
   }
 }
 
+function getLaptopPluggedPlan() {
+  return appData?.settings?.laptopPluggedPlan === 'high' ? 'high' : 'balanced';
+}
+
 function deactivateLaptopLowPower() {
   const wasLow = runtime.lowPowerActive;
   runtime.lowPowerActive = false;
   runtime.batteryHeavyApps = [];
   if (!wasLow) return;
-  winBridge.setPowerPlan(isLaptopProfile() ? 'high' : 'balanced');
+  const targetPlan = isLaptopProfile() ? getLaptopPluggedPlan() : 'balanced';
+  winBridge.setPowerPlan(targetPlan);
   winBridge.setScreenBrightness(80);
   if (prevTransparencyBeforeBattery !== null) {
     const restore = prevTransparencyBeforeBattery;
@@ -128,20 +133,23 @@ function deactivateLaptopLowPower() {
     winBridge.setWindowsTweaks({ transparency: restore });
   }
   ensureMobileServerStarted();
-  pushKirbyNotification('Portátil Optimizado', `Cargador conectado (${runtime.battery.percent}%) · Máximo rendimiento`, '', 'chill');
+  const planLbl = targetPlan === 'high' ? 'Máximo rendimiento' : 'Equilibrado';
+  pushKirbyNotification('Portátil Optimizado', `Cargador conectado (${runtime.battery.percent}%) · ${planLbl}`, '', 'chill');
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('alert:push', { type: 'reward', title: `⚡ Cargador conectado · Máximo rendimiento` });
+    mainWindow.webContents.send('alert:push', { type: 'reward', title: `⚡ Cargador conectado · ${planLbl}` });
   }
 }
 
 function applyLaptopPluggedPerformance() {
   if (prevLaptopPluggedPerf) return;
   prevLaptopPluggedPerf = true;
-  winBridge.setPowerPlan('high');
+  const targetPlan = getLaptopPluggedPlan();
+  winBridge.setPowerPlan(targetPlan);
   const heavy = getHeavyBatteryApps(runtime.processes);
   if (heavy.length) {
     const heavyTxt = `En 2º plano: ${heavy.map((a) => `${a.name} (${a.ramMb} MB)`).join(', ')}`;
-    pushKirbyNotification('Portátil Optimizado', 'Máximo rendimiento activo', heavyTxt, 'chill');
+    const planLbl = targetPlan === 'high' ? 'Máximo rendimiento activo' : 'Modo Equilibrado activo';
+    pushKirbyNotification('Portátil Optimizado', planLbl, heavyTxt, 'chill');
   }
 }
 
@@ -1007,6 +1015,7 @@ ipcMain.handle('settings:save', async (_e, newSettings) => {
     activateLaptopLowPower();
   } else if (isLaptopProfile() && !isOnBattery()) {
     if (runtime.lowPowerActive) deactivateLaptopLowPower();
+    prevLaptopPluggedPerf = false;
     applyLaptopPluggedPerformance();
   } else if (!isLaptopProfile()) {
     prevLaptopPluggedPerf = false;

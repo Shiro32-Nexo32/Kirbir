@@ -12,6 +12,7 @@ const DEFAULT_DATA = {
     soundVolume: 0.18,
     openAtLogin: true,
     deviceProfile: 'desktop', // 'desktop' | 'laptop'
+    laptopPluggedPlan: 'balanced', // 'balanced' | 'high'
     laptopAutoSaverOnUnplug: true,
     idleMinutes: 60,
     batteryThreshold: 20,
@@ -161,6 +162,7 @@ function loadData() {
         ...DEFAULT_DATA.settings,
         ...(parsed.settings || {}),
         deviceProfile: parsed.settings?.deviceProfile === 'laptop' ? 'laptop' : 'desktop',
+        laptopPluggedPlan: parsed.settings?.laptopPluggedPlan === 'high' ? 'high' : 'balanced',
         laptopAutoSaverOnUnplug: parsed.settings?.laptopAutoSaverOnUnplug !== false
       },
       modes,

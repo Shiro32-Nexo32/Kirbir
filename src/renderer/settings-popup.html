@@ -262,9 +262,12 @@
       </div>
     </div>
     <div id="laptop-options-box" style="display:none;flex-direction:column;gap:8px;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.2);border-radius:12px;padding:10px">
-      <div class="toggle-info">
-        <span class="toggle-name" style="color:#38bdf8">⚡ Modo Portátil Base (enchufado)</span>
-        <span class="toggle-desc">Pone Windows en Máximo Rendimiento y te avisa de apps pesadas en 2º plano para que el portátil vuele.</span>
+      <div class="field">
+        <span class="lbl">⚡ Plan al estar enchufado</span>
+        <div class="seg-row" id="laptop-plan-group">
+          <button class="seg-btn" data-val="balanced">⚖️ Equilibrado</button>
+          <button class="seg-btn" data-val="high">⚡ Máximo Rendimiento</button>
+        </div>
       </div>
       <div class="toggle-row" style="border-top:1px solid rgba(255,255,255,0.08);padding-top:8px">
         <div class="toggle-info">
@@ -346,6 +349,7 @@
     let selectedTheme = 'neon';
     let selectedDock = 'smart';
     let selectedProfile = 'desktop';
+    let selectedLaptopPlan = 'balanced';
 
     function updateLaptopBoxVisibility() {
       const box = document.getElementById('laptop-options-box');
@@ -376,6 +380,12 @@
         selectedProfile = btn.dataset.val;
         setGroupValue('profile-group', selectedProfile);
         updateLaptopBoxVisibility();
+      };
+    });
+    document.querySelectorAll('#laptop-plan-group .seg-btn').forEach((btn) => {
+      btn.onclick = () => {
+        selectedLaptopPlan = btn.dataset.val;
+        setGroupValue('laptop-plan-group', selectedLaptopPlan);
       };
     });
     document.querySelectorAll('.swatch').forEach((sw) => {
@@ -428,7 +438,9 @@
       setAccentPreview(color);
 
       selectedProfile = s.deviceProfile === 'laptop' ? 'laptop' : 'desktop';
+      selectedLaptopPlan = s.laptopPluggedPlan === 'high' ? 'high' : 'balanced';
       setGroupValue('profile-group', selectedProfile);
+      setGroupValue('laptop-plan-group', selectedLaptopPlan);
       document.getElementById('set-laptop-unplug-saver').checked = s.laptopAutoSaverOnUnplug !== false;
       updateLaptopBoxVisibility();
       document.getElementById('set-sound').checked = Boolean(s.soundEnabled);
@@ -481,6 +493,7 @@
         displayIndex: Number(document.getElementById('set-display').value) || 0,
         pillColor: document.getElementById('set-color').value,
         deviceProfile: selectedProfile,
+        laptopPluggedPlan: selectedLaptopPlan,
         laptopAutoSaverOnUnplug: document.getElementById('set-laptop-unplug-saver').checked,
         soundEnabled: document.getElementById('set-sound').checked,
         soundVolume: Math.max(0.02, Math.min(0.5, (Number(document.getElementById('set-sound-vol').value) || 18) / 100)),
