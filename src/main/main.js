@@ -1697,24 +1697,33 @@ ipcMain.handle('onboarding:start-tour', () => {
 ipcMain.handle('tour:go-step', (_e, stepInfo) => {
   if (modeEditorWindow && !modeEditorWindow.isDestroyed()) modeEditorWindow.close();
   if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close();
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    applyWindowMode('expanded');
-    mainWindow.setIgnoreMouseEvents(false);
-    mainWindow.webContents.send('ui:tour-subview', {
-      active: true,
-      subview: stepInfo?.subview || 'today',
-      title: stepInfo?.title || 'Today'
-    });
-  }
-  if (stepInfo?.openPopup === 'mode-editor') {
-    const firstId = appData?.modes?.[0]?.id || 'study';
-    pendingEditModeId = firstId;
-    if (!modeEditorWindow || modeEditorWindow.isDestroyed()) {
+
+  const displays = screen.getAllDisplays();
+  const idx = Number(appData?.settings?.displayIndex) || 0;
+  const display = displays[idx] || screen.getPrimaryDisplay();
+  const { x: areaX, y: areaY, width: screenW } = display.workArea;
+
+  if (stepInfo?.openPopup) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      applyWindowMode('collapsed');
+      mainWindow.webContents.send('ui:tour-subview', {
+        active: true,
+        subview: stepInfo.subview || 'today',
+        title: stepInfo.title || 'Today'
+      });
+    }
+    if (tourWindow && !tourWindow.isDestroyed()) {
+      tourWindow.setPosition(Math.round(areaX + (screenW - 720) / 2), areaY + 10);
+    }
+    if (stepInfo.openPopup === 'mode-editor') {
+      const firstId = appData?.modes?.[0]?.id || 'study';
+      pendingEditModeId = firstId;
       modeEditorWindow = new BrowserWindow({
         width: 560,
         height: 600,
+        x: Math.round(areaX + (screenW - 560) / 2),
+        y: areaY + 132,
         icon: getAppIconPath(),
-        center: true,
         resizable: true,
         autoHideMenuBar: true,
         backgroundColor: '#09090b',
@@ -1727,14 +1736,13 @@ ipcMain.handle('tour:go-step', (_e, stepInfo) => {
       });
       modeEditorWindow.loadFile(path.join(__dirname, '..', 'renderer', 'mode-editor.html'));
       modeEditorWindow.on('closed', () => { modeEditorWindow = null; });
-    }
-  } else if (stepInfo?.openPopup === 'settings') {
-    if (!settingsWindow || settingsWindow.isDestroyed()) {
+    } else if (stepInfo.openPopup === 'settings') {
       settingsWindow = new BrowserWindow({
         width: 620,
-        height: 675,
+        height: 660,
+        x: Math.round(areaX + (screenW - 620) / 2),
+        y: areaY + 132,
         icon: getAppIconPath(),
-        center: true,
         resizable: true,
         autoHideMenuBar: true,
         backgroundColor: '#09090b',
@@ -1747,6 +1755,20 @@ ipcMain.handle('tour:go-step', (_e, stepInfo) => {
       });
       settingsWindow.loadFile(path.join(__dirname, '..', 'renderer', 'settings-popup.html'));
       settingsWindow.on('closed', () => { settingsWindow = null; });
+    }
+    if (tourWindow && !tourWindow.isDestroyed()) tourWindow.focus();
+  } else {
+    if (tourWindow && !tourWindow.isDestroyed()) {
+      tourWindow.setPosition(Math.round(areaX + (screenW - 720) / 2), areaY + 236);
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      applyWindowMode('expanded');
+      mainWindow.setIgnoreMouseEvents(false);
+      mainWindow.webContents.send('ui:tour-subview', {
+        active: true,
+        subview: stepInfo?.subview || 'today',
+        title: stepInfo?.title || 'Today'
+      });
     }
   }
   return true;
