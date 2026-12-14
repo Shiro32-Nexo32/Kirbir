@@ -743,25 +743,75 @@ function renderTodayPage() {
   const isSelToday = selectedDateStr === now.toDateString();
   const dayTodos = (state.data.todos || []).filter((t) => !t.done && (t.dueDate === selYmd || (isSelToday && !t.dueDate)));
   const dayEvents = allEvents.filter((ev) => new Date(ev.start).toDateString() === selectedDateStr);
-  document.getElementById('today-tasks-count').textContent = `${dayTodos.length} tareas · ${dayEvents.length} ev`;
+  const dayReminders = (state.data.reminders || []).filter((r) => !r.fired && new Date(r.triggerAt).toDateString() === selectedDateStr);
+  document.getElementById('today-tasks-count').textContent = `${dayTodos.length} tareas · ${dayEvents.length + dayReminders.length} ev`;
+
+  function makeTwoClickDeleteBtn(onConfirmedDelete) {
+    const btn = document.createElement('button');
+    btn.className = 'mini-act-btn del';
+    btn.textContent = '🗑';
+    btn.title = 'Clic 2 veces para eliminar';
+    let armed = false;
+    let timer = null;
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      if (!armed) {
+        armed = true;
+        btn.classList.add('armed');
+        btn.textContent = '¿?';
+        timer = setTimeout(() => {
+          armed = false;
+          btn.classList.remove('armed');
+          btn.textContent = '🗑';
+        }, 3000);
+      } else {
+        clearTimeout(timer);
+        onConfirmedDelete();
+      }
+    };
+    return btn;
+  }
 
   const dayItemsBox = document.getElementById('today-day-items');
   if (dayItemsBox) {
     dayItemsBox.innerHTML = '';
+    dayReminders.forEach((rem) => {
+      const row = document.createElement('div');
+      row.className = 'today-mini-item';
+      row.style.borderLeft = '3px solid #fb923c';
+      row.style.paddingLeft = '5px';
+      const txt = document.createElement('span');
+      txt.className = 'today-mini-txt';
+      txt.title = 'Clic para ver en grande';
+      const hm = new Date(rem.triggerAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      txt.textContent = `⏰ ${hm} · ${rem.title}`;
+      txt.onclick = () => {
+        window.kirbyAPI.openItemDetailPopup({ kind: 'reminder', item: rem });
+        setUiMode(getIdleBaseMode());
+        window.kirbyAPI.setIgnoreMouse(true);
+      };
+      row.append(txt, makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteReminder(rem.id)));
+      dayItemsBox.appendChild(row);
+    });
     dayEvents.forEach((ev) => {
       const row = document.createElement('div');
       row.className = 'today-mini-item';
       row.style.borderLeft = `3px solid ${ev.color || '#3b82f6'}`;
       row.style.paddingLeft = '5px';
-      row.style.cursor = 'pointer';
-      row.title = 'Clic para ver en grande';
+      const txt = document.createElement('span');
+      txt.className = 'today-mini-txt';
+      txt.title = 'Clic para ver en grande';
       const hm = ev.allDay ? 'Todo el día' : new Date(ev.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-      row.textContent = `${hm} · ${ev.title}`;
-      row.onclick = () => {
+      txt.textContent = `${hm} · ${ev.title}`;
+      txt.onclick = () => {
         window.kirbyAPI.openItemDetailPopup({ kind: 'event', item: ev });
         setUiMode(getIdleBaseMode());
         window.kirbyAPI.setIgnoreMouse(true);
       };
+      row.appendChild(txt);
+      if (ev.source === 'local' || ev.source === 'google_api') {
+        row.appendChild(makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteLocalEvent(ev.id, ev.source)));
+      }
       dayItemsBox.appendChild(row);
     });
     dayTodos.forEach((t) => {
@@ -769,17 +819,31 @@ function renderTodayPage() {
       row.className = 'today-mini-item';
       row.style.borderLeft = '3px solid #22c55e';
       row.style.paddingLeft = '5px';
-      row.style.cursor = 'pointer';
-      row.title = 'Clic para ver en grande';
-      row.textContent = `✓ ${t.text}`;
-      row.onclick = () => {
+      const doneBtn = document.createElement('button');
+      doneBtn.className = 'mini-act-btn done';
+      doneBtn.textContent = '✓';
+      doneBtn.title = 'Completar tarea';
+      doneBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (state?.data?.settings?.soundEnabled) {
+          window.playRewardChime(state.data.settings.soundVolume ?? 0.18);
+        }
+        window.kirbyAPI.toggleTodo(t.id);
+        showToastWithKirby(`✅ ¡Completada: ${t.text}!`, 'chill');
+      };
+      const txt = document.createElement('span');
+      txt.className = 'today-mini-txt';
+      txt.title = 'Clic para ver en grande';
+      txt.textContent = t.text;
+      txt.onclick = () => {
         window.kirbyAPI.openItemDetailPopup({ kind: 'todo', item: t });
         setUiMode(getIdleBaseMode());
         window.kirbyAPI.setIgnoreMouse(true);
       };
+      row.append(doneBtn, txt, makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteTodo(t.id)));
       dayItemsBox.appendChild(row);
     });
-    if (dayEvents.length === 0 && dayTodos.length === 0) {
+    if (dayEvents.length === 0 && dayTodos.length === 0 && dayReminders.length === 0) {
       dayItemsBox.innerHTML = '<div class="muted-sub">Nada este día</div>';
     }
   }
@@ -881,14 +945,14 @@ function openModeEditor(mode) {
 
 function renderTodosAndNotes() {
   const noteArea = document.getElementById('quick-note-area');
-  if (document.activeElement !== noteArea) noteArea.value = state.data.quickNote || '';
+  if (noteArea && document.activeElement !== noteArea) noteArea.value = state.data.quickNote || '';
 
+  const list = document.getElementById('todos-list');
+  if (!list) return;
   const todos = state.data.todos || [];
   const doneCount = todos.filter((t) => t.done).length;
   document.getElementById('todo-ratio').textContent = `${doneCount}/${todos.length}`;
   document.getElementById('todo-date-sub').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-
-  const list = document.getElementById('todos-list');
   list.innerHTML = '';
   todos.forEach((t) => {
     const row = document.createElement('div');
@@ -1175,79 +1239,19 @@ function renderFolderEntries(res) {
 
 function renderCalendarAndWatcher() {
   const calList = document.getElementById('calendar-list');
-  calList.innerHTML = '';
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const todayStr = startOfToday.toDateString();
-
-  (state.data.reminders || [])
-    .filter((r) => !r.fired && new Date(r.triggerAt) >= startOfToday)
-    .sort((a, b) => new Date(a.triggerAt) - new Date(b.triggerAt))
-    .forEach((rem) => {
-      const row = document.createElement('div');
-      row.className = 'c-row';
-      const d = new Date(rem.triggerAt);
-      const dayLbl = d.toDateString() === todayStr ? 'Hoy' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-      const when = `${dayLbl} ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
-      const main = document.createElement('span');
-      main.className = 'c-row-main';
-      main.style.cursor = 'pointer';
-      main.title = 'Clic para ver en grande';
-      main.textContent = `⏰ ${rem.title} (${when})`;
-      main.onclick = () => {
-        window.kirbyAPI.openItemDetailPopup({ kind: 'reminder', item: rem });
-        setUiMode(getIdleBaseMode());
-        window.kirbyAPI.setIgnoreMouse(true);
-      };
-      const delBtn = document.createElement('button');
-      delBtn.className = 'dark-pill danger';
-      delBtn.textContent = '✕';
-      delBtn.onclick = () => window.kirbyAPI.deleteReminder(rem.id);
-      row.append(main, delBtn);
-      calList.appendChild(row);
-    });
-
-  const all = [...(state.runtime.googleEvents || []), ...(state.data.localEvents || [])]
-    .filter((ev) => new Date(ev.end || ev.start) >= startOfToday)
-    .sort((a, b) => new Date(a.start) - new Date(b.start));
-
-  all.forEach((ev) => {
-    const row = document.createElement('div');
-    row.className = 'c-row';
-    const d = new Date(ev.start);
-    const dayLbl = d.toDateString() === todayStr ? 'Hoy' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-    const when = ev.allDay ? `${dayLbl} · Todo el día` : `${dayLbl} ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
-    const main = document.createElement('span');
-    main.className = 'c-row-main';
-    main.style.cursor = 'pointer';
-    main.title = 'Clic para ver en grande';
-    main.textContent = `📅 ${ev.title} (${when})`;
-    main.onclick = () => {
-      window.kirbyAPI.openItemDetailPopup({ kind: 'event', item: ev });
-      setUiMode(getIdleBaseMode());
-      window.kirbyAPI.setIgnoreMouse(true);
-    };
-    row.appendChild(main);
-    if (ev.source === 'local' || ev.source === 'google_api') {
-      const actions = [];
-      if (ev.source === 'local') {
-        const gBtn = document.createElement('button');
-        gBtn.className = 'dark-pill';
-        gBtn.textContent = 'Google';
-        gBtn.onclick = () => window.kirbyAPI.openEventInGoogle(ev);
-        actions.push(gBtn);
-      }
-      const delBtn = document.createElement('button');
-      delBtn.className = 'dark-pill danger';
-      delBtn.textContent = '✕';
-      delBtn.onclick = () => window.kirbyAPI.deleteLocalEvent(ev.id, ev.source);
-      actions.push(delBtn);
-      row.append(...actions);
-    }
-    calList.appendChild(row);
-  });
-  if (!calList.children.length) {
-    calList.innerHTML = '<div class="muted-sub" style="padding:6px">Sin eventos próximos</div>';
+  if (calList) {
+    calList.innerHTML = '';
+    const todayStr = new Date().toDateString();
+    (state.data.reminders || [])
+      .filter((r) => !r.fired && new Date(r.triggerAt).toDateString() === todayStr)
+      .sort((a, b) => new Date(a.triggerAt) - new Date(b.triggerAt))
+      .forEach((rem) => {
+        const row = document.createElement('div');
+        row.className = 'c-row';
+        const when = new Date(rem.triggerAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        row.innerHTML = `<span class="c-row-main">⏰ ${rem.title} (${when})</span>`;
+        calList.appendChild(row);
+      });
   }
 
   const watchList = document.getElementById('watcher-list');
@@ -1592,9 +1596,14 @@ function openTaskCreatorPopup() {
   window.kirbyAPI.setIgnoreMouse(true);
 }
 
-document.getElementById('btn-open-task-popup').onclick = openTaskCreatorPopup;
-document.getElementById('btn-open-alarm-popup').onclick = openTaskCreatorPopup;
-document.getElementById('btn-clear-done').onclick = () => window.kirbyAPI.clearDoneTodos();
+const todayAddBtn = document.getElementById('btn-today-add-item');
+if (todayAddBtn) todayAddBtn.onclick = openTaskCreatorPopup;
+const openTaskPopupBtn = document.getElementById('btn-open-task-popup');
+if (openTaskPopupBtn) openTaskPopupBtn.onclick = openTaskCreatorPopup;
+const openAlarmPopupBtn = document.getElementById('btn-open-alarm-popup');
+if (openAlarmPopupBtn) openAlarmPopupBtn.onclick = openTaskCreatorPopup;
+const clearDoneBtn = document.getElementById('btn-clear-done');
+if (clearDoneBtn) clearDoneBtn.onclick = () => window.kirbyAPI.clearDoneTodos();
 
 const captureClipBtn = document.getElementById('btn-capture-clip');
 if (captureClipBtn) {

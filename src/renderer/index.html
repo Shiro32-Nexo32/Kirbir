@@ -95,10 +95,13 @@
               </div>
 
               <!-- GREEN ZONE: VERTICAL TODAY TASKS & EVENTS -->
-              <div class="today-tasks-col" data-subview="todos" data-title="TodoList & Agenda">
-                <div class="task-dot-row">
-                  <span class="green-dot"></span>
-                  <strong id="today-tasks-count">0 hoy</strong>
+              <div class="today-tasks-col">
+                <div class="task-dot-row" style="justify-content:space-between">
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <span class="green-dot"></span>
+                    <strong id="today-tasks-count">0 hoy</strong>
+                  </div>
+                  <button id="btn-today-add-item" class="dark-pill accent" style="padding:1px 7px;font-size:11px" title="Añadir tarea, alarma o evento">+</button>
                 </div>
                 <div id="today-day-items" class="today-day-items"></div>
                 <div id="today-next-event" class="muted-sub hidden"></div>
@@ -190,9 +193,9 @@
             </div>
           </div>
 
-          <!-- PAGE 1: MEDIA, NOTAS & AGENDA/TODOLIST -->
+          <!-- PAGE 1: MEDIA & NOTAS -->
           <div id="subview-todos" class="subview">
-            <div class="todo-grid">
+            <div class="media-notes-split">
               <div class="player-card">
                 <div class="player-top">
                   <div class="album-wrap">
@@ -222,31 +225,12 @@
                   <button id="btn-open-spotify" class="dark-pill" title="Abrir Spotify">🎵 Spotify</button>
                 </div>
               </div>
-              <div class="note-col">
-                <textarea id="quick-note-area" class="note-mini" placeholder="Nota rápida..."></textarea>
-                <span id="note-saved-badge" class="muted-sub"></span>
-              </div>
-              <div class="agenda-todos-col">
-                <div class="agenda-half">
-                  <div class="sub-top">
-                    <span class="muted-sub">Agenda & Alarmas</span>
-                    <button id="btn-open-alarm-popup" class="dark-pill">+ ⏰/📅</button>
-                  </div>
-                  <div id="calendar-list" class="compact-rows"></div>
+              <div class="note-col" style="display:flex;flex-direction:column;gap:5px">
+                <div class="sub-top">
+                  <span class="muted-sub">Nota rápida</span>
+                  <span id="note-saved-badge" class="muted-sub"></span>
                 </div>
-                <div class="todos-half">
-                  <div class="todo-top-compact">
-                    <div style="display:flex;align-items:baseline;gap:5px">
-                      <div id="todo-ratio" class="big-ratio" style="font-size:14px">0/0</div>
-                      <div id="todo-date-sub" class="muted-sub" style="font-size:10px">Hoy</div>
-                    </div>
-                    <div style="display:flex;gap:4px">
-                      <button id="btn-open-task-popup" class="dark-pill accent" style="padding:2px 7px;font-size:10px">+ Añadir</button>
-                      <button id="btn-clear-done" class="dark-pill" style="padding:2px 7px;font-size:10px">Limpiar ✓</button>
-                    </div>
-                  </div>
-                  <div id="todos-list" class="todo-items-col"></div>
-                </div>
+                <textarea id="quick-note-area" class="note-mini" style="flex:1" placeholder="Nota rápida..."></textarea>
               </div>
             </div>
           </div>
@@ -409,7 +393,7 @@
         <!-- CAROUSEL DOTS AT BOTTOM (ORDERED BY USAGE: TODAY, TODOS, BANDEJA, MEDIA, MODOS, AJUSTES) -->
         <footer class="carousel-dots" id="carousel-dots">
           <button class="c-dot active" data-subview="today" data-title="Today" title="Today"></button>
-          <button class="c-dot" data-subview="todos" data-title="Media & Agenda" title="Media & Agenda"></button>
+          <button class="c-dot" data-subview="todos" data-title="Media & Notas" title="Media & Notas"></button>
           <button class="c-dot" data-subview="shelf" data-title="Bandeja & Carpeta" title="Bandeja & Carpeta"></button>
           <button class="c-dot" data-subview="media" data-title="Control & Clips" title="Control & Clips"></button>
           <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos"></button>
