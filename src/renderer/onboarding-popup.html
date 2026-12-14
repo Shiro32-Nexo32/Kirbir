@@ -63,16 +63,14 @@
   </div>
 
   <div class="step-body">
-    <!-- PASO 1: BIENVENIDA & PYTHON OPCIONAL -->
+    <!-- PASO 1: BIENVENIDA & HERRAMIENTAS UBUNTU/LINUX -->
     <div id="pane-1" class="step-pane active">
-      <div style="font-size:15px;font-weight:700">1. Bienvenida y extras opcionales</div>
+      <div style="font-size:15px;font-weight:700">1. Bienvenida y extras en Ubuntu / Linux</div>
       <p class="muted">Kirby vive arriba del todo sin molestar. Al pasar el ratón por encima, se despliega con todas tus herramientas.</p>
-      <div class="card-opt" style="cursor:default">
-        <div>
-          <div style="font-size:13px;font-weight:600">🐍 Python (opcional, pero con muchas mejoras)</div>
-          <div class="muted">Con Python activas notificaciones reales de Windows, % exacto de descargas del navegador y futuras funciones avanzadas. Si no lo instalas, Kirby funciona igualmente.</div>
-        </div>
-        <button id="btn-dl-python" class="btn" style="flex-shrink:0">Instalar Python</button>
+      <div class="card-opt" style="cursor:default;flex-direction:column;align-items:flex-start;gap:6px">
+        <div style="font-size:13px;font-weight:600">🐧 Paquetes recomendados en Ubuntu / Debian</div>
+        <div class="muted">Para controlar música, ventanas, brillo y atajos desde Kirby Mobile, instala una vez en terminal:</div>
+        <code style="background:#09090b;padding:6px 10px;border-radius:8px;font-size:11.5px;color:#38bdf8;width:100%">sudo apt install playerctl wmctrl xdotool brightnessctl</code>
       </div>
     </div>
 
@@ -113,7 +111,7 @@
     let chosenProfile = 'desktop';
 
     const SPEECHES = {
-      1: '<strong>¡Poyo!</strong> Soy Kirby, tu asistente arriba de la pantalla. Python es <strong>opcional</strong>, pero te da muchas mejoras (notificaciones y descargas en vivo).',
+      1: '<strong>¡Poyo!</strong> Soy Kirby, tu asistente en Ubuntu / Linux. Si instalas esos paquetes de <code>apt</code> tendrás música, ventanas y brillo completos.',
       2: 'Dime si estás en <strong>Sobremesa</strong> o en <strong>Portátil</strong>. ¡Después haremos un tour por cada pestaña y sus pop-ups!'
     };
 
@@ -125,7 +123,8 @@
       document.getElementById('btn-next').textContent = step === 2 ? '¡Empezar Tour! →' : 'Siguiente →';
     }
 
-    document.getElementById('btn-dl-python').onclick = () => window.kirbyAPI.openUrl('https://www.python.org/downloads/');
+    const dlPyBtn = document.getElementById('btn-dl-python');
+    if (dlPyBtn) dlPyBtn.onclick = () => window.kirbyAPI.openUrl('https://www.python.org/downloads/');
 
     function selectProfile(p) {
       chosenProfile = p;

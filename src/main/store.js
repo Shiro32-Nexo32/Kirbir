@@ -25,7 +25,7 @@ const DEFAULT_DATA = {
     clearedNotifsAt: 0,
     whitelistedApps: ['Spotify', 'Discord', 'Opera', 'chrome', 'msedge', 'Code']
   },
-  quickLaunchApps: ['WhatsApp', 'Visual Studio Code', 'Antigravity'],
+  quickLaunchApps: ['Firefox', 'Visual Studio Code', 'Spotify'],
   modes: [
     {
       id: 'study',
@@ -39,7 +39,7 @@ const DEFAULT_DATA = {
       powerPlan: 'keep',
       openApps: ['Antigravity'],
       closeApps: [],
-      forbiddenApps: ['LeagueClient', 'League of Legends', 'VALORANT', 'VALORANT-Win64-Shipping', 'Steam'],
+      forbiddenApps: ['steam', 'lutris', 'heroic'],
       forbiddenKeywords: ['Instagram', 'TikTok'],
       rewardMinutes: 120,
       rewardEmoji: '🥤',

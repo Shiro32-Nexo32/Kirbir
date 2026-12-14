@@ -5,7 +5,8 @@
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win nsis"
+    "build:win": "electron-builder --win nsis",
+    "build:linux": "electron-builder --linux AppImage deb"
   },
   "keywords": ["dynamic-island", "windows", "productivity", "kirby"],
   "license": "MIT",
@@ -41,6 +42,20 @@
         "releaseType": "release"
       }
     ],
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        },
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        }
+      ],
+      "category": "Utility",
+      "icon": "assets/kirby/kirby-icon.png"
+    },
     "win": {
       "target": [
         {

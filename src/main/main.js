@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, screen, globalShortcut, clipboard, shell, d
 const path = require('path');
 const fs = require('fs');
 const store = require('./store');
-const winBridge = require('./win-bridge');
+const winBridge = process.platform === 'linux' ? require('./linux-bridge') : require('./win-bridge');
 const calendar = require('./calendar');
 const googleOAuth = require('./google-oauth');
 const mobileRemote = require('./mobile-remote');
@@ -270,6 +270,23 @@ function broadcastState() {
 
 function applyAutoStart(enabled) {
   try {
+    if (process.platform === 'linux') {
+      const os = require('os');
+      const autoDir = path.join(os.homedir(), '.config', 'autostart');
+      const desktopFile = path.join(autoDir, 'kirby-island.desktop');
+      if (enabled) {
+        fs.mkdirSync(autoDir, { recursive: true });
+        const execCmd = app.isPackaged ? process.execPath : `${process.execPath} ${app.getAppPath()}`;
+        fs.writeFileSync(
+          desktopFile,
+          `[Desktop Entry]\nType=Application\nName=Kirby Island\nExec=${execCmd}\nX-GNOME-Autostart-enabled=true\n`,
+          'utf-8'
+        );
+      } else if (fs.existsSync(desktopFile)) {
+        fs.unlinkSync(desktopFile);
+      }
+      return;
+    }
     app.setLoginItemSettings({
       openAtLogin: Boolean(enabled),
       path: process.execPath,
