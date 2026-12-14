@@ -33,6 +33,9 @@
       --text-muted: #6b2145;
       --accent: #c21867;
       --accent-hover: #a01254;
+      --linux: #7c3aed;
+      --linux-hover: #6d28d9;
+      --linux-soft: #f3e8ff;
       --border: #f0d8e5;
       --radius-card: 20px;
       --radius-btn: 10px;
@@ -155,7 +158,32 @@
       font-size: 15px;
       transition: background 0.15s ease, transform 0.15s ease;
     }
-    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(194, 24, 103, 0.24); }
+    .btn-linux {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--linux);
+      color: #fff;
+      text-decoration: none;
+      padding: 13px 20px;
+      border-radius: var(--radius-btn);
+      font-weight: 700;
+      font-size: 14.5px;
+      transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-linux:hover { background: var(--linux-hover); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(124, 58, 237, 0.25); }
+    .linux-badge {
+      display: inline-block;
+      background: var(--linux-soft);
+      color: var(--linux);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 4px;
+    }
     .btn-secondary {
       display: inline-flex;
       align-items: center;
@@ -187,8 +215,15 @@
       border-radius: var(--radius-shot);
       padding: 8px;
       box-shadow: var(--shadow-shot);
+      overflow: hidden;
     }
-    .shot-frame img { width: 100%; height: auto; display: block; border-radius: 10px; }
+    .shot-frame img { width: 100%; height: auto; display: block; border-radius: 10px; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    .shot-frame:hover img { transform: scale(1.02); }
+    .eyebrow img { width: 18px; height: 18px; image-rendering: pixelated; animation: kirbyHop 2.4s ease-in-out infinite; }
+    @keyframes kirbyHop {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
     .pill-caption {
       display: flex;
       align-items: center;
@@ -221,7 +256,9 @@
       border-left: 4px solid var(--accent);
       border-radius: 12px;
       padding: 14px 16px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+    .anno-item:hover { transform: translateX(4px); box-shadow: var(--shadow-card); }
     .anno-item h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
     .anno-item p { font-size: 14px; color: var(--text-muted); }
 
@@ -288,7 +325,9 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
     }
+    .clean-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(42, 10, 30, 0.1); }
     .clean-card h3 { font-size: 20px; font-weight: 700; }
     .clean-card p { font-size: 14.5px; color: var(--text-muted); }
 
@@ -347,9 +386,10 @@
     footer a { color: var(--accent); font-weight: 600; text-decoration: none; }
 
     /* SUBTLE PROGRESSIVE REVEAL (VISIBLE EVEN WITHOUT JS) */
-    html.js-ready .slide-left { opacity: 0; transform: translateX(-28px); transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
-    html.js-ready .slide-right { opacity: 0; transform: translateX(28px); transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
-    html.js-ready .is-visible { opacity: 1; transform: translateX(0); }
+    html.js-ready .slide-left { opacity: 0; transform: translateX(-34px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    html.js-ready .slide-right { opacity: 0; transform: translateX(34px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    html.js-ready .slide-up { opacity: 0; transform: translateY(26px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    html.js-ready .is-visible { opacity: 1; transform: translate(0, 0); }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -357,7 +397,7 @@
         animation: none !important;
         transition: none !important;
       }
-      html.js-ready .slide-left, html.js-ready .slide-right { opacity: 1 !important; transform: none !important; }
+      html.js-ready .slide-left, html.js-ready .slide-right, html.js-ready .slide-up { opacity: 1 !important; transform: none !important; }
     }
 
     @media (max-width: 860px) {
@@ -399,7 +439,7 @@
           </p>
           <div class="cta-group">
             <a class="btn-primary" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">Descargar Windows (.exe)</a>
-            <a class="btn-secondary" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/tag/linux-v2.0.0" target="_blank">Linux / Ubuntu (.deb · .AppImage)</a>
+            <a class="btn-linux" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/tag/linux-v2.0.0" target="_blank">🐧 Linux / Ubuntu (.deb · .AppImage)</a>
           </div>
           <div class="hero-meta">Gratis · Código abierto · Windows 10/11 &amp; Ubuntu/Linux · Sin cuentas obligatorias</div>
         </div>
@@ -510,22 +550,22 @@
 
     <section id="instalar" class="section">
       <div class="container">
-        <div class="sec-head">
+        <div class="sec-head slide-up">
           <h2>Instalación, seguridad y privacidad</h2>
           <p>Transparencia total antes de descargar un ejecutable en tu ordenador.</p>
         </div>
         <div class="trust-grid">
-          <div class="trust-box">
+          <div class="trust-box slide-left">
             <h3>Requisitos e instalación</h3>
             <ul>
               <li><strong>Windows 10 / 11 (64-bit):</strong> Descarga solo <span class="mono">Kirby.Island.Setup.2.0.0.exe</span> (~96 MB). No necesitas Node ni Git.</li>
-              <li><strong>Ubuntu / Linux (64-bit):</strong> Descarga <span class="mono">.deb</span> o <span class="mono">.AppImage</span> desde <a href="https://github.com/Shiro32-Nexo32/Kirbir/releases/tag/linux-v2.0.0" style="color:var(--accent);font-weight:600">Releases Linux</a>. Recomendado: <span class="mono">sudo apt install playerctl wmctrl xdotool brightnessctl</span>.</li>
+              <li><span class="linux-badge">LINUX</span> <strong>Ubuntu / Linux (64-bit):</strong> Descarga <span class="mono">.deb</span> o <span class="mono">.AppImage</span> desde <a href="https://github.com/Shiro32-Nexo32/Kirbir/releases/tag/linux-v2.0.0" style="color:var(--linux);font-weight:700">Releases Linux</a>. Recomendado: <span class="mono">sudo apt install playerctl wmctrl xdotool brightnessctl</span>.</li>
               <li><strong>Python (opcional en Windows):</strong> Habilita la lectura de notificaciones de Windows y el porcentaje exacto de descargas del navegador.</li>
               <li><strong>Primera apertura:</strong> Kirby incluye un asistente inicial para elegir Sobremesa o Portátil y un tour guiado por cada pestaña.</li>
             </ul>
           </div>
 
-          <div class="trust-box">
+          <div class="trust-box slide-right">
             <h3>Aviso SmartScreen, SHA-256 y privacidad</h3>
             <p>
               Al ser un proyecto independiente sin certificado comercial de firma digital de pago, Windows SmartScreen puede mostrar un aviso preventivo la primera vez mientras el archivo gana reputación.
@@ -546,7 +586,7 @@
         <div class="sec-head">
           <h2>Preguntas frecuentes</h2>
         </div>
-        <div class="faq-list">
+        <div class="faq-list slide-up">
           <details>
             <summary>¿Necesito conectar Google Calendar para usar la agenda?</summary>
             <p>No. La agenda y las tareas funcionan 100% en local dentro de Kirby. Conectar Google Calendar mediante OAuth2 es totalmente opcional.</p>
@@ -581,7 +621,7 @@
         }
       });
     }, { threshold: 0.12 });
-    document.querySelectorAll('.slide-left, .slide-right').forEach((el) => observer.observe(el));
+    document.querySelectorAll('.slide-left, .slide-right, .slide-up').forEach((el) => observer.observe(el));
   </script>
 </body>
 </html>
