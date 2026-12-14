@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Nota Rápida · Kirby Island</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
+    body { background: #09090b; color: #f4f4f5; padding: 18px; display: flex; flex-direction: column; gap: 10px; height: 100vh; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .saved-lbl { font-size: 11px; color: #4ade80; }
+    input[type="text"], input[type="date"], input[type="time"], select, textarea {
+      background: #141418; border: 1px solid rgba(255,255,255,0.1); border-radius: 11px;
+      padding: 9px 11px; color: #fff; outline: none; font-size: 13.5px;
+    }
+    input[type="text"]:focus, textarea:focus { border-color: #38bdf8; }
+    .title-inp { font-size: 17px; font-weight: 700; width: 100%; }
+    .body-inp { flex: 1; resize: none; line-height: 1.5; width: 100%; }
+    .bottom-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-btn {
+      border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+      background: #1c1c24; color: #e4e4e7; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .pill-btn:hover { background: #272732; }
+    .pill-btn.accent { background: #38bdf8; color: #000; }
+    .pill-btn.event-pill { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .pill-btn.danger { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .event-picker {
+      background: #141418; border: 1px solid rgba(255,255,255,0.12); border-radius: 14px;
+      padding: 11px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .event-picker.hidden { display: none; }
+    .row { display: flex; gap: 6px; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <span style="font-size:12px;color:#a1a1aa;font-weight:600">📝 Nota Rápida</span>
+    <span id="save-status" class="saved-lbl">Autoguardado</span>
+  </div>
+
+  <input id="note-title" class="title-inp" type="text" placeholder="Título de la nota..." />
+  <textarea id="note-body" class="body-inp" placeholder="Escribe aquí tu nota..."></textarea>
+
+  <div id="event-picker" class="event-picker hidden">
+    <div style="font-size:11.5px;color:#a1a1aa;font-weight:600">Elegir evento de la agenda:</div>
+    <div class="row">
+      <select id="existing-events" style="flex:1"></select>
+      <button id="btn-attach-existing" class="pill-btn accent">Adjuntar</button>
+    </div>
+    <div style="font-size:11.5px;color:#a1a1aa;font-weight:600;margin-top:2px">O crear evento nuevo y adjuntarlo:</div>
+    <input id="new-ev-title" type="text" placeholder="Título del evento..." />
+    <div class="row">
+      <input id="new-ev-date" type="date" style="flex:1" />
+      <input id="new-ev-time" type="time" value="10:00" />
+      <button id="btn-create-attach" class="pill-btn accent">Crear y adjuntar</button>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div id="event-slot" class="row"></div>
+    <div class="row">
+      <button id="btn-del-note" class="pill-btn danger">🗑 Eliminar</button>
+      <button id="btn-close-note" class="pill-btn">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    let currentNote = { id: `note_${Date.now()}`, title: '', body: '', eventRef: null };
+    let appState = null;
+    let saveTimer = null;
+    let hasTyped = false;
+
+    function renderEventSlot() {
+      const slot = document.getElementById('event-slot');
+      slot.innerHTML = '';
+      if (currentNote.eventRef) {
+        const d = new Date(currentNote.eventRef.start);
+        const dayStr = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+        const goBtn = document.createElement('button');
+        goBtn.className = 'pill-btn event-pill';
+        goBtn.title = 'Ir al día de este evento en Today';
+        goBtn.textContent = `📅 ${currentNote.eventRef.title} (${dayStr})`;
+        goBtn.onclick = () => window.kirbyAPI.jumpToCalendarDate(currentNote.eventRef.start);
+
+        const unlinkBtn = document.createElement('button');
+        unlinkBtn.className = 'pill-btn danger';
+        unlinkBtn.textContent = '✕';
+        unlinkBtn.title = 'Quitar evento';
+        unlinkBtn.onclick = () => {
+          currentNote.eventRef = null;
+          renderEventSlot();
+          persistNow();
+        };
+        slot.append(goBtn, unlinkBtn);
+      } else {
+        const addBtn = document.createElement('button');
+        addBtn.className = 'pill-btn event-pill';
+        addBtn.textContent = '📅 Añadir evento';
+        addBtn.onclick = toggleEventPicker;
+        slot.appendChild(addBtn);
+      }
+    }
+
+    function populateExistingEvents() {
+      const sel = document.getElementById('existing-events');
+      sel.innerHTML = '';
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      const all = [...(appState?.runtime?.googleEvents || []), ...(appState?.data?.localEvents || [])]
+        .filter((ev) => new Date(ev.end || ev.start) >= startOfToday)
+        .sort((a, b) => new Date(a.start) - new Date(b.start));
+      if (!all.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Sin eventos próximos en agenda';
+        sel.appendChild(opt);
+        return;
+      }
+      all.forEach((ev, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        const d = new Date(ev.start).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+        opt.textContent = `${d} · ${ev.title}`;
+        sel.appendChild(opt);
+      });
+      sel.__events = all;
+    }
+
+    function toggleEventPicker() {
+      const box = document.getElementById('event-picker');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        populateExistingEvents();
+        const now = new Date();
+        document.getElementById('new-ev-date').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+    }
+
+    async function persistNow() {
+      const title = document.getElementById('note-title').value;
+      const body = document.getElementById('note-body').value;
+      if (!hasTyped && !title.trim() && !body.trim() && !currentNote.eventRef) return;
+      currentNote.title = title;
+      currentNote.body = body;
+      document.getElementById('save-status').textContent = 'Guardando...';
+      const saved = await window.kirbyAPI.saveNoteItem(currentNote);
+      if (saved) currentNote = saved;
+      document.getElementById('save-status').textContent = '✓ Guardado';
+    }
+
+    function scheduleSave() {
+      hasTyped = true;
+      document.getElementById('save-status').textContent = 'Escribiendo...';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(persistNow, 300);
+    }
+
+    function loadNoteById(noteId) {
+      const found = noteId ? (appState?.data?.notes || []).find((n) => n.id === noteId) : null;
+      if (found) {
+        currentNote = structuredClone(found);
+        hasTyped = true;
+      } else {
+        currentNote = { id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`, title: '', body: '', eventRef: null };
+        hasTyped = false;
+      }
+      document.getElementById('note-title').value = currentNote.title || '';
+      document.getElementById('note-body').value = currentNote.body || '';
+      document.getElementById('event-picker').classList.add('hidden');
+      renderEventSlot();
+    }
+
+    document.getElementById('note-title').addEventListener('input', scheduleSave);
+    document.getElementById('note-body').addEventListener('input', scheduleSave);
+
+    document.getElementById('btn-attach-existing').onclick = () => {
+      const sel = document.getElementById('existing-events');
+      const list = sel.__events || [];
+      const ev = list[Number(sel.value)];
+      if (!ev) return;
+      currentNote.eventRef = { id: ev.id, title: ev.title, start: ev.start, allDay: ev.allDay, color: ev.color, source: ev.source };
+      hasTyped = true;
+      document.getElementById('event-picker').classList.add('hidden');
+      renderEventSlot();
+      persistNow();
+    };
+
+    document.getElementById('btn-create-attach').onclick = async () => {
+      const title = document.getElementById('new-ev-title').value.trim();
+      const dateStr = document.getElementById('new-ev-date').value;
+      const timeStr = document.getElementById('new-ev-time').value || '10:00';
+      if (!title || !dateStr) return;
+      const start = new Date(`${dateStr}T${timeStr}:00`);
+      const end = new Date(start.getTime() + 60 * 60 * 1000);
+      await window.kirbyAPI.addLocalEvent({ title, start: start.toISOString(), end: end.toISOString() });
+      currentNote.eventRef = { id: `ev_${Date.now()}`, title, start: start.toISOString(), allDay: false, color: '#3b82f6', source: 'local' };
+      hasTyped = true;
+      document.getElementById('new-ev-title').value = '';
+      document.getElementById('event-picker').classList.add('hidden');
+      renderEventSlot();
+      persistNow();
+    };
+
+    document.getElementById('btn-del-note').onclick = async () => {
+      await window.kirbyAPI.deleteNoteItem(currentNote.id);
+      window.close();
+    };
+
+    document.getElementById('btn-close-note').onclick = async () => {
+      clearTimeout(saveTimer);
+      await persistNow();
+      window.close();
+    };
+
+    window.addEventListener('keydown', async (e) => {
+      if (e.key === 'Escape') {
+        clearTimeout(saveTimer);
+        await persistNow();
+        window.close();
+      }
+    });
+
+    Promise.all([window.kirbyAPI.getInitialState(), window.kirbyAPI.getPendingNoteId()]).then(([st, id]) => {
+      appState = st;
+      loadNoteById(id);
+    });
+    window.kirbyAPI.onStateUpdate((st) => { appState = st; });
+    window.kirbyAPI.onNoteLoadId((id) => loadNoteById(id));
+  </script>
+</body>
+</html>

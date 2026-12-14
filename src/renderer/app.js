@@ -973,7 +973,77 @@ function openModeEditor(mode) {
   window.kirbyAPI.openModeEditor(mode?.id || '');
 }
 
+function jumpToCalendarDate(isoDate) {
+  if (!isoDate) return;
+  const target = new Date(isoDate);
+  if (Number.isNaN(target.getTime())) return;
+  const now = new Date();
+  const nowMon = new Date(now);
+  nowMon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  nowMon.setHours(0, 0, 0, 0);
+  const tgtMon = new Date(target);
+  tgtMon.setDate(target.getDate() - ((target.getDay() + 6) % 7));
+  tgtMon.setHours(0, 0, 0, 0);
+  weekOffset = Math.round((tgtMon.getTime() - nowMon.getTime()) / (7 * 24 * 60 * 60 * 1000));
+  selectedDateStr = target.toDateString();
+  openSubview('today', 'Today');
+  renderTodayPage();
+}
+
 function renderTodosAndNotes() {
+  const grid = document.getElementById('notes-grid');
+  if (grid) {
+    grid.innerHTML = '';
+    const notes = [...(state.data.notes || [])].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    if (!notes.length) {
+      grid.innerHTML = '<div class="muted-sub" style="grid-column:1/-1;padding:10px">Pulsa + para crear tu primera nota rápida</div>';
+    } else {
+      notes.forEach((n) => {
+        const tile = document.createElement('div');
+        tile.className = 'note-tile';
+        tile.onclick = () => {
+          window.kirbyAPI.openNotePopup(n.id);
+          setUiMode(getIdleBaseMode());
+          window.kirbyAPI.setIgnoreMouse(true);
+        };
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'note-tile-title';
+        titleEl.textContent = n.title || 'Sin título';
+
+        const bodyEl = document.createElement('div');
+        bodyEl.className = 'note-tile-body';
+        bodyEl.textContent = n.body || '';
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'note-tile-del';
+        delBtn.textContent = '✕';
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          window.kirbyAPI.deleteNoteItem(n.id);
+        };
+
+        tile.append(titleEl, bodyEl, delBtn);
+
+        if (n.eventRef && n.eventRef.start) {
+          const evBtn = document.createElement('button');
+          evBtn.className = 'note-tile-ev';
+          const d = new Date(n.eventRef.start);
+          const dayLbl = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+          evBtn.textContent = `📅 ${n.eventRef.title}${dayLbl ? ' · ' + dayLbl : ''}`;
+          evBtn.title = 'Ir a este día en Today';
+          evBtn.onclick = (e) => {
+            e.stopPropagation();
+            jumpToCalendarDate(n.eventRef.start);
+          };
+          tile.appendChild(evBtn);
+        }
+
+        grid.appendChild(tile);
+      });
+    }
+  }
+
   const noteArea = document.getElementById('quick-note-area');
   if (noteArea && document.activeElement !== noteArea) noteArea.value = state.data.quickNote || '';
 
@@ -1612,13 +1682,28 @@ const dropZone = document.getElementById('drop-zone');
 });
 
 let noteTimer = null;
-document.getElementById('quick-note-area').addEventListener('input', (e) => {
-  document.getElementById('note-saved-badge').textContent = 'Guardando...';
-  clearTimeout(noteTimer);
-  noteTimer = setTimeout(async () => {
-    await window.kirbyAPI.saveQuickNote(e.target.value);
-    document.getElementById('note-saved-badge').textContent = '✓';
-  }, 400);
+const quickNoteArea = document.getElementById('quick-note-area');
+if (quickNoteArea) {
+  quickNoteArea.addEventListener('input', (e) => {
+    document.getElementById('note-saved-badge').textContent = 'Guardando...';
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(async () => {
+      await window.kirbyAPI.saveQuickNote(e.target.value);
+      document.getElementById('note-saved-badge').textContent = '✓';
+    }, 400);
+  });
+}
+const newNoteBtn = document.getElementById('btn-new-note');
+if (newNoteBtn) {
+  newNoteBtn.onclick = () => {
+    window.kirbyAPI.openNotePopup(null);
+    setUiMode(getIdleBaseMode());
+    window.kirbyAPI.setIgnoreMouse(true);
+  };
+}
+window.kirbyAPI.onJumpToDate((isoDate) => {
+  setUiMode('expanded');
+  jumpToCalendarDate(isoDate);
 });
 function openTaskCreatorPopup() {
   window.kirbyAPI.openTaskPopup();

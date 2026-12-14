@@ -111,6 +111,12 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   removePinnedWeb: (id) => ipcRenderer.invoke('webs:remove', id),
 
   saveQuickNote: (text) => ipcRenderer.invoke('notes:save', text),
+  openNotePopup: (noteId) => ipcRenderer.invoke('notes:open-popup', noteId),
+  getPendingNoteId: () => ipcRenderer.invoke('notes:get-pending-id'),
+  onNoteLoadId: (cb) => ipcRenderer.on('notes:load-id', (_e, id) => cb(id)),
+  saveNoteItem: (note) => ipcRenderer.invoke('notes:save-item', note),
+  deleteNoteItem: (id) => ipcRenderer.invoke('notes:delete-item', id),
+  jumpToCalendarDate: (isoDate) => ipcRenderer.invoke('notes:jump-to-date', isoDate),
   addTodo: (text) => ipcRenderer.invoke('todos:add', text),
   openTaskPopup: () => ipcRenderer.invoke('tasks:open-popup'),
   toggleTodo: (id) => ipcRenderer.invoke('todos:toggle', id),
@@ -124,5 +130,6 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   onStateUpdate: (cb) => ipcRenderer.on('state:update', (_e, payload) => cb(payload)),
   onTimerTick: (cb) => ipcRenderer.on('state:tick', (_e, payload) => cb(payload)),
   onAlert: (cb) => ipcRenderer.on('alert:push', (_e, alert) => cb(alert)),
-  onToggleExpand: (cb) => ipcRenderer.on('window:toggle-expand', () => cb())
+  onToggleExpand: (cb) => ipcRenderer.on('window:toggle-expand', () => cb()),
+  onJumpToDate: (cb) => ipcRenderer.on('ui:jump-date', (_e, isoDate) => cb(isoDate))
 });

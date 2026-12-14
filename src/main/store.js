@@ -126,6 +126,7 @@ const DEFAULT_DATA = {
   todos: [],
   reminders: [],
   mobileOutbox: [],
+  notes: [],
   quickNote: ''
 };
 
@@ -168,6 +169,11 @@ function loadData() {
       pinnedWebs: Array.isArray(parsed.pinnedWebs) ? parsed.pinnedWebs : structuredClone(DEFAULT_DATA.pinnedWebs),
       todos: Array.isArray(parsed.todos) ? parsed.todos : [],
       reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
+      notes: Array.isArray(parsed.notes)
+        ? parsed.notes
+        : (typeof parsed.quickNote === 'string' && parsed.quickNote.trim()
+            ? [{ id: 'migrated_1', title: 'Nota rápida', body: parsed.quickNote.trim(), eventRef: null, updatedAt: Date.now() }]
+            : []),
       quickNote: typeof parsed.quickNote === 'string' ? parsed.quickNote : '',
       quickLaunchApps: Array.isArray(parsed.quickLaunchApps) ? parsed.quickLaunchApps : structuredClone(DEFAULT_DATA.quickLaunchApps)
     };

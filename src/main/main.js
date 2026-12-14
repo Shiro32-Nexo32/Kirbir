@@ -24,6 +24,8 @@ let settingsWindow = null;
 let winLabWindow = null;
 let bluetoothWindow = null;
 let clipboardWindow = null;
+let noteWindow = null;
+let pendingNoteId = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -1479,6 +1481,68 @@ ipcMain.handle('clipboard:open-popup', () => {
   });
   clipboardWindow.loadFile(path.join(__dirname, '..', 'renderer', 'clipboard-popup.html'));
   clipboardWindow.on('closed', () => { clipboardWindow = null; });
+  return true;
+});
+
+ipcMain.handle('notes:open-popup', (_e, noteId = null) => {
+  pendingNoteId = noteId;
+  if (noteWindow && !noteWindow.isDestroyed()) {
+    noteWindow.webContents.send('notes:load-id', noteId);
+    noteWindow.focus();
+    return true;
+  }
+  noteWindow = new BrowserWindow({
+    width: 470,
+    height: 460,
+    icon: getAppIconPath(),
+    center: true,
+    resizable: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Nota Rápida · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  noteWindow.loadFile(path.join(__dirname, '..', 'renderer', 'note-popup.html'));
+  noteWindow.on('closed', () => { noteWindow = null; });
+  return true;
+});
+
+ipcMain.handle('notes:get-pending-id', () => pendingNoteId);
+
+ipcMain.handle('notes:save-item', (_e, note) => {
+  if (!note) return null;
+  const idx = appData.notes.findIndex((n) => n.id === note.id);
+  const item = {
+    id: note.id || `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    title: String(note.title || '').trim() || 'Sin título',
+    body: String(note.body || ''),
+    eventRef: note.eventRef || null,
+    updatedAt: Date.now()
+  };
+  if (idx >= 0) appData.notes[idx] = item;
+  else appData.notes.unshift(item);
+  store.saveData(appData);
+  broadcastState();
+  return item;
+});
+
+ipcMain.handle('notes:delete-item', (_e, id) => {
+  appData.notes = appData.notes.filter((n) => n.id !== id);
+  store.saveData(appData);
+  broadcastState();
+  return appData.notes;
+});
+
+ipcMain.handle('notes:jump-to-date', (_e, isoDate) => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('ui:jump-date', isoDate);
+    mainWindow.show();
+    mainWindow.focus();
+  }
   return true;
 });
 
