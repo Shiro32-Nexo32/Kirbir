@@ -257,6 +257,28 @@
       gap: 24px;
       margin-top: 28px;
     }
+    .mobile-showcase {
+      margin-top: 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .phone-frame {
+      max-width: 280px;
+      margin: 0 auto;
+      background: #0d0d11;
+      border: 3px solid #2a0a1e;
+      border-radius: 26px;
+      padding: 8px;
+      box-shadow: var(--shadow-shot);
+    }
+    .phone-frame img { width: 100%; height: auto; border-radius: 18px; display: block; }
     .clean-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -339,7 +361,7 @@
     }
 
     @media (max-width: 860px) {
-      .hero, .today-layout, .split-2, .dual-cards, .trust-grid { grid-template-columns: 1fr; }
+      .hero, .today-layout, .split-2, .dual-cards, .mobile-showcase, .trust-grid { grid-template-columns: 1fr; }
       .nav-links a:not(.nav-dl) { display: none; }
     }
   </style>
@@ -376,10 +398,10 @@
             Calendario real, tareas, Spotify, notas rápidas y controles del sistema en una isla interactiva siempre a mano en la parte superior de tu pantalla.
           </p>
           <div class="cta-group">
-            <a class="btn-primary" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">Descargar para Windows (.exe)</a>
-            <a class="btn-secondary" href="#instalar">Requisitos y verificación</a>
+            <a class="btn-primary" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">Descargar Windows (.exe)</a>
+            <a class="btn-secondary" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/tag/linux-v2.0.0" target="_blank">Linux / Ubuntu (.deb · .AppImage)</a>
           </div>
-          <div class="hero-meta">Gratis · Código abierto · Sin cuentas obligatorias · ~96 MB</div>
+          <div class="hero-meta">Gratis · Código abierto · Windows 10/11 &amp; Ubuntu/Linux · Sin cuentas obligatorias</div>
         </div>
 
         <div class="hero-showcase">
@@ -461,9 +483,27 @@
             <div class="shot-frame">
               <img src="assets/shot-ajustes.png" alt="Panel de Ajustes, Portátil y Kirby Mobile" width="900" height="310" loading="lazy" decoding="async" />
             </div>
-            <h3>Portátil, Ajustes y Kirby Mobile</h3>
-            <p>En portátil, optimiza el rendimiento enchufado y al desenchufar baja el brillo y pausa funciones pesadas. Además, controla audio por app, ventanas y archivos desde el móvil.</p>
+            <h3>Portátil, Ajustes y Personalización</h3>
+            <p>Elige tema Neón, Cristal o Liquid, personaliza los sprites y sonidos de Kirby, y activa el Modo Portátil para que al desenchufar baje el brillo y ahorre batería real.</p>
           </article>
+        </div>
+
+        <div class="mobile-showcase">
+          <div class="slide-left">
+            <h3>Kirby Mobile: controla tu PC desde la cama sin instalar nada</h3>
+            <p style="color:var(--text-muted);margin-top:8px">
+              Escanea el código QR desde Modos o Ajustes y se abre una web privada en tu propio Wi-Fi local. No usa servidores externos ni cuentas.
+            </p>
+            <ul class="bullet-clean">
+              <li><strong>Audio:</strong> volumen general, volumen individual por cada app, mute de micro y cambio rápido entre cascos y altavoces.</li>
+              <li><strong>Apps y Ventanas:</strong> abre programas, tráelos al frente, mándalos atrás o muévelos entre tus monitores; además de modos, suspender o apagar el PC.</li>
+              <li><strong>Navegador y Pantalla:</strong> buscador web con enlaces clicables, atajos de YouTube (pantalla completa con <code>F</code>, play, -10s/+10s) y vista en vivo de tus pantallas en solo lectura.</li>
+              <li><strong>Docs (PC ↔ Móvil):</strong> pásate archivos bidireccionales con cola offline si el PC está apagado.</li>
+            </ul>
+          </div>
+          <div class="phone-frame slide-right">
+            <img src="assets/shot-mobile.png" alt="Interfaz de Kirby Mobile en el teléfono" width="420" height="650" loading="lazy" decoding="async" />
+          </div>
         </div>
       </div>
     </section>
@@ -478,9 +518,9 @@
           <div class="trust-box">
             <h3>Requisitos e instalación</h3>
             <ul>
-              <li><strong>Sistema:</strong> Windows 10 o Windows 11 (64-bit).</li>
-              <li><strong>Instalador:</strong> Descarga solo <span class="mono">Kirby.Island.Setup.2.0.0.exe</span> (~96 MB). No necesitas Node ni Git.</li>
-              <li><strong>Python (opcional):</strong> Habilita la lectura de notificaciones de Windows y el porcentaje exacto de descargas del navegador. Sin Python, Kirby funciona con normalidad.</li>
+              <li><strong>Windows 10 / 11 (64-bit):</strong> Descarga solo <span class="mono">Kirby.Island.Setup.2.0.0.exe</span> (~96 MB). No necesitas Node ni Git.</li>
+              <li><strong>Ubuntu / Linux (64-bit):</strong> Descarga <span class="mono">.deb</span> o <span class="mono">.AppImage</span> desde <a href="https://github.com/Shiro32-Nexo32/Kirbir/releases/tag/linux-v2.0.0" style="color:var(--accent);font-weight:600">Releases Linux</a>. Recomendado: <span class="mono">sudo apt install playerctl wmctrl xdotool brightnessctl</span>.</li>
+              <li><strong>Python (opcional en Windows):</strong> Habilita la lectura de notificaciones de Windows y el porcentaje exacto de descargas del navegador.</li>
               <li><strong>Primera apertura:</strong> Kirby incluye un asistente inicial para elegir Sobremesa o Portátil y un tour guiado por cada pestaña.</li>
             </ul>
           </div>
