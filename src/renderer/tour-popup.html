@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tour · Kirby Island</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
+    html, body {
+      background: transparent;
+      overflow: hidden;
+      height: 100%;
+      width: 100%;
+    }
+    .wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(12, 12, 16, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 20px;
+      padding: 12px 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      height: 100%;
+    }
+    .kirby-slot {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 93, 162, 0.14);
+      border-radius: 14px;
+      padding: 4px;
+    }
+    .kirby-slot img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+    .txt {
+      flex: 1;
+      min-width: 0;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #f4f4f5;
+    }
+    .txt strong { color: #38bdf8; }
+    .btns { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+    button {
+      border: none;
+      border-radius: 11px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #1f1f27;
+      color: #e4e4e7;
+    }
+    button:hover { background: #2c2c38; }
+    button.accent { background: #38bdf8; color: #000; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="kirby-slot" class="kirby-slot">🌸</div>
+    <div id="tour-text" class="txt">Cargando tour...</div>
+    <div class="btns">
+      <button id="btn-next" class="accent">Siguiente →</button>
+      <button id="btn-skip">Saltar</button>
+    </div>
+  </div>
+
+  <script>
+    const STEPS = [
+      {
+        subview: 'today',
+        title: 'Today',
+        text: '<strong>(1/7) Today:</strong> Arriba tienes fecha, clima, 🔍 Buscador (Ctrl+K), 👁️ Invisible y Pánico (minimiza todo). Izq: Notificaciones + Apps rápidas (+). Centro: Tareas/eventos (+ añadir, ✓ completar, 🗑 2 clics). Der: Pomodoro, ⚡ Modos y Calendario 2 semanas.'
+      },
+      {
+        subview: 'todos',
+        title: 'Media & Notas',
+        text: '<strong>(2/7) Media & Notas:</strong> Izq: Spotify (carátula, barra, play/ant/sig, volumen, 🔊 Salida de audio y 🎵 Abrir Spotify). Der: Notas Rápidas (+ crea nota en pop-up autoguardado con mini-píldora 📅 para enlazarla a un día de Today).'
+      },
+      {
+        subview: 'shelf',
+        title: 'Bandeja & Carpeta',
+        text: '<strong>(3/7) Bandeja & Carpeta:</strong> Izq: Tu Mesita para soltar archivos, arrastrarlos fuera, moverlos (→📁) o mandar copia al móvil (📱). Der: Tu carpeta fija (📁 Elegir, 1 clic abre el archivo directo y 📱 lo envía a Kirby Mobile).'
+      },
+      {
+        subview: 'media',
+        title: 'Control & Clips',
+        text: '<strong>(4/7) Control & Clips:</strong> Izq: Wi-Fi, Bluetooth (abre dispositivos), DND (No molestar), Micro y Brillo. Der: Últimos 10 Clips (texto/imágenes), buscador, filtros, 📋 capturar, agarre ⋮⋮ para reordenar y ↗ ventana grande.'
+      },
+      {
+        subview: 'modes',
+        title: 'Modos',
+        text: '<strong>(5/7) Modos:</strong> Aquí ves tus modos (clic para activar, ✏️ para editar) y + Nuevo Modo. A la derecha: 📊 Stats (CPU/RAM/GPU), 📱 QR (controlar el PC desde el móvil) y 🎨 Win11 (personalización Windows).'
+      },
+      {
+        subview: 'modes',
+        title: 'Editor de Modos',
+        openPopup: 'mode-editor',
+        text: '<strong>(6/7) Pop-up de Modos:</strong> Aquí configuras qué apps se abren y cierran, qué webs se lanzan, playlist de Spotify, DND, apps prohibidas (aviso anti-procrastinación) y tu recompensa.'
+      },
+      {
+        subview: 'settings',
+        title: 'Ajustes',
+        openPopup: 'settings',
+        text: '<strong>(7/7) Pop-up de Ajustes:</strong> Tema (Neón/Cristal/Liquid), color, monitor, carpetas de Kirbys/sonidos, Sobremesa/Portátil y botones 🔑 Google JSON + ☁️ Conectar Google (si quieres sincronizar Google Calendar; si no, la agenda local ya funciona).'
+      }
+    ];
+
+    let idx = 0;
+
+    async function showStep() {
+      if (idx >= STEPS.length) {
+        await window.kirbyAPI.endTour();
+        window.close();
+        return;
+      }
+      const s = STEPS[idx];
+      document.getElementById('tour-text').innerHTML = s.text;
+      document.getElementById('btn-next').textContent = idx === STEPS.length - 1 ? '¡Terminar! ✓' : 'Siguiente →';
+      await window.kirbyAPI.tourGoToStep({ subview: s.subview, title: s.title, openPopup: s.openPopup || null });
+    }
+
+    document.getElementById('btn-next').onclick = () => {
+      idx += 1;
+      showStep();
+    };
+    document.getElementById('btn-skip').onclick = async () => {
+      await window.kirbyAPI.endTour();
+      window.close();
+    };
+
+    window.kirbyAPI.getInitialState().then((st) => {
+      const url = st?.kirbyAssets?.chill || st?.kirbyAssets?.idle;
+      if (url) document.getElementById('kirby-slot').innerHTML = `<img src="${url}" alt="Kirby" />`;
+      showStep();
+    });
+  </script>
+</body>
+</html>

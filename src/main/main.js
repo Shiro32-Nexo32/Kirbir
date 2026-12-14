@@ -27,6 +27,7 @@ let clipboardWindow = null;
 let noteWindow = null;
 let pendingNoteId = null;
 let onboardingWindow = null;
+let tourWindow = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -1659,14 +1660,104 @@ ipcMain.handle('onboarding:start-tour', () => {
     applyWindowMode('expanded');
     mainWindow.setIgnoreMouseEvents(false);
     mainWindow.show();
-    mainWindow.webContents.send('ui:start-tour');
+  }
+  if (tourWindow && !tourWindow.isDestroyed()) {
+    tourWindow.focus();
+    return true;
+  }
+  const displays = screen.getAllDisplays();
+  const idx = Number(appData?.settings?.displayIndex) || 0;
+  const display = displays[idx] || screen.getPrimaryDisplay();
+  const { x: areaX, y: areaY, width: screenW } = display.workArea;
+  const w = 720;
+  const h = 114;
+  tourWindow = new BrowserWindow({
+    width: w,
+    height: h,
+    x: Math.round(areaX + (screenW - w) / 2),
+    y: areaY + 236,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    resizable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  tourWindow.setAlwaysOnTop(true, 'screen-saver');
+  tourWindow.loadFile(path.join(__dirname, '..', 'renderer', 'tour-popup.html'));
+  tourWindow.on('closed', () => { tourWindow = null; });
+  return true;
+});
+
+ipcMain.handle('tour:go-step', (_e, stepInfo) => {
+  if (modeEditorWindow && !modeEditorWindow.isDestroyed()) modeEditorWindow.close();
+  if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close();
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    applyWindowMode('expanded');
+    mainWindow.setIgnoreMouseEvents(false);
+    mainWindow.webContents.send('ui:tour-subview', {
+      active: true,
+      subview: stepInfo?.subview || 'today',
+      title: stepInfo?.title || 'Today'
+    });
+  }
+  if (stepInfo?.openPopup === 'mode-editor') {
+    const firstId = appData?.modes?.[0]?.id || 'study';
+    pendingEditModeId = firstId;
+    if (!modeEditorWindow || modeEditorWindow.isDestroyed()) {
+      modeEditorWindow = new BrowserWindow({
+        width: 560,
+        height: 600,
+        icon: getAppIconPath(),
+        center: true,
+        resizable: true,
+        autoHideMenuBar: true,
+        backgroundColor: '#09090b',
+        title: 'Editar Modo · Kirby Island',
+        webPreferences: {
+          preload: path.join(__dirname, 'preload.js'),
+          contextIsolation: true,
+          nodeIntegration: false
+        }
+      });
+      modeEditorWindow.loadFile(path.join(__dirname, '..', 'renderer', 'mode-editor.html'));
+      modeEditorWindow.on('closed', () => { modeEditorWindow = null; });
+    }
+  } else if (stepInfo?.openPopup === 'settings') {
+    if (!settingsWindow || settingsWindow.isDestroyed()) {
+      settingsWindow = new BrowserWindow({
+        width: 620,
+        height: 675,
+        icon: getAppIconPath(),
+        center: true,
+        resizable: true,
+        autoHideMenuBar: true,
+        backgroundColor: '#09090b',
+        title: 'Ajustes · Kirby Island',
+        webPreferences: {
+          preload: path.join(__dirname, 'preload.js'),
+          contextIsolation: true,
+          nodeIntegration: false
+        }
+      });
+      settingsWindow.loadFile(path.join(__dirname, '..', 'renderer', 'settings-popup.html'));
+      settingsWindow.on('closed', () => { settingsWindow = null; });
+    }
   }
   return true;
 });
 
-ipcMain.handle('tour:close-popups', () => {
+ipcMain.handle('tour:end', () => {
   if (modeEditorWindow && !modeEditorWindow.isDestroyed()) modeEditorWindow.close();
   if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close();
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('ui:tour-subview', { active: false, subview: 'today', title: 'Today' });
+  }
   return true;
 });
 

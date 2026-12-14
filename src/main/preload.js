@@ -66,7 +66,8 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
 
   openOnboardingPopup: () => ipcRenderer.invoke('onboarding:open-popup'),
   startGuidedTour: () => ipcRenderer.invoke('onboarding:start-tour'),
-  closeTourPopups: () => ipcRenderer.invoke('tour:close-popups'),
+  tourGoToStep: (stepInfo) => ipcRenderer.invoke('tour:go-step', stepInfo),
+  endTour: () => ipcRenderer.invoke('tour:end'),
 
   openItemDetailPopup: (payload) => ipcRenderer.invoke('detail:open-popup', payload),
   getItemDetail: () => ipcRenderer.invoke('detail:get-item'),
@@ -137,5 +138,5 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   onAlert: (cb) => ipcRenderer.on('alert:push', (_e, alert) => cb(alert)),
   onToggleExpand: (cb) => ipcRenderer.on('window:toggle-expand', () => cb()),
   onJumpToDate: (cb) => ipcRenderer.on('ui:jump-date', (_e, isoDate) => cb(isoDate)),
-  onStartTour: (cb) => ipcRenderer.on('ui:start-tour', () => cb())
+  onTourSubview: (cb) => ipcRenderer.on('ui:tour-subview', (_e, payload) => cb(payload))
 });
