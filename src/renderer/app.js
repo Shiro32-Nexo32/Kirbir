@@ -1063,7 +1063,7 @@ function renderShelfAndClipboard() {
     return true;
   });
 
-  filteredClips.forEach((item) => {
+  filteredClips.slice(0, 10).forEach((item) => {
     const row = document.createElement('div');
     row.className = 'c-row';
     const isUrl = item.type !== 'image' && /^https?:\/\//i.test(item.text);

@@ -149,9 +149,52 @@
             </div>
           </div>
 
-          <!-- PAGE 3: MEDIA, CONTROL & MINI-CLIPS -->
+          <!-- PAGE 3: CONTROL & CLIPS -->
           <div id="subview-media" class="subview">
             <div class="media-split">
+              <div class="sys-col">
+                <div class="sys-grid-4">
+                  <button id="btn-quick-wifi" class="sys-tile" title="Activar / desactivar Wi-Fi">📶 <span id="quick-wifi-state">Wi-Fi</span></button>
+                  <button id="btn-quick-bt" class="sys-tile" title="Dispositivos Bluetooth">🦷 <span id="quick-bt-state">BT</span></button>
+                  <button id="btn-quick-dnd" class="sys-tile" title="No molestar">🌙 <span id="quick-dnd-state">DND</span></button>
+                  <button id="btn-mic-mute" class="sys-tile" title="Silenciar / activar micrófono">🎙️ ON</button>
+                </div>
+                <div class="controls-row-clean">
+                  <button id="btn-cycle-audio" class="dark-pill" title="Cambiar salida de audio">🔊 <span id="active-device-name">Salida</span></button>
+                  <button id="btn-open-spotify" class="dark-pill" title="Abrir Spotify">🎵</button>
+                  <button id="btn-open-stats" class="dark-pill" title="Estadísticas CPU/RAM/GPU">📊 Stats</button>
+                  <button id="btn-open-mobile" class="dark-pill accent" title="Conectar Kirby Mobile">📱 QR</button>
+                  <button id="btn-open-winlab-media" class="dark-pill" title="Personalizar Windows 11">🎨 Win11</button>
+                  <button id="btn-quick-dock" class="dark-pill" title="Cambiar estilo en reposo">🏝️ <span id="btn-quick-dock-label">Kirby</span></button>
+                </div>
+                <div id="brightness-card" class="bright-row">
+                  <span class="muted-sub">☀️</span>
+                  <input id="brightness-slider" type="range" min="5" max="100" value="80" />
+                  <span id="brightness-val" class="mono muted-sub">--%</span>
+                  <span id="media-bat-pill" class="mono muted-sub"></span>
+                </div>
+              </div>
+              <div class="col-scroll">
+                <div class="inline-add">
+                  <input id="clip-search" type="text" placeholder="Buscar en últimos 10 clips..." style="flex:1" />
+                  <button class="dark-pill clip-filter active" data-filter="all">Todo</button>
+                  <button class="dark-pill clip-filter" data-filter="image">Img</button>
+                  <button class="dark-pill clip-filter" data-filter="pinned">📌</button>
+                  <button id="btn-capture-clip" class="dark-pill accent" title="Capturar ahora">📋</button>
+                  <button id="btn-open-clips-popup" class="dark-pill" title="Abrir en ventana">↗</button>
+                </div>
+                <div class="inline-add">
+                  <input id="clip-text" type="text" placeholder="Guardar texto o web (https://...)" />
+                  <button id="btn-add-clip" class="dark-pill">+</button>
+                </div>
+                <div id="clipboard-list" class="compact-rows"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PAGE 1: MEDIA, NOTAS & AGENDA/TODOLIST -->
+          <div id="subview-todos" class="subview">
+            <div class="todo-grid">
               <div class="player-card">
                 <div class="player-top">
                   <div class="album-wrap">
@@ -173,65 +216,35 @@
                   <button class="t-circle" id="btn-media-prev">⏮</button>
                   <button class="t-circle main" id="btn-media-play">⏯</button>
                   <button class="t-circle" id="btn-media-next">⏭</button>
-                  <input id="master-vol-slider" type="range" min="0" max="100" value="100" style="max-width:78px;margin-left:6px" />
+                  <input id="master-vol-slider" type="range" min="0" max="100" value="100" style="max-width:72px;margin-left:4px" />
                   <span id="master-vol-val" class="mono muted-sub">100%</span>
                 </div>
-              </div>
-              <div class="sys-col">
-                <div class="sys-grid-4">
-                  <button id="btn-quick-wifi" class="sys-tile" title="Activar / desactivar Wi-Fi">📶 <span id="quick-wifi-state">Wi-Fi</span></button>
-                  <button id="btn-quick-bt" class="sys-tile" title="Dispositivos Bluetooth">🦷 <span id="quick-bt-state">BT</span></button>
-                  <button id="btn-quick-dnd" class="sys-tile" title="No molestar">🌙 <span id="quick-dnd-state">DND</span></button>
-                  <button id="btn-mic-mute" class="sys-tile" title="Silenciar / activar micrófono">🎙️ ON</button>
-                </div>
-                <div class="mini-clips-row">
-                  <div id="mini-clips-strip" class="mini-clips-strip"></div>
-                  <button id="btn-open-clips-popup" class="dark-pill accent" title="Ver últimos 10 clips (texto e imágenes)">📋 Clips (10)</button>
-                </div>
-                <div class="controls-row-clean">
-                  <button id="btn-cycle-audio" class="dark-pill" title="Cambiar salida de audio">🔊 <span id="active-device-name">Salida</span></button>
-                  <button id="btn-open-spotify" class="dark-pill" title="Abrir Spotify">🎵</button>
-                  <button id="btn-open-stats" class="dark-pill" title="Estadísticas CPU/RAM/GPU">📊 Stats</button>
-                  <button id="btn-open-mobile" class="dark-pill accent" title="Conectar Kirby Mobile">📱 QR</button>
-                  <button id="btn-open-winlab-media" class="dark-pill" title="Personalizar Windows 11">🎨 Win11</button>
-                  <button id="btn-quick-dock" class="dark-pill" title="Cambiar estilo en reposo">🏝️ <span id="btn-quick-dock-label">Kirby</span></button>
-                </div>
-                <div id="brightness-card" class="bright-row">
-                  <span class="muted-sub">☀️</span>
-                  <input id="brightness-slider" type="range" min="5" max="100" value="80" />
-                  <span id="brightness-val" class="mono muted-sub">--%</span>
-                  <span id="media-bat-pill" class="mono muted-sub"></span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- PAGE 3: TODOLIST, NOTES & AGENDA -->
-          <div id="subview-todos" class="subview">
-            <div class="todo-grid">
-              <div class="todo-summary">
-                <div class="todo-top-compact">
-                  <div style="display:flex;align-items:baseline;gap:6px">
-                    <div id="todo-ratio" class="big-ratio" style="font-size:17px">0/0</div>
-                    <div id="todo-date-sub" class="muted-sub">Hoy</div>
-                  </div>
-                  <div style="display:flex;gap:4px">
-                    <button id="btn-open-task-popup" class="dark-pill accent">+ Añadir</button>
-                    <button id="btn-clear-done" class="dark-pill">Limpiar ✓</button>
-                  </div>
-                </div>
-                <div id="todos-list" class="todo-items-col"></div>
               </div>
               <div class="note-col">
                 <textarea id="quick-note-area" class="note-mini" placeholder="Nota rápida..."></textarea>
                 <span id="note-saved-badge" class="muted-sub"></span>
               </div>
-              <div class="col-scroll">
-                <div class="sub-top">
-                  <span class="muted-sub">Agenda & Alarmas</span>
-                  <button id="btn-open-alarm-popup" class="dark-pill">+ ⏰/📅</button>
+              <div class="agenda-todos-col">
+                <div class="agenda-half">
+                  <div class="sub-top">
+                    <span class="muted-sub">Agenda & Alarmas</span>
+                    <button id="btn-open-alarm-popup" class="dark-pill">+ ⏰/📅</button>
+                  </div>
+                  <div id="calendar-list" class="compact-rows"></div>
                 </div>
-                <div id="calendar-list" class="compact-rows"></div>
+                <div class="todos-half">
+                  <div class="todo-top-compact">
+                    <div style="display:flex;align-items:baseline;gap:5px">
+                      <div id="todo-ratio" class="big-ratio" style="font-size:14px">0/0</div>
+                      <div id="todo-date-sub" class="muted-sub" style="font-size:10px">Hoy</div>
+                    </div>
+                    <div style="display:flex;gap:4px">
+                      <button id="btn-open-task-popup" class="dark-pill accent" style="padding:2px 7px;font-size:10px">+ Añadir</button>
+                      <button id="btn-clear-done" class="dark-pill" style="padding:2px 7px;font-size:10px">Limpiar ✓</button>
+                    </div>
+                  </div>
+                  <div id="todos-list" class="todo-items-col"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -394,9 +407,9 @@
         <!-- CAROUSEL DOTS AT BOTTOM (ORDERED BY USAGE: TODAY, TODOS, BANDEJA, MEDIA, MODOS, AJUSTES) -->
         <footer class="carousel-dots" id="carousel-dots">
           <button class="c-dot active" data-subview="today" data-title="Today" title="Today"></button>
-          <button class="c-dot" data-subview="todos" data-title="TodoList & Agenda" title="TodoList & Agenda"></button>
+          <button class="c-dot" data-subview="todos" data-title="Media, Notas & Agenda" title="Media, Notas & Agenda"></button>
           <button class="c-dot" data-subview="shelf" data-title="Bandeja & Carpeta" title="Bandeja & Carpeta"></button>
-          <button class="c-dot" data-subview="media" data-title="Media, Control & Clips" title="Media, Control & Clips"></button>
+          <button class="c-dot" data-subview="media" data-title="Control & Clips" title="Control & Clips"></button>
           <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos"></button>
           <button class="c-dot" data-subview="settings" data-title="Ajustes" title="Ajustes"></button>
         </footer>
