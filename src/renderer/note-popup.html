@@ -42,7 +42,10 @@
   <textarea id="note-body" class="body-inp" placeholder="Escribe aquí tu nota..."></textarea>
 
   <div id="event-picker" class="event-picker hidden">
-    <div style="font-size:11.5px;color:#a1a1aa;font-weight:600">Elegir evento de la agenda:</div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:11.5px;color:#a1a1aa;font-weight:600">Elegir evento de la agenda:</span>
+      <button id="btn-cancel-picker" class="pill-btn" style="padding:3px 9px;font-size:11px">✕ Cancelar</button>
+    </div>
     <div class="row">
       <select id="existing-events" style="flex:1"></select>
       <button id="btn-attach-existing" class="pill-btn accent">Adjuntar</button>
@@ -84,9 +87,10 @@
 
         const unlinkBtn = document.createElement('button');
         unlinkBtn.className = 'pill-btn danger';
-        unlinkBtn.textContent = '✕';
-        unlinkBtn.title = 'Quitar evento';
+        unlinkBtn.textContent = '✕ Quitar';
+        unlinkBtn.title = 'Quitar evento de esta nota';
         unlinkBtn.onclick = () => {
+          hasTyped = true;
           currentNote.eventRef = null;
           renderEventSlot();
           persistNow();
@@ -172,6 +176,9 @@
 
     document.getElementById('note-title').addEventListener('input', scheduleSave);
     document.getElementById('note-body').addEventListener('input', scheduleSave);
+    document.getElementById('btn-cancel-picker').onclick = () => {
+      document.getElementById('event-picker').classList.add('hidden');
+    };
 
     document.getElementById('btn-attach-existing').onclick = () => {
       const sel = document.getElementById('existing-events');
