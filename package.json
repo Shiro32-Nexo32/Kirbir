@@ -37,7 +37,8 @@
       {
         "provider": "github",
         "owner": "Shiro32-Nexo32",
-        "repo": "Kirbir"
+        "repo": "Kirbir",
+        "releaseType": "release"
       }
     ],
     "win": {
