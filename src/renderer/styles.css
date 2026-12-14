@@ -1062,6 +1062,32 @@ body.low-power-mode *::after {
   height: 100%;
 }
 
+#subview-media .media-split {
+  grid-template-columns: 126px minmax(0, 1fr);
+  gap: 12px;
+}
+#subview-media .sys-col {
+  gap: 6px !important;
+  justify-content: space-between !important;
+}
+#subview-media .sys-grid-4 {
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+#subview-media .sys-tile {
+  padding: 6px 8px;
+  justify-content: flex-start;
+  font-size: 11px;
+}
+#subview-media .bright-row {
+  padding: 5px 7px;
+  gap: 4px;
+}
+#subview-media #brightness-val,
+#subview-media #media-bat-pill {
+  display: none;
+}
+
 .timer-col, .modes-col, .media-col, .sys-col, .col-scroll {
   display: flex;
   flex-direction: column;
