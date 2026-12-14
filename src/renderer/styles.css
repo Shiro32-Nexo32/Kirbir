@@ -1109,20 +1109,22 @@ body.low-power-mode *::after {
 .transport-row input[type="range"], .bright-row input[type="range"] { flex: 1; accent-color: var(--accent); height: 3px; }
 .controls-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .controls-row-clean {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
 }
 .controls-row-clean .dark-pill {
-  padding: 5px 8px;
+  padding: 5px 6px;
   font-size: 10.5px;
-}
-.controls-row-clean #btn-cycle-audio {
-  flex: 1;
-  min-width: 0;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: center;
+}
+.controls-row-clean #btn-cycle-audio {
+  grid-column: span 3;
+  text-align: left;
+  padding: 5px 9px;
 }
 .sys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .sys-grid-4 {
