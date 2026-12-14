@@ -1742,31 +1742,73 @@ if (newNoteBtn) {
 let tourActive = false;
 let tourIdx = 0;
 const TOUR_STEPS = [
-  { subview: 'today', title: 'Today', text: '¡Poyo! Aquí en Today ves tu calendario de 2 semanas, tus tareas y eventos con ✓ y recompensa, Pomodoro y tus apps rápidas.' },
-  { subview: 'todos', title: 'Media & Notas', text: 'Controla Spotify y cambia de cascos/altavoces a la izquierda, y guarda Notas Rápidas enlazables a días del calendario.' },
-  { subview: 'shelf', title: 'Bandeja & Carpeta', text: 'Tu Mesita para dejar archivos a mano, abrir tu carpeta fija en 1 clic o enviar copias directo a Kirby Mobile.' },
-  { subview: 'media', title: 'Control & Clips', text: 'A la izquierda tienes Wi-Fi, Bluetooth, No Molestar, Micro y Brillo; a la derecha tu historial reordenable de 10 clips.' },
-  { subview: 'modes', title: 'Modos', text: 'Tus modos automáticos de estudio/gaming/chill, y a la derecha acceso rápido a Estadísticas, QR de Kirby Mobile y Win11.' },
-  { subview: 'settings', title: 'Ajustes', text: 'Personaliza el color, tema Neón/Cristal, sonidos y tu perfil Sobremesa o Portátil. ¡Todo listo, poyo!' }
+  {
+    subview: 'today',
+    title: 'Today',
+    text: '1) Today: Arriba tienes fecha, clima, 🔍 Buscador (Ctrl+K), 👁️ Invisible y Pánico (minimiza todo). Izq: Notificaciones + Apps rápidas (+). Centro: Tareas/eventos (+ añadir, ✓ completar, 🗑 2 clics). Der: Pomodoro, ⚡ Modos y Calendario 2 semanas.'
+  },
+  {
+    subview: 'todos',
+    title: 'Media & Notas',
+    text: '2) Media & Notas: Izq: Spotify (carátula, barra, play/ant/sig, volumen, 🔊 Salida de audio y 🎵 Abrir Spotify). Der: Notas Rápidas (+ crea nota en pop-up autoguardado con mini-píldora 📅 para enlazarla a un día de Today).'
+  },
+  {
+    subview: 'shelf',
+    title: 'Bandeja & Carpeta',
+    text: '3) Bandeja & Carpeta: Izq: Tu Mesita para soltar archivos, arrastrarlos fuera, moverlos (→📁) o mandar copia al móvil (📱). Der: Tu carpeta fija (📁 Elegir, 1 clic abre el archivo directo y 📱 lo envía a Kirby Mobile).'
+  },
+  {
+    subview: 'media',
+    title: 'Control & Clips',
+    text: '4) Control & Clips: Izq: Wi-Fi, Bluetooth (abre dispositivos), DND (No molestar), Micro y Brillo. Der: Últimos 10 Clips (texto/imágenes), buscador, filtros, 📋 capturar, agarre ⋮⋮ para reordenar y ↗ ventana grande.'
+  },
+  {
+    subview: 'modes',
+    title: 'Modos',
+    text: '5) Modos: Aquí ves tus modos (clic para activar, ✏️ para editar) y + Nuevo Modo. A la derecha: 📊 Stats (CPU/RAM/GPU), 📱 QR (controlar el PC desde el móvil) y 🎨 Win11 (personalización Windows).'
+  },
+  {
+    subview: 'modes',
+    title: 'Editor de Modos',
+    action: () => {
+      const firstId = state?.data?.modes?.[0]?.id || 'study';
+      window.kirbyAPI.openModeEditor(firstId);
+    },
+    text: '6) Pop-up de Modos (abierto abajo): Aquí configuras qué apps se abren y cierran, qué webs se lanzan, playlist de Spotify, DND, apps prohibidas (aviso anti-procrastinación) y tu recompensa.'
+  },
+  {
+    subview: 'settings',
+    title: 'Ajustes',
+    action: () => {
+      window.kirbyAPI.openSettingsPopup();
+    },
+    text: '7) Pop-up de Ajustes (abierto abajo): Tema (Neón/Cristal/Liquid), color, monitor, carpetas de Kirbys/sonidos, Sobremesa/Portátil y botones 🔑 Google JSON + ☁️ Conectar Google (si quieres sincronizar Google Calendar; si no, la agenda local ya funciona).'
+  }
 ];
 
-function renderTourStep() {
+async function renderTourStep() {
   const bubble = document.getElementById('tour-bubble');
+  await window.kirbyAPI.closeTourPopups();
   if (!tourActive || tourIdx >= TOUR_STEPS.length) {
     tourActive = false;
     if (bubble) bubble.classList.add('hidden');
+    openSubview('today', 'Today');
     return;
   }
   const s = TOUR_STEPS[tourIdx];
   openSubview(s.subview, s.title);
   renderKirbyInto(document.getElementById('kirby-tour-slot'), 'chill');
   document.getElementById('tour-text').textContent = `(${tourIdx + 1}/${TOUR_STEPS.length}) ${s.text}`;
-  document.getElementById('btn-tour-next').textContent = tourIdx === TOUR_STEPS.length - 1 ? '¡Listo! ✓' : 'Siguiente →';
+  document.getElementById('btn-tour-next').textContent = tourIdx === TOUR_STEPS.length - 1 ? '¡Terminar! ✓' : 'Siguiente →';
   bubble.classList.remove('hidden');
+  if (typeof s.action === 'function') {
+    setTimeout(() => s.action(), 180);
+  }
 }
 
-document.getElementById('btn-tour-skip').onclick = () => {
+document.getElementById('btn-tour-skip').onclick = async () => {
   tourActive = false;
+  await window.kirbyAPI.closeTourPopups();
   document.getElementById('tour-bubble').classList.add('hidden');
 };
 document.getElementById('btn-tour-next').onclick = () => {

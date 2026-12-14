@@ -1664,6 +1664,12 @@ ipcMain.handle('onboarding:start-tour', () => {
   return true;
 });
 
+ipcMain.handle('tour:close-popups', () => {
+  if (modeEditorWindow && !modeEditorWindow.isDestroyed()) modeEditorWindow.close();
+  if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close();
+  return true;
+});
+
 function openMobilePopupWindow() {
   ensureMobileServerStarted();
   if (mobileWindow && !mobileWindow.isDestroyed()) {

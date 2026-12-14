@@ -66,6 +66,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
 
   openOnboardingPopup: () => ipcRenderer.invoke('onboarding:open-popup'),
   startGuidedTour: () => ipcRenderer.invoke('onboarding:start-tour'),
+  closeTourPopups: () => ipcRenderer.invoke('tour:close-popups'),
 
   openItemDetailPopup: (payload) => ipcRenderer.invoke('detail:open-popup', payload),
   getItemDetail: () => ipcRenderer.invoke('detail:get-item'),

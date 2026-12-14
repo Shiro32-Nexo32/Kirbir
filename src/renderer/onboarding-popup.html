@@ -16,165 +16,85 @@
       height: 100vh;
       overflow: hidden;
     }
-    .kirby-header {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .kirby-header { display: flex; align-items: center; gap: 14px; }
     .kirby-avatar {
-      width: 62px;
-      height: 62px;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      width: 62px; height: 62px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
       background: rgba(255, 93, 162, 0.12);
       border: 1px solid rgba(255, 93, 162, 0.35);
-      border-radius: 18px;
-      padding: 6px;
+      border-radius: 18px; padding: 6px;
     }
     .kirby-avatar img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
     .speech-bubble {
-      flex: 1;
-      background: #14141a;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 11px 14px;
-      font-size: 13px;
-      line-height: 1.45;
-      color: #e4e4e7;
+      flex: 1; background: #14141a; border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px; padding: 11px 14px; font-size: 13px; line-height: 1.45; color: #e4e4e7;
     }
     .speech-bubble strong { color: #ff5da2; }
     .step-body {
-      flex: 1;
-      background: #121216;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 18px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      overflow-y: auto;
+      flex: 1; background: #121216; border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 11px; overflow: hidden;
     }
     .step-pane { display: none; flex-direction: column; gap: 11px; height: 100%; }
     .step-pane.active { display: flex; }
     .card-opt {
-      background: #1a1a21;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      padding: 12px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
+      background: #1a1a21; border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px; padding: 12px 14px; display: flex;
+      justify-content: space-between; align-items: center; gap: 10px; cursor: pointer;
     }
-    .card-opt.selected {
-      border-color: #38bdf8;
-      background: rgba(56, 189, 248, 0.12);
-    }
+    .card-opt.selected { border-color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .mode-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #1a1a21;
-      border-radius: 12px;
-      padding: 9px 12px;
-      font-size: 13px;
-    }
     .btn {
-      border: none;
-      border-radius: 12px;
-      padding: 9px 15px;
-      font-size: 13px;
-      font-weight: 600;
-      background: #1f1f27;
-      color: #f4f4f5;
-      cursor: pointer;
+      border: none; border-radius: 12px; padding: 9px 15px; font-size: 13px; font-weight: 600;
+      background: #1f1f27; color: #f4f4f5; cursor: pointer;
     }
     .btn:hover { background: #2a2a35; }
     .btn.accent { background: #38bdf8; color: #000; }
-    .btn.pink { background: #ff5da2; color: #fff; }
-    .footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .footer { display: flex; justify-content: space-between; align-items: center; }
     .dots { display: flex; gap: 6px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: #27272f; }
     .dot.active { width: 22px; border-radius: 999px; background: #ff5da2; }
-    ol.steps-list { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: #d4d4d8; line-height: 1.4; }
     .muted { font-size: 12px; color: #a1a1aa; line-height: 1.4; }
   </style>
 </head>
 <body>
   <div class="kirby-header">
     <div id="kirby-slot" class="kirby-avatar">🌸</div>
-    <div id="kirby-speech" class="speech-bubble">
-      <strong>¡Poyo!</strong> Soy Kirby, tu nuevo asistente en la parte superior de la pantalla. Vamos a dejarlo todo a tu gusto en 1 minuto.
-    </div>
+    <div id="kirby-speech" class="speech-bubble"></div>
   </div>
 
   <div class="step-body">
     <!-- PASO 1: BIENVENIDA & PYTHON OPCIONAL -->
     <div id="pane-1" class="step-pane active">
-      <div style="font-size:15px;font-weight:700">1. Cómo funciona Kirby Island</div>
-      <p class="muted">Kirby vive arriba del todo sin molestar. Cuando pases el ratón por encima, se despliega con tu calendario, tareas, notas, música, archivos y control del PC.</p>
+      <div style="font-size:15px;font-weight:700">1. Bienvenida y extras opcionales</div>
+      <p class="muted">Kirby vive arriba del todo sin molestar. Al pasar el ratón por encima, se despliega con todas tus herramientas.</p>
       <div class="card-opt" style="cursor:default">
         <div>
-          <div style="font-size:13px;font-weight:600">🐍 Python opcional (recomendado)</div>
-          <div class="muted">Sirve para leer las notificaciones de Windows y el % exacto de descargas del navegador. Si no lo tienes, Kirby funciona igual sin problema.</div>
+          <div style="font-size:13px;font-weight:600">🐍 Python (opcional, pero con muchas mejoras)</div>
+          <div class="muted">Con Python activas notificaciones reales de Windows, % exacto de descargas del navegador y futuras funciones avanzadas. Si no lo instalas, Kirby funciona igualmente.</div>
         </div>
         <button id="btn-dl-python" class="btn" style="flex-shrink:0">Instalar Python</button>
       </div>
     </div>
 
-    <!-- PASO 2: MODOS -->
+    <!-- PASO 2: SOBREMESA O PORTATIL -->
     <div id="pane-2" class="step-pane">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <div style="font-size:15px;font-weight:700">2. Tus Modos automáticos</div>
-        <button id="btn-create-mode" class="btn pink" style="padding:6px 11px;font-size:12px">+ Crear mi modo</button>
-      </div>
-      <p class="muted">Un Modo abre/cierra apps, lanza webs, pone Spotify, activa No Molestar y te avisa si abres juegos cuando deberías estudiar. Toca ✏️ para editarlos o crea uno nuevo:</p>
-      <div id="modes-preview" style="display:flex;flex-direction:column;gap:7px"></div>
-    </div>
-
-    <!-- PASO 3: SOBREMESA O PORTATIL -->
-    <div id="pane-3" class="step-pane">
-      <div style="font-size:15px;font-weight:700">3. ¿Dónde estás usando Kirby?</div>
-      <p class="muted">Esto ajusta cómo gestiona Kirby la batería, el brillo y las apps en segundo plano.</p>
+      <div style="font-size:15px;font-weight:700">2. ¿Usas Kirby en Sobremesa o Portátil?</div>
+      <p class="muted">Elige tu equipo para ajustar el rendimiento y la batería automáticamente:</p>
       <div class="grid-2">
         <div id="opt-desktop" class="card-opt selected" style="flex-direction:column;align-items:flex-start">
           <div style="font-size:15px;font-weight:700">🖥️ Sobremesa</div>
-          <div class="muted">Todo al máximo, sin tocar planes de energía ni brillo.</div>
+          <div class="muted">Rendimiento normal sin tocar brillo ni planes de batería.</div>
         </div>
         <div id="opt-laptop" class="card-opt" style="flex-direction:column;align-items:flex-start">
           <div style="font-size:15px;font-weight:700">💻 Portátil</div>
-          <div class="muted">Enchufado optimiza el rendimiento; al desenchufar pone Kirby al mínimo, baja el brillo y ahorra batería real.</div>
+          <div class="muted">Enchufado optimiza el rendimiento; al desenchufar activa modo ahorro mínimo y baja el brillo.</div>
         </div>
       </div>
       <div id="laptop-sub" style="display:none;gap:8px;flex-direction:column;margin-top:4px">
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
           <input id="chk-unplug-saver" type="checkbox" checked />
-          <span>Activar Modo Mínimo de batería al desenchufar el cargador</span>
+          <span>Activar Modo Ahorro mínimo automático al desenchufar</span>
         </label>
-      </div>
-    </div>
-
-    <!-- PASO 4: GOOGLE CALENDAR -->
-    <div id="pane-4" class="step-pane">
-      <div style="font-size:15px;font-weight:700">4. Agenda y Google Calendar</div>
-      <p class="muted">Tu agenda y tareas funcionan 100% dentro de Kirby sin configurar nada. Si además quieres ver tus eventos reales de Google Calendar:</p>
-      <ol class="steps-list">
-        <li>Entra en <strong>console.cloud.google.com</strong>, crea un proyecto y activa <strong>Google Calendar API</strong>.</li>
-        <li>En <strong>Credenciales</strong>, crea un ID de cliente OAuth (App de escritorio) y descarga el archivo <code>credentials.json</code>.</li>
-        <li>Añade tu correo en <em>Público / Usuarios de prueba</em> y cárgalo aquí abajo:</li>
-      </ol>
-      <div style="display:flex;gap:8px;margin-top:4px">
-        <button id="btn-g-creds" class="btn">🔑 Cargar credentials.json</button>
-        <button id="btn-g-login" class="btn accent">☁️ Conectar Google</button>
-        <span id="g-status" class="muted" style="align-self:center"></span>
       </div>
     </div>
   </div>
@@ -184,22 +104,17 @@
     <div class="dots">
       <span class="dot active"></span>
       <span class="dot"></span>
-      <span class="dot"></span>
-      <span class="dot"></span>
     </div>
     <button id="btn-next" class="btn accent">Siguiente →</button>
   </div>
 
   <script>
     let step = 1;
-    let appState = null;
     let chosenProfile = 'desktop';
 
     const SPEECHES = {
-      1: '<strong>¡Poyo!</strong> Soy Kirby, tu asistente arriba de la pantalla. Si no tienes Python puedes instalarlo opcionalmente para notificaciones de Windows.',
-      2: 'Aquí tienes tus <strong>Modos</strong>. Edita los que quieras o crea uno nuevo para automatizar tus apps y música.',
-      3: 'Dime si estás en <strong>Sobremesa</strong> o en <strong>Portátil</strong> para cuidar tu batería cuando te quedes sin cargador.',
-      4: '¡Último paso! Tu agenda funciona ya mismo dentro de Kirby, o puedes conectarla con <strong>Google Calendar</strong>. Luego te haré un mini tour.'
+      1: '<strong>¡Poyo!</strong> Soy Kirby, tu asistente arriba de la pantalla. Python es <strong>opcional</strong>, pero te da muchas mejoras (notificaciones y descargas en vivo).',
+      2: 'Dime si estás en <strong>Sobremesa</strong> o en <strong>Portátil</strong>. ¡Después haremos un tour por cada pestaña y sus pop-ups!'
     };
 
     function renderStep() {
@@ -207,51 +122,10 @@
       document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i + 1 === step));
       document.getElementById('kirby-speech').innerHTML = SPEECHES[step];
       document.getElementById('btn-prev').style.visibility = step > 1 ? 'visible' : 'hidden';
-      document.getElementById('btn-next').textContent = step === 4 ? '¡Hacer Tour! →' : 'Siguiente →';
-    }
-
-    function renderModes() {
-      const box = document.getElementById('modes-preview');
-      box.innerHTML = '';
-      (appState?.data?.modes || []).slice(0, 5).forEach((m) => {
-        const row = document.createElement('div');
-        row.className = 'mode-row';
-        row.innerHTML = `<span>${m.emoji || '⚡'} <strong>${m.name}</strong></span>`;
-        const editBtn = document.createElement('button');
-        editBtn.className = 'btn';
-        editBtn.style.cssText = 'padding:5px 10px;font-size:12px';
-        editBtn.textContent = '✏️ Editar';
-        editBtn.onclick = () => window.kirbyAPI.openModeEditor(m.id);
-        row.appendChild(editBtn);
-        box.appendChild(row);
-      });
+      document.getElementById('btn-next').textContent = step === 2 ? '¡Empezar Tour! →' : 'Siguiente →';
     }
 
     document.getElementById('btn-dl-python').onclick = () => window.kirbyAPI.openUrl('https://www.python.org/downloads/');
-
-    document.getElementById('btn-create-mode').onclick = async () => {
-      const newMode = {
-        id: `mode_${Date.now()}`,
-        name: 'Mi Modo',
-        emoji: '✨',
-        kirbyMood: 'study',
-        color: '#38bdf8',
-        urls: [],
-        spotifyUri: '',
-        doNotDisturb: false,
-        powerPlan: 'keep',
-        openApps: [],
-        closeApps: [],
-        forbiddenApps: [],
-        rewardMinutes: 0,
-        rewardEmoji: '',
-        rewardLabel: '',
-        isSleepMode: false
-      };
-      const nextModes = [...(appState?.data?.modes || []), newMode];
-      await window.kirbyAPI.saveModes(nextModes);
-      window.kirbyAPI.openModeEditor(newMode.id);
-    };
 
     function selectProfile(p) {
       chosenProfile = p;
@@ -262,21 +136,12 @@
     document.getElementById('opt-desktop').onclick = () => selectProfile('desktop');
     document.getElementById('opt-laptop').onclick = () => selectProfile('laptop');
 
-    document.getElementById('btn-g-creds').onclick = async () => {
-      const ok = await window.kirbyAPI.pickGoogleCreds();
-      if (ok) document.getElementById('g-status').textContent = '🔑 JSON cargado ✓';
-    };
-    document.getElementById('btn-g-login').onclick = async () => {
-      const res = await window.kirbyAPI.loginGoogle();
-      document.getElementById('g-status').textContent = (res === true || res?.ok) ? '☁️ ¡Conectado!' : 'Carga primero el JSON';
-    };
-
     document.getElementById('btn-prev').onclick = () => {
       if (step > 1) { step--; renderStep(); }
     };
 
     document.getElementById('btn-next').onclick = async () => {
-      if (step < 4) {
+      if (step < 2) {
         step++;
         renderStep();
         return;
@@ -291,16 +156,10 @@
     };
 
     window.kirbyAPI.getInitialState().then((st) => {
-      appState = st;
       const url = st?.kirbyAssets?.idle;
       if (url) document.getElementById('kirby-slot').innerHTML = `<img src="${url}" alt="Kirby" />`;
       selectProfile(st?.data?.settings?.deviceProfile === 'laptop' ? 'laptop' : 'desktop');
-      renderModes();
       renderStep();
-    });
-    window.kirbyAPI.onStateUpdate((st) => {
-      appState = st;
-      renderModes();
     });
   </script>
 </body>
