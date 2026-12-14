@@ -1621,9 +1621,12 @@ document.getElementById('btn-quick-bt').onclick = () => {
   window.kirbyAPI.setIgnoreMouse(true);
 };
 document.getElementById('btn-quick-dnd').onclick = async () => {
-  const isOn = document.getElementById('btn-quick-dnd').classList.contains('is-on');
-  await window.kirbyAPI.toggleDnd(!isOn);
-  refreshQuickAndAudio();
+  const btn = document.getElementById('btn-quick-dnd');
+  const next = !btn.classList.contains('is-on');
+  btn.classList.toggle('is-on', next);
+  const lbl = document.getElementById('quick-dnd-state');
+  if (lbl) lbl.textContent = next ? 'DND ON' : 'DND';
+  await window.kirbyAPI.toggleDnd(next);
 };
 async function cycleCurrentDockMode() {
   const order = ['smart', 'hairline', 'fixed'];
