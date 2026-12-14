@@ -1518,7 +1518,9 @@ input[type="text"], input[type="number"], input[type="datetime-local"], select {
   color: var(--muted);
 }
 
-.compact-rows { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+.col-scroll { justify-content: flex-start !important; }
+.compact-rows { display: flex; flex-direction: column; gap: 5px; flex: 1; min-height: 0; overflow-y: auto; }
+.compact-rows::-webkit-scrollbar { width: 0; height: 0; }
 .c-row {
   background: var(--item-bg);
   border-radius: 10px;
@@ -1529,6 +1531,7 @@ input[type="text"], input[type="number"], input[type="datetime-local"], select {
   gap: 6px;
   font-size: 11px;
   min-width: 0;
+  flex-shrink: 0;
   overflow: hidden;
 }
 
