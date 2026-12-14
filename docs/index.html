@@ -144,15 +144,29 @@
       background: #0d0d11;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 20px;
-      padding: 24px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      min-height: 210px;
+      gap: 10px;
+      min-height: 190px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
-    .feat-visual img.kirby-gif { width: 72px; height: 72px; image-rendering: pixelated; }
+    .feat-visual img.shot {
+      width: 100%;
+      border-radius: 14px;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+    .feat-visual:hover img.shot { transform: scale(1.02); }
+    .hero-shot {
+      max-width: 440px;
+      width: 100%;
+      border-radius: 999px;
+      box-shadow: 0 0 36px rgba(255, 93, 162, 0.35);
+      border: 1px solid rgba(255, 93, 162, 0.45);
+    }
     .mini-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
     .mini-chip {
       background: #1a1a22;
@@ -234,6 +248,7 @@
         <span class="pill-dot"></span>
         <span>Kirby Island v2.0 · Pasa el ratón arriba</span>
       </div>
+      <img class="hero-shot" src="assets/shot-pill.png" alt="Kirby Island píldora en vivo" />
       <h1>Tu Dynamic Island personal para Windows</h1>
       <p class="hero-sub">
         Un asistente ligero, rápido y con alma de Kirby en lo alto de tu pantalla: calendario real, modos automáticos, música, notas, bandeja de archivos y control total desde tu móvil.
@@ -257,7 +272,7 @@
           </ul>
         </div>
         <div class="feat-visual reveal-right">
-          <img class="kirby-gif" src="assets/kirby-study.gif" alt="Kirby Study" />
+          <img class="shot" src="assets/shot-today.png" alt="Kirby Today" />
           <div class="mini-chips">
             <span class="mini-chip">📅 2 Semanas</span>
             <span class="mini-chip">🍅 Pomodoro</span>
@@ -278,7 +293,7 @@
           </ul>
         </div>
         <div class="feat-visual reveal-left">
-          <img class="kirby-gif" src="assets/kirby-gaming.gif" alt="Kirby Gaming" />
+          <img class="shot" src="assets/shot-modos.png" alt="Kirby Modos" />
           <div class="mini-chips">
             <span class="mini-chip">📚 Estudio</span>
             <span class="mini-chip">🎮 Gaming</span>
@@ -300,11 +315,11 @@
           </ul>
         </div>
         <div class="feat-visual reveal-right">
-          <img class="kirby-gif" src="assets/kirby-chill.gif" alt="Kirby Chill" />
+          <img class="shot" src="assets/shot-media-notas.png" alt="Kirby Media y Notas" />
           <div class="mini-chips">
             <span class="mini-chip">🎵 Spotify</span>
             <span class="mini-chip">🔊 Salida Audio</span>
-            <span class="mini-chip">📋 10 Clips</span>
+            <span class="mini-chip">📝 Notas Rápidas</span>
           </div>
         </div>
       </div>
@@ -321,11 +336,11 @@
           </ul>
         </div>
         <div class="feat-visual reveal-left">
-          <img class="kirby-gif" src="assets/kirby-sleep.gif" alt="Kirby Sleep" />
+          <img class="shot" src="assets/shot-ajustes.png" alt="Kirby Ajustes y Kirby Mobile" />
           <div class="mini-chips">
-            <span class="mini-chip">📱 Sin instalar app</span>
+            <span class="mini-chip">📱 Kirby Mobile</span>
             <span class="mini-chip">🖥️ Multi-monitor</span>
-            <span class="mini-chip">📂 PC ↔ Móvil</span>
+            <span class="mini-chip">🔋 Modo Portátil</span>
           </div>
         </div>
       </div>
