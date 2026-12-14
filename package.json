@@ -4,14 +4,57 @@
   "description": "Personal Jarvis-style Dynamic Island assistant for Windows with Kirby moods, programmable modes, app watcher, audio controls, clipboard vault, and calendar.",
   "main": "src/main/main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis"
   },
   "keywords": ["dynamic-island", "windows", "productivity", "kirby"],
   "license": "MIT",
   "devDependencies": {
-    "electron": "^41.2.1"
+    "electron": "^41.2.1",
+    "electron-builder": "^25.1.8"
   },
   "dependencies": {
+    "electron-updater": "^6.3.9",
     "node-ical": "^0.25.2"
+  },
+  "build": {
+    "appId": "com.shiro32.kirbyisland",
+    "productName": "Kirby Island",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "src/main/*.ps1",
+      "src/main/*.py",
+      "assets/**/*"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Shiro32-Nexo32",
+        "repo": "Kirbir"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/kirby/kirby-icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Kirby Island"
+    }
   }
 }

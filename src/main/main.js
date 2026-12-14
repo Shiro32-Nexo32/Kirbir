@@ -164,8 +164,8 @@ let prevLaptopPluggedPerf = false;
 let prevAudioDeviceIds = null;
 let lastClipSignature = '';
 
-const KIRBY_DIR = path.join(__dirname, '..', '..', 'assets', 'kirby');
-const SOUNDS_DIR = path.join(__dirname, '..', '..', 'assets', 'sounds');
+const KIRBY_DIR = path.join(__dirname, '..', '..', 'assets', 'kirby').replace('app.asar', 'app.asar.unpacked');
+const SOUNDS_DIR = path.join(__dirname, '..', '..', 'assets', 'sounds').replace('app.asar', 'app.asar.unpacked');
 const KIRBY_ICON_PATH = path.join(KIRBY_DIR, 'kirby-icon.png');
 
 function getSoundAssets() {
@@ -964,6 +964,28 @@ app.whenReady().then(() => {
     await refreshQuickAppIcons();
     broadcastState();
   }, 1500);
+
+  // Auto-update from GitHub Releases when running as packaged .exe
+  if (app.isPackaged) {
+    setTimeout(() => {
+      if (runtime.lowPowerActive) return;
+      try {
+        const { autoUpdater } = require('electron-updater');
+        autoUpdater.autoDownload = true;
+        autoUpdater.autoInstallOnAppQuit = true;
+        autoUpdater.on('update-downloaded', (info) => {
+          pushKirbyNotification(
+            'Actualización lista',
+            `Kirby v${info?.version || 'nueva'} lista`,
+            'Se instalará al cerrar o reiniciar',
+            'chill'
+          );
+          broadcastState();
+        });
+        autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+      } catch {}
+    }, 8000);
+  }
 });
 
 app.on('will-quit', () => {

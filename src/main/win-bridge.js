@@ -2,19 +2,24 @@ const { execFile, spawn } = require('child_process');
 const { shell } = require('electron');
 const path = require('path');
 
-const MONITOR_SCRIPT = path.join(__dirname, 'win-monitor.ps1');
-const AUDIO_SCRIPT = path.join(__dirname, 'win-audio.ps1');
-const MEDIA_SCRIPT = path.join(__dirname, 'win-media.ps1');
-const APPS_SCRIPT = path.join(__dirname, 'win-apps.ps1');
-const LAUNCH_SCRIPT = path.join(__dirname, 'win-launch.ps1');
-const STATS_SCRIPT = path.join(__dirname, 'win-stats.ps1');
-const WIN_MOVE_SCRIPT = path.join(__dirname, 'win-window-move.ps1');
-const WIN_INPUT_SCRIPT = path.join(__dirname, 'win-input.ps1');
-const WIN_TWEAK_SCRIPT = path.join(__dirname, 'win-tweak.ps1');
-const WIN_BT_SCRIPT = path.join(__dirname, 'win-bluetooth.ps1');
-const DAEMON_SCRIPT = path.join(__dirname, 'win-daemon.ps1');
-const NOTIFS_SCRIPT = path.join(__dirname, 'win-notifs.py');
-const DOWNLOADS_SCRIPT = path.join(__dirname, 'win-downloads.py');
+function scriptPath(file) {
+  const p = path.join(__dirname, file);
+  return p.includes('app.asar') ? p.replace('app.asar', 'app.asar.unpacked') : p;
+}
+
+const MONITOR_SCRIPT = scriptPath('win-monitor.ps1');
+const AUDIO_SCRIPT = scriptPath('win-audio.ps1');
+const MEDIA_SCRIPT = scriptPath('win-media.ps1');
+const APPS_SCRIPT = scriptPath('win-apps.ps1');
+const LAUNCH_SCRIPT = scriptPath('win-launch.ps1');
+const STATS_SCRIPT = scriptPath('win-stats.ps1');
+const WIN_MOVE_SCRIPT = scriptPath('win-window-move.ps1');
+const WIN_INPUT_SCRIPT = scriptPath('win-input.ps1');
+const WIN_TWEAK_SCRIPT = scriptPath('win-tweak.ps1');
+const WIN_BT_SCRIPT = scriptPath('win-bluetooth.ps1');
+const DAEMON_SCRIPT = scriptPath('win-daemon.ps1');
+const NOTIFS_SCRIPT = scriptPath('win-notifs.py');
+const DOWNLOADS_SCRIPT = scriptPath('win-downloads.py');
 
 let cachedInstalledApps = null;
 let lastMediaTitle = '';
