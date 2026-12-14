@@ -205,7 +205,10 @@
       <h2>⚙️ Ajustes de Kirby Island</h2>
       <div class="head-sub">Todo ordenado, cómodo y sin solapamientos</div>
     </div>
-    <button id="btn-relaunch" class="pill-btn">↻ Reiniciar app</button>
+    <div style="display:flex;gap:6px">
+      <button id="btn-replay-tour" class="pill-btn">🎓 Tour</button>
+      <button id="btn-relaunch" class="pill-btn">↻ Reiniciar app</button>
+    </div>
   </div>
 
   <!-- 1. APARIENCIA -->
@@ -459,6 +462,10 @@
     document.getElementById('btn-open-kirby').onclick = () => window.kirbyAPI.openKirbyFolder();
     document.getElementById('btn-open-sounds').onclick = () => window.kirbyAPI.openSoundsFolder();
     document.getElementById('btn-relaunch').onclick = () => window.kirbyAPI.relaunchApp();
+    document.getElementById('btn-replay-tour').onclick = () => {
+      window.kirbyAPI.openOnboardingPopup();
+      window.close();
+    };
 
     document.getElementById('btn-google-creds').onclick = async () => {
       const ok = await window.kirbyAPI.pickGoogleCreds();

@@ -64,6 +64,9 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   getMobileQr: () => ipcRenderer.invoke('mobile:get-qr'),
   sendFileToMobile: (filePath) => ipcRenderer.invoke('mobile:send-file-to-phone', filePath),
 
+  openOnboardingPopup: () => ipcRenderer.invoke('onboarding:open-popup'),
+  startGuidedTour: () => ipcRenderer.invoke('onboarding:start-tour'),
+
   openItemDetailPopup: (payload) => ipcRenderer.invoke('detail:open-popup', payload),
   getItemDetail: () => ipcRenderer.invoke('detail:get-item'),
   onItemDetailUpdate: (cb) => ipcRenderer.on('detail:update', (_e, payload) => cb(payload)),
@@ -132,5 +135,6 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   onTimerTick: (cb) => ipcRenderer.on('state:tick', (_e, payload) => cb(payload)),
   onAlert: (cb) => ipcRenderer.on('alert:push', (_e, alert) => cb(alert)),
   onToggleExpand: (cb) => ipcRenderer.on('window:toggle-expand', () => cb()),
-  onJumpToDate: (cb) => ipcRenderer.on('ui:jump-date', (_e, isoDate) => cb(isoDate))
+  onJumpToDate: (cb) => ipcRenderer.on('ui:jump-date', (_e, isoDate) => cb(isoDate)),
+  onStartTour: (cb) => ipcRenderer.on('ui:start-tour', () => cb())
 });

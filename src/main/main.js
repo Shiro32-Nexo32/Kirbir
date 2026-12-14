@@ -26,6 +26,7 @@ let bluetoothWindow = null;
 let clipboardWindow = null;
 let noteWindow = null;
 let pendingNoteId = null;
+let onboardingWindow = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -986,6 +987,11 @@ app.whenReady().then(() => {
       } catch {}
     }, 8000);
   }
+
+  // First-run onboarding wizard for new installs
+  if (!appData.settings.onboardingCompleted) {
+    setTimeout(() => openOnboardingPopup(), 1200);
+  }
 });
 
 app.on('will-quit', () => {
@@ -1617,6 +1623,43 @@ ipcMain.handle('notes:jump-to-date', (_e, isoDate) => {
     mainWindow.webContents.send('ui:jump-date', isoDate);
     mainWindow.show();
     mainWindow.focus();
+  }
+  return true;
+});
+
+function openOnboardingPopup() {
+  if (onboardingWindow && !onboardingWindow.isDestroyed()) {
+    onboardingWindow.focus();
+    return true;
+  }
+  onboardingWindow = new BrowserWindow({
+    width: 620,
+    height: 550,
+    icon: getAppIconPath(),
+    center: true,
+    resizable: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Bienvenido · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  onboardingWindow.loadFile(path.join(__dirname, '..', 'renderer', 'onboarding-popup.html'));
+  onboardingWindow.on('closed', () => { onboardingWindow = null; });
+  return true;
+}
+
+ipcMain.handle('onboarding:open-popup', () => openOnboardingPopup());
+
+ipcMain.handle('onboarding:start-tour', () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    setWindowMode('expanded');
+    mainWindow.setIgnoreMouseEvents(false);
+    mainWindow.show();
+    mainWindow.webContents.send('ui:start-tour');
   }
   return true;
 });

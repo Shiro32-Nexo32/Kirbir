@@ -1561,6 +1561,24 @@ input[type="text"], input[type="number"], input[type="datetime-local"], select {
   overflow: hidden;
 }
 
+.tour-bubble {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 12px;
+  padding: 6px 10px;
+  flex-shrink: 0;
+}
+.tour-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #f4f4f5;
+}
+
 .c-row-main { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .clip-drag-handle {
   cursor: grab;

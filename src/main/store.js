@@ -11,6 +11,7 @@ const DEFAULT_DATA = {
     soundEnabled: true,
     soundVolume: 0.18,
     openAtLogin: true,
+    onboardingCompleted: false,
     deviceProfile: 'desktop', // 'desktop' | 'laptop'
     laptopPluggedPlan: 'balanced', // 'balanced' | 'high'
     laptopAutoSaverOnUnplug: true,
@@ -163,7 +164,8 @@ function loadData() {
         ...(parsed.settings || {}),
         deviceProfile: parsed.settings?.deviceProfile === 'laptop' ? 'laptop' : 'desktop',
         laptopPluggedPlan: parsed.settings?.laptopPluggedPlan === 'high' ? 'high' : 'balanced',
-        laptopAutoSaverOnUnplug: parsed.settings?.laptopAutoSaverOnUnplug !== false
+        laptopAutoSaverOnUnplug: parsed.settings?.laptopAutoSaverOnUnplug !== false,
+        onboardingCompleted: parsed.settings?.onboardingCompleted !== undefined ? Boolean(parsed.settings.onboardingCompleted) : true
       },
       modes,
       clipboardVault: Array.isArray(parsed.clipboardVault) ? parsed.clipboardVault : [],

@@ -391,6 +391,16 @@
 
         </div>
 
+        <!-- GUIDED TOUR BUBBLE (ONLY DURING FIRST-RUN TOUR) -->
+        <div id="tour-bubble" class="tour-bubble hidden">
+          <div class="kirby-mini" id="kirby-tour-slot"></div>
+          <div id="tour-text" class="tour-text"></div>
+          <div style="display:flex;gap:5px;flex-shrink:0">
+            <button id="btn-tour-skip" class="dark-pill">Saltar</button>
+            <button id="btn-tour-next" class="dark-pill accent">Siguiente →</button>
+          </div>
+        </div>
+
         <!-- CAROUSEL DOTS AT BOTTOM (ORDERED BY USAGE: TODAY, TODOS, BANDEJA, MEDIA, MODOS, AJUSTES) -->
         <footer class="carousel-dots" id="carousel-dots">
           <button class="c-dot active" data-subview="today" data-title="Today" title="Today"></button>

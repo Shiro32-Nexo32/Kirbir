@@ -1556,9 +1556,9 @@ shell.addEventListener('mouseleave', () => {
   clearTimeout(hoverTimer);
   shell.classList.remove('is-peeking');
   if (uiMode === 'expanded') {
-    if (isUserTypingInNotch() || isInShelfView()) return;
+    if (tourActive || isUserTypingInNotch() || isInShelfView()) return;
     leaveTimer = setTimeout(() => {
-      if (isUserTypingInNotch() || isInShelfView()) return;
+      if (tourActive || isUserTypingInNotch() || isInShelfView()) return;
       setUiMode(getIdleBaseMode());
       window.kirbyAPI.setIgnoreMouse(true);
     }, 750);
@@ -1739,6 +1739,49 @@ if (newNoteBtn) {
     window.kirbyAPI.setIgnoreMouse(true);
   };
 }
+let tourActive = false;
+let tourIdx = 0;
+const TOUR_STEPS = [
+  { subview: 'today', title: 'Today', text: '¡Poyo! Aquí en Today ves tu calendario de 2 semanas, tus tareas y eventos con ✓ y recompensa, Pomodoro y tus apps rápidas.' },
+  { subview: 'todos', title: 'Media & Notas', text: 'Controla Spotify y cambia de cascos/altavoces a la izquierda, y guarda Notas Rápidas enlazables a días del calendario.' },
+  { subview: 'shelf', title: 'Bandeja & Carpeta', text: 'Tu Mesita para dejar archivos a mano, abrir tu carpeta fija en 1 clic o enviar copias directo a Kirby Mobile.' },
+  { subview: 'media', title: 'Control & Clips', text: 'A la izquierda tienes Wi-Fi, Bluetooth, No Molestar, Micro y Brillo; a la derecha tu historial reordenable de 10 clips.' },
+  { subview: 'modes', title: 'Modos', text: 'Tus modos automáticos de estudio/gaming/chill, y a la derecha acceso rápido a Estadísticas, QR de Kirby Mobile y Win11.' },
+  { subview: 'settings', title: 'Ajustes', text: 'Personaliza el color, tema Neón/Cristal, sonidos y tu perfil Sobremesa o Portátil. ¡Todo listo, poyo!' }
+];
+
+function renderTourStep() {
+  const bubble = document.getElementById('tour-bubble');
+  if (!tourActive || tourIdx >= TOUR_STEPS.length) {
+    tourActive = false;
+    if (bubble) bubble.classList.add('hidden');
+    return;
+  }
+  const s = TOUR_STEPS[tourIdx];
+  openSubview(s.subview, s.title);
+  renderKirbyInto(document.getElementById('kirby-tour-slot'), 'chill');
+  document.getElementById('tour-text').textContent = `(${tourIdx + 1}/${TOUR_STEPS.length}) ${s.text}`;
+  document.getElementById('btn-tour-next').textContent = tourIdx === TOUR_STEPS.length - 1 ? '¡Listo! ✓' : 'Siguiente →';
+  bubble.classList.remove('hidden');
+}
+
+document.getElementById('btn-tour-skip').onclick = () => {
+  tourActive = false;
+  document.getElementById('tour-bubble').classList.add('hidden');
+};
+document.getElementById('btn-tour-next').onclick = () => {
+  tourIdx += 1;
+  renderTourStep();
+};
+
+window.kirbyAPI.onStartTour(() => {
+  tourActive = true;
+  tourIdx = 0;
+  setUiMode('expanded');
+  window.kirbyAPI.setIgnoreMouse(false);
+  renderTourStep();
+});
+
 window.kirbyAPI.onJumpToDate((isoDate) => {
   setUiMode('expanded');
   jumpToCalendarDate(isoDate);
