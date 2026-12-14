@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Historial Portapapeles · Kirby Island</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
+    body { background: #09090b; color: #f4f4f5; padding: 16px; display: flex; flex-direction: column; gap: 12px; height: 100vh; }
+    .head { display: flex; justify-content: space-between; align-items: center; }
+    h2 { font-size: 16px; font-weight: 700; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    input[type="text"] {
+      flex: 1; background: #141418; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px; padding: 7px 10px; color: #fff; font-size: 13px; outline: none;
+    }
+    input[type="text"]:focus { border-color: #38bdf8; }
+    button {
+      border: none; border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 600;
+      background: #1c1c24; color: #f4f4f5; cursor: pointer;
+    }
+    button:hover { background: #272732; }
+    button.accent { background: #38bdf8; color: #000; }
+    button.active { background: #ff5da2; color: #fff; }
+    button.danger { background: rgba(239,68,68,0.18); color: #f87171; }
+    .list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+    .list::-webkit-scrollbar { width: 0; }
+    .clip-card {
+      background: #141418; border: 1px solid rgba(255,255,255,0.08); border-radius: 13px;
+      padding: 10px; display: flex; align-items: center; gap: 10px;
+    }
+    .clip-thumb { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: #000; flex-shrink: 0; }
+    .clip-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .clip-title { font-size: 13px; font-weight: 600; color: #f4f4f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .clip-sub { font-size: 11px; color: #71717a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <h2>📋 Últimos 10 Clips (Texto e Imágenes)</h2>
+    <button id="btn-capture" class="accent">+ Capturar ahora</button>
+  </div>
+
+  <div class="row">
+    <input id="search" type="text" placeholder="Buscar en los últimos 10..." />
+    <button class="filter active" data-f="all">Todo</button>
+    <button class="filter" data-f="image">Img</button>
+    <button class="filter" data-f="pinned">📌</button>
+  </div>
+
+  <div class="row">
+    <input id="add-inp" type="text" placeholder="Guardar texto o web (https://...)" />
+    <button id="btn-add" class="accent">+</button>
+  </div>
+
+  <div id="list" class="list"></div>
+
+  <script>
+    let state = null;
+    let filter = 'all';
+
+    function render() {
+      const box = document.getElementById('list');
+      box.innerHTML = '';
+      const q = (document.getElementById('search').value || '').trim().toLowerCase();
+      const items = (state?.data?.clipboardVault || [])
+        .filter((it) => {
+          if (filter === 'image' && it.type !== 'image') return false;
+          if (filter === 'pinned' && !it.pinned) return false;
+          if (q && !(it.label || '').toLowerCase().includes(q) && !(it.text || '').toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .slice(0, 10);
+
+      if (!items.length) {
+        box.innerHTML = '<div class="clip-sub" style="padding:12px;text-align:center">No hay elementos en el portapapeles</div>';
+        return;
+      }
+
+      items.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'clip-card';
+        if (item.type === 'image' && item.imagePath) {
+          const img = document.createElement('img');
+          img.className = 'clip-thumb';
+          img.src = 'file:///' + item.imagePath.replace(/\\\\/g, '/');
+          card.appendChild(img);
+        }
+        const body = document.createElement('div');
+        body.className = 'clip-body';
+        const isUrl = item.type !== 'image' && /^https?:\\/\\//i.test(item.text || '');
+        const t = document.createElement('div');
+        t.className = 'clip-title';
+        t.textContent = (isUrl ? '🌐 ' : '') + (item.label || item.text || 'Clip');
+        const sub = document.createElement('div');
+        sub.className = 'clip-sub';
+        sub.textContent = item.type === 'image' ? 'Imagen copiada' : (item.text || '');
+        body.append(t, sub);
+
+        const acts = document.createElement('div');
+        acts.className = 'row';
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'accent';
+        copyBtn.textContent = isUrl ? 'Abrir' : 'Copiar';
+        copyBtn.onclick = async () => {
+          if (isUrl) window.kirbyAPI.openUrl(item.text);
+          else {
+            await window.kirbyAPI.copyClipboardItem(item);
+            copyBtn.textContent = '✓';
+            setTimeout(() => { copyBtn.textContent = 'Copiar'; }, 900);
+          }
+        };
+        const pinBtn = document.createElement('button');
+        pinBtn.textContent = item.pinned ? '📌' : '📍';
+        pinBtn.onclick = () => window.kirbyAPI.pinClipboardItem(item.id);
+        const delBtn = document.createElement('button');
+        delBtn.className = 'danger';
+        delBtn.textContent = '✕';
+        delBtn.onclick = () => window.kirbyAPI.deleteClipboardItem(item.id);
+        acts.append(copyBtn, pinBtn, delBtn);
+
+        card.append(body, acts);
+        box.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('.filter').forEach((b) => {
+      b.onclick = () => {
+        filter = b.dataset.f;
+        document.querySelectorAll('.filter').forEach((x) => x.classList.toggle('active', x === b));
+        render();
+      };
+    });
+    document.getElementById('search').oninput = render;
+    document.getElementById('btn-capture').onclick = () => window.kirbyAPI.captureClipboard();
+    document.getElementById('btn-add').onclick = async () => {
+      const inp = document.getElementById('add-inp');
+      if (!inp.value.trim()) return;
+      await window.kirbyAPI.addClipboardItem(inp.value, inp.value.trim().slice(0, 32));
+      inp.value = '';
+    };
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.close(); });
+
+    window.kirbyAPI.getInitialState().then((st) => { state = st; render(); });
+    window.kirbyAPI.onStateUpdate((st) => { state = st; render(); });
+  </script>
+</body>
+</html>

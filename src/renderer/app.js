@@ -1027,7 +1027,33 @@ function renderShelfAndClipboard() {
     shelfList.appendChild(tile);
   });
 
+  const miniStrip = document.getElementById('mini-clips-strip');
+  if (miniStrip) {
+    miniStrip.innerHTML = '';
+    const recent = (state.data.clipboardVault || []).slice(0, 2);
+    if (!recent.length) {
+      miniStrip.innerHTML = '<span class="muted-sub" style="font-size:10.5px">Portapapeles vacío</span>';
+    } else {
+      recent.forEach((item) => {
+        const chip = document.createElement('button');
+        chip.className = 'mini-clip-chip';
+        chip.title = item.type === 'image' ? 'Clic para copiar imagen' : (item.text || item.label);
+        chip.textContent = item.type === 'image' ? `🖼️ ${item.label || 'Imagen'}` : (item.label || item.text || 'Clip');
+        chip.onclick = async () => {
+          if (item.type !== 'image' && /^https?:\/\//i.test(item.text || '')) {
+            window.kirbyAPI.openUrl(item.text);
+          } else {
+            await window.kirbyAPI.copyClipboardItem(item);
+            showToastWithKirby('Copiado al portapapeles', getCurrentKirbyMood());
+          }
+        };
+        miniStrip.appendChild(chip);
+      });
+    }
+  }
+
   const clipList = document.getElementById('clipboard-list');
+  if (!clipList) return;
   clipList.innerHTML = '';
   const q = (document.getElementById('clip-search')?.value || '').toLowerCase().trim();
   const filteredClips = (state.data.clipboardVault || []).filter((item) => {
@@ -1150,33 +1176,47 @@ function renderFolderEntries(res) {
 function renderCalendarAndWatcher() {
   const calList = document.getElementById('calendar-list');
   calList.innerHTML = '';
-  (state.data.reminders || []).filter((r) => !r.fired).forEach((rem) => {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const todayStr = startOfToday.toDateString();
+
+  (state.data.reminders || [])
+    .filter((r) => !r.fired && new Date(r.triggerAt) >= startOfToday)
+    .sort((a, b) => new Date(a.triggerAt) - new Date(b.triggerAt))
+    .forEach((rem) => {
+      const row = document.createElement('div');
+      row.className = 'c-row';
+      const d = new Date(rem.triggerAt);
+      const dayLbl = d.toDateString() === todayStr ? 'Hoy' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+      const when = `${dayLbl} ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+      const main = document.createElement('span');
+      main.className = 'c-row-main';
+      main.style.cursor = 'pointer';
+      main.title = 'Clic para ver en grande';
+      main.textContent = `⏰ ${rem.title} (${when})`;
+      main.onclick = () => {
+        window.kirbyAPI.openItemDetailPopup({ kind: 'reminder', item: rem });
+        setUiMode(getIdleBaseMode());
+        window.kirbyAPI.setIgnoreMouse(true);
+      };
+      const delBtn = document.createElement('button');
+      delBtn.className = 'dark-pill danger';
+      delBtn.textContent = '✕';
+      delBtn.onclick = () => window.kirbyAPI.deleteReminder(rem.id);
+      row.append(main, delBtn);
+      calList.appendChild(row);
+    });
+
+  const all = [...(state.runtime.googleEvents || []), ...(state.data.localEvents || [])]
+    .filter((ev) => new Date(ev.end || ev.start) >= startOfToday)
+    .sort((a, b) => new Date(a.start) - new Date(b.start));
+
+  all.forEach((ev) => {
     const row = document.createElement('div');
     row.className = 'c-row';
-    const when = new Date(rem.triggerAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    const main = document.createElement('span');
-    main.className = 'c-row-main';
-    main.style.cursor = 'pointer';
-    main.title = 'Clic para ver en grande';
-    main.textContent = `⏰ ${rem.title} (${when})`;
-    main.onclick = () => {
-      window.kirbyAPI.openItemDetailPopup({ kind: 'reminder', item: rem });
-      setUiMode(getIdleBaseMode());
-      window.kirbyAPI.setIgnoreMouse(true);
-    };
-    const delBtn = document.createElement('button');
-    delBtn.className = 'dark-pill danger';
-    delBtn.textContent = '✕';
-    delBtn.onclick = () => window.kirbyAPI.deleteReminder(rem.id);
-    row.append(main, delBtn);
-    calList.appendChild(row);
-  });
-  const all = [...(state.runtime.googleEvents || []), ...(state.data.localEvents || [])];
-  all.sort((a, b) => new Date(a.start) - new Date(b.start));
-  all.slice(0, 6).forEach((ev) => {
-    const row = document.createElement('div');
-    row.className = 'c-row';
-    const when = ev.allDay ? 'Todo el día' : new Date(ev.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const d = new Date(ev.start);
+    const dayLbl = d.toDateString() === todayStr ? 'Hoy' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    const when = ev.allDay ? `${dayLbl} · Todo el día` : `${dayLbl} ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
     const main = document.createElement('span');
     main.className = 'c-row-main';
     main.style.cursor = 'pointer';
@@ -1206,6 +1246,9 @@ function renderCalendarAndWatcher() {
     }
     calList.appendChild(row);
   });
+  if (!calList.children.length) {
+    calList.innerHTML = '<div class="muted-sub" style="padding:6px">Sin eventos próximos</div>';
+  }
 
   const watchList = document.getElementById('watcher-list');
   watchList.innerHTML = '';
@@ -1553,10 +1596,21 @@ document.getElementById('btn-open-task-popup').onclick = openTaskCreatorPopup;
 document.getElementById('btn-open-alarm-popup').onclick = openTaskCreatorPopup;
 document.getElementById('btn-clear-done').onclick = () => window.kirbyAPI.clearDoneTodos();
 
-document.getElementById('btn-capture-clip').onclick = async () => {
-  await window.kirbyAPI.captureClipboard();
-  showToastWithKirby('Guardado en portapapeles', getCurrentKirbyMood());
-};
+const captureClipBtn = document.getElementById('btn-capture-clip');
+if (captureClipBtn) {
+  captureClipBtn.onclick = async () => {
+    await window.kirbyAPI.captureClipboard();
+    showToastWithKirby('Guardado en portapapeles', getCurrentKirbyMood());
+  };
+}
+const openClipsBtn = document.getElementById('btn-open-clips-popup');
+if (openClipsBtn) {
+  openClipsBtn.onclick = () => {
+    window.kirbyAPI.openClipboardPopup();
+    setUiMode(getIdleBaseMode());
+    window.kirbyAPI.setIgnoreMouse(true);
+  };
+}
 
 document.getElementById('btn-cal-sync').onclick = async () => {
   await window.kirbyAPI.refreshCalendar();
@@ -1589,12 +1643,15 @@ document.getElementById('btn-folder-up').onclick = () => {
   const parent = parts.join('\\') + (parts.length === 1 ? '\\' : '');
   refreshFolderBrowser(parent);
 };
-document.getElementById('btn-add-clip').onclick = async () => {
-  const text = document.getElementById('clip-text').value;
-  if (!text.trim()) return;
-  await window.kirbyAPI.addClipboardItem(text, text.trim().slice(0, 32));
-  document.getElementById('clip-text').value = '';
-};
+const addClipBtn = document.getElementById('btn-add-clip');
+if (addClipBtn) {
+  addClipBtn.onclick = async () => {
+    const text = document.getElementById('clip-text').value;
+    if (!text.trim()) return;
+    await window.kirbyAPI.addClipboardItem(text, text.trim().slice(0, 32));
+    document.getElementById('clip-text').value = '';
+  };
+}
 
 document.getElementById('btn-open-stats').onclick = () => window.kirbyAPI.openStatsPopup();
 document.getElementById('btn-open-mobile').onclick = () => {

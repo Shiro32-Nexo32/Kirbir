@@ -23,6 +23,7 @@ let mobileWindow = null;
 let settingsWindow = null;
 let winLabWindow = null;
 let bluetoothWindow = null;
+let clipboardWindow = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -1455,6 +1456,31 @@ ipcMain.handle('detail:open-popup', (_e, payload) => {
 });
 
 ipcMain.handle('detail:get-item', () => pendingDetailItem);
+
+ipcMain.handle('clipboard:open-popup', () => {
+  if (clipboardWindow && !clipboardWindow.isDestroyed()) {
+    clipboardWindow.focus();
+    return true;
+  }
+  clipboardWindow = new BrowserWindow({
+    width: 490,
+    height: 520,
+    icon: getAppIconPath(),
+    center: true,
+    resizable: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#09090b',
+    title: 'Historial Portapapeles · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  clipboardWindow.loadFile(path.join(__dirname, '..', 'renderer', 'clipboard-popup.html'));
+  clipboardWindow.on('closed', () => { clipboardWindow = null; });
+  return true;
+});
 
 function openMobilePopupWindow() {
   ensureMobileServerStarted();

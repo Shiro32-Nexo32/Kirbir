@@ -132,38 +132,24 @@
             </div>
           </div>
 
-          <!-- PAGE 4: MODOS & SMART CLIPBOARD -->
+          <!-- PAGE 4: MODOS (SPACIOUS 3-COL GRID) -->
           <div id="subview-modes" class="subview">
-            <div class="modes-split">
-              <div class="modes-col">
-                <div class="sub-top">
-                  <div id="home-big-timer" class="mono" style="font-size:18px;font-weight:700">00:00:00</div>
-                  <button id="btn-new-mode" class="dark-pill accent">+ Nuevo</button>
+            <div class="modes-full">
+              <div class="sub-top">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div id="home-big-timer" class="mono" style="font-size:20px;font-weight:700">00:00:00</div>
+                  <div id="sleep-active-bar" class="pomo-row hidden">
+                    <span class="muted-sub">Dormir: <strong id="sleep-countdown-text" class="mono">00:00</strong></span>
+                    <button id="btn-cancel-sleep" class="dark-pill danger">✕</button>
+                  </div>
                 </div>
-                <div id="home-modes-pills" class="mode-pills-grid"></div>
-                <div id="sleep-active-bar" class="pomo-row hidden">
-                  <span class="muted-sub">Dormir: <strong id="sleep-countdown-text" class="mono">00:00</strong></span>
-                  <button id="btn-cancel-sleep" class="dark-pill danger">✕</button>
-                </div>
+                <button id="btn-new-mode" class="dark-pill accent">+ Nuevo Modo</button>
               </div>
-              <div class="col-scroll">
-                <div class="inline-add">
-                  <input id="clip-search" type="text" placeholder="Buscar en portapapeles..." style="flex:1" />
-                  <button class="dark-pill clip-filter active" data-filter="all">Todo</button>
-                  <button class="dark-pill clip-filter" data-filter="image">Img</button>
-                  <button class="dark-pill clip-filter" data-filter="pinned">📌</button>
-                  <button id="btn-capture-clip" class="dark-pill accent" title="Capturar ahora">📋</button>
-                </div>
-                <div class="inline-add">
-                  <input id="clip-text" type="text" placeholder="Guardar texto o web (https://...)" />
-                  <button id="btn-add-clip" class="dark-pill">+</button>
-                </div>
-                <div id="clipboard-list" class="compact-rows"></div>
-              </div>
+              <div id="home-modes-pills" class="modes-grid-3"></div>
             </div>
           </div>
 
-          <!-- PAGE 3: MEDIA & CONTROL (IMAGEN 1 PLAYER + CONTROLS + STATS POPUP) -->
+          <!-- PAGE 3: MEDIA, CONTROL & MINI-CLIPS -->
           <div id="subview-media" class="subview">
             <div class="media-split">
               <div class="player-card">
@@ -198,6 +184,10 @@
                   <button id="btn-quick-dnd" class="sys-tile" title="No molestar">🌙 <span id="quick-dnd-state">DND</span></button>
                   <button id="btn-mic-mute" class="sys-tile" title="Silenciar / activar micrófono">🎙️ ON</button>
                 </div>
+                <div class="mini-clips-row">
+                  <div id="mini-clips-strip" class="mini-clips-strip"></div>
+                  <button id="btn-open-clips-popup" class="dark-pill accent" title="Ver últimos 10 clips (texto e imágenes)">📋 Clips (10)</button>
+                </div>
                 <div class="controls-row-clean">
                   <button id="btn-cycle-audio" class="dark-pill" title="Cambiar salida de audio">🔊 <span id="active-device-name">Salida</span></button>
                   <button id="btn-open-spotify" class="dark-pill" title="Abrir Spotify">🎵</button>
@@ -220,9 +210,9 @@
           <div id="subview-todos" class="subview">
             <div class="todo-grid">
               <div class="todo-summary">
-                <div class="row-between">
-                  <div>
-                    <div id="todo-ratio" class="big-ratio">0/0</div>
+                <div class="todo-top-compact">
+                  <div style="display:flex;align-items:baseline;gap:6px">
+                    <div id="todo-ratio" class="big-ratio" style="font-size:17px">0/0</div>
                     <div id="todo-date-sub" class="muted-sub">Hoy</div>
                   </div>
                   <div style="display:flex;gap:4px">
@@ -406,8 +396,8 @@
           <button class="c-dot active" data-subview="today" data-title="Today" title="Today"></button>
           <button class="c-dot" data-subview="todos" data-title="TodoList & Agenda" title="TodoList & Agenda"></button>
           <button class="c-dot" data-subview="shelf" data-title="Bandeja & Carpeta" title="Bandeja & Carpeta"></button>
-          <button class="c-dot" data-subview="media" data-title="Media & Control" title="Media & Control"></button>
-          <button class="c-dot" data-subview="modes" data-title="Modos & Clips" title="Modos & Clips"></button>
+          <button class="c-dot" data-subview="media" data-title="Media, Control & Clips" title="Media, Control & Clips"></button>
+          <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos"></button>
           <button class="c-dot" data-subview="settings" data-title="Ajustes" title="Ajustes"></button>
         </footer>
 

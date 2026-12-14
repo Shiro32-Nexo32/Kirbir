@@ -46,6 +46,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   sendMediaKey: (key) => ipcRenderer.invoke('audio:media-key', key),
 
   captureClipboard: () => ipcRenderer.invoke('clipboard:capture'),
+  openClipboardPopup: () => ipcRenderer.invoke('clipboard:open-popup'),
   addClipboardItem: (text, label) => ipcRenderer.invoke('clipboard:add', text, label),
   copyClipboardItem: (item) => ipcRenderer.invoke('clipboard:copy', item),
   pinClipboardItem: (id) => ipcRenderer.invoke('clipboard:pin', id),
