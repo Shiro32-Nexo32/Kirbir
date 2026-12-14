@@ -78,6 +78,8 @@ function getMobileHtml() {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kirby Remote</title>
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <link rel="apple-touch-icon" href="/icon.png" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
     body { background: #09090b; color: #fafafa; padding: 14px; display: flex; flex-direction: column; gap: 12px; max-width: 520px; margin: 0 auto; padding-bottom: 36px; }
@@ -114,7 +116,7 @@ function getMobileHtml() {
   </style>
 </head>
 <body>
-  <h1><span>🌸 Kirby Remote</span><span id="conn-badge" class="badge">En línea</span></h1>
+  <h1><span style="display:flex;align-items:center;gap:8px"><img src="/icon.png" alt="Kirby" style="width:24px;height:24px;image-rendering:pixelated" /> Kirby Remote</span><span id="conn-badge" class="badge">En línea</span></h1>
 
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('audio', this)"><span>🔊</span><span>Audio</span></button>
@@ -674,6 +676,16 @@ function startMobileServer(handlers) {
     if (req.method === 'GET' && url.pathname === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(getMobileHtml());
+    }
+
+    if (req.method === 'GET' && (url.pathname === '/icon.png' || url.pathname === '/favicon.ico')) {
+      const iconPath = path.join(__dirname, '..', '..', 'assets', 'kirby', 'kirby-icon.png').replace('app.asar', 'app.asar.unpacked');
+      if (fs.existsSync(iconPath)) {
+        res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+        return fs.createReadStream(iconPath).pipe(res);
+      }
+      res.writeHead(404);
+      return res.end();
     }
 
     if (req.method === 'GET' && url.pathname === '/api/state') {
