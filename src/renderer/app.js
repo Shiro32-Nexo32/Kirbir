@@ -741,8 +741,12 @@ function renderTodayPage() {
   const selDate = new Date(selectedDateStr);
   const selYmd = `${selDate.getFullYear()}-${String(selDate.getMonth() + 1).padStart(2, '0')}-${String(selDate.getDate()).padStart(2, '0')}`;
   const isSelToday = selectedDateStr === now.toDateString();
+  const doneEventsSet = (() => {
+    try { return new Set(JSON.parse(localStorage.getItem('kirby_done_events') || '[]')); } catch { return new Set(); }
+  })();
+  const getEvKey = (ev) => String(ev.id || `${ev.title || ''}_${ev.start || ''}`);
   const dayTodos = (state.data.todos || []).filter((t) => !t.done && (t.dueDate === selYmd || (isSelToday && !t.dueDate)));
-  const dayEvents = allEvents.filter((ev) => new Date(ev.start).toDateString() === selectedDateStr);
+  const dayEvents = allEvents.filter((ev) => new Date(ev.start).toDateString() === selectedDateStr && !doneEventsSet.has(getEvKey(ev)));
   const dayReminders = (state.data.reminders || []).filter((r) => !r.fired && new Date(r.triggerAt).toDateString() === selectedDateStr);
   document.getElementById('today-tasks-count').textContent = `${dayTodos.length} tareas · ${dayEvents.length + dayReminders.length} ev`;
 
@@ -780,6 +784,18 @@ function renderTodayPage() {
       row.className = 'today-mini-item';
       row.style.borderLeft = '3px solid #fb923c';
       row.style.paddingLeft = '5px';
+      const doneBtn = document.createElement('button');
+      doneBtn.className = 'mini-act-btn done';
+      doneBtn.textContent = '✓';
+      doneBtn.title = 'Marcar como hecha';
+      doneBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (state?.data?.settings?.soundEnabled) {
+          window.playRewardChime(state.data.settings.soundVolume ?? 0.18);
+        }
+        window.kirbyAPI.deleteReminder(rem.id);
+        showToastWithKirby(`✅ ¡Completada: ${rem.title}!`, 'chill');
+      };
       const txt = document.createElement('span');
       txt.className = 'today-mini-txt';
       txt.title = 'Clic para ver en grande';
@@ -790,7 +806,7 @@ function renderTodayPage() {
         setUiMode(getIdleBaseMode());
         window.kirbyAPI.setIgnoreMouse(true);
       };
-      row.append(txt, makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteReminder(rem.id)));
+      row.append(doneBtn, txt, makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteReminder(rem.id)));
       dayItemsBox.appendChild(row);
     });
     dayEvents.forEach((ev) => {
@@ -798,6 +814,20 @@ function renderTodayPage() {
       row.className = 'today-mini-item';
       row.style.borderLeft = `3px solid ${ev.color || '#3b82f6'}`;
       row.style.paddingLeft = '5px';
+      const doneBtn = document.createElement('button');
+      doneBtn.className = 'mini-act-btn done';
+      doneBtn.textContent = '✓';
+      doneBtn.title = 'Marcar como realizada';
+      doneBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (state?.data?.settings?.soundEnabled) {
+          window.playRewardChime(state.data.settings.soundVolume ?? 0.18);
+        }
+        doneEventsSet.add(getEvKey(ev));
+        try { localStorage.setItem('kirby_done_events', JSON.stringify([...doneEventsSet].slice(-200))); } catch {}
+        showToastWithKirby(`✅ ¡Realizada: ${ev.title}!`, 'chill');
+        renderTodayPage();
+      };
       const txt = document.createElement('span');
       txt.className = 'today-mini-txt';
       txt.title = 'Clic para ver en grande';
@@ -808,7 +838,7 @@ function renderTodayPage() {
         setUiMode(getIdleBaseMode());
         window.kirbyAPI.setIgnoreMouse(true);
       };
-      row.appendChild(txt);
+      row.append(doneBtn, txt);
       if (ev.source === 'local' || ev.source === 'google_api') {
         row.appendChild(makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteLocalEvent(ev.id, ev.source)));
       }
@@ -1229,9 +1259,7 @@ function renderFolderEntries(res) {
     }
     row.onclick = () => {
       if (ent.isDir) refreshFolderBrowser(ent.path);
-    };
-    row.ondblclick = () => {
-      if (!ent.isDir) window.kirbyAPI.openShelfFile(ent.path);
+      else window.kirbyAPI.openShelfFile(ent.path);
     };
     listEl.appendChild(row);
   });
@@ -1316,7 +1344,8 @@ async function refreshAudioStatus() {
 async function refreshQuickAndAudio() {
   refreshAudioStatus();
   const dockMode = getEffectiveDockMode();
-  document.getElementById('btn-quick-dock-label').textContent = DOCK_LABELS[dockMode] || 'Kirby';
+  const quickDockLbl = document.getElementById('btn-quick-dock-label');
+  if (quickDockLbl) quickDockLbl.textContent = DOCK_LABELS[dockMode] || 'Kirby';
 
   const q = await window.kirbyAPI.getQuickStatus();
   if (!q) return;
@@ -1541,7 +1570,8 @@ async function cycleCurrentDockMode() {
   }
 }
 
-document.getElementById('btn-quick-dock').onclick = () => cycleCurrentDockMode();
+const quickDockBtn = document.getElementById('btn-quick-dock');
+if (quickDockBtn) quickDockBtn.onclick = () => cycleCurrentDockMode();
 
 const brightSlider = document.getElementById('brightness-slider');
 brightSlider.oninput = () => (document.getElementById('brightness-val').textContent = `${brightSlider.value}%`);

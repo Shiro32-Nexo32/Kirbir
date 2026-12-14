@@ -135,38 +135,39 @@
             </div>
           </div>
 
-          <!-- PAGE 4: MODOS (SPACIOUS 3-COL GRID) -->
+          <!-- PAGE 4: MODOS (SPACIOUS GRID + VERTICAL TOOLS ON RIGHT) -->
           <div id="subview-modes" class="subview">
-            <div class="modes-full">
-              <div class="sub-top">
-                <div style="display:flex;align-items:center;gap:12px">
-                  <div id="home-big-timer" class="mono" style="font-size:20px;font-weight:700">00:00:00</div>
-                  <div id="sleep-active-bar" class="pomo-row hidden">
-                    <span class="muted-sub">Dormir: <strong id="sleep-countdown-text" class="mono">00:00</strong></span>
-                    <button id="btn-cancel-sleep" class="dark-pill danger">✕</button>
+            <div class="modes-with-tools">
+              <div class="modes-full">
+                <div class="sub-top">
+                  <div style="display:flex;align-items:center;gap:12px">
+                    <div id="home-big-timer" class="mono" style="font-size:20px;font-weight:700">00:00:00</div>
+                    <div id="sleep-active-bar" class="pomo-row hidden">
+                      <span class="muted-sub">Dormir: <strong id="sleep-countdown-text" class="mono">00:00</strong></span>
+                      <button id="btn-cancel-sleep" class="dark-pill danger">✕</button>
+                    </div>
                   </div>
+                  <button id="btn-new-mode" class="dark-pill accent">+ Nuevo Modo</button>
                 </div>
-                <button id="btn-new-mode" class="dark-pill accent">+ Nuevo Modo</button>
+                <div id="home-modes-pills" class="modes-grid-3"></div>
               </div>
-              <div id="home-modes-pills" class="modes-grid-3"></div>
+              <div class="modes-tools-col">
+                <button id="btn-open-stats" class="dark-pill" title="Estadísticas CPU/RAM/GPU">📊 Stats</button>
+                <button id="btn-open-mobile" class="dark-pill accent" title="Conectar Kirby Mobile">📱 QR</button>
+                <button id="btn-open-winlab-media" class="dark-pill" title="Personalizar Windows 11">🎨 Win11</button>
+              </div>
             </div>
           </div>
 
           <!-- PAGE 3: CONTROL & CLIPS -->
           <div id="subview-media" class="subview">
             <div class="media-split">
-              <div class="sys-col">
+              <div class="sys-col" style="justify-content:flex-start;gap:10px">
                 <div class="sys-grid-4">
                   <button id="btn-quick-wifi" class="sys-tile" title="Activar / desactivar Wi-Fi">📶 <span id="quick-wifi-state">Wi-Fi</span></button>
                   <button id="btn-quick-bt" class="sys-tile" title="Dispositivos Bluetooth">🦷 <span id="quick-bt-state">BT</span></button>
                   <button id="btn-quick-dnd" class="sys-tile" title="No molestar">🌙 <span id="quick-dnd-state">DND</span></button>
                   <button id="btn-mic-mute" class="sys-tile" title="Silenciar / activar micrófono">🎙️ ON</button>
-                </div>
-                <div class="controls-row-clean">
-                  <button id="btn-open-stats" class="dark-pill" title="Estadísticas CPU/RAM/GPU">📊 Stats</button>
-                  <button id="btn-open-mobile" class="dark-pill accent" title="Conectar Kirby Mobile">📱 QR</button>
-                  <button id="btn-open-winlab-media" class="dark-pill" title="Personalizar Windows 11">🎨 Win11</button>
-                  <button id="btn-quick-dock" class="dark-pill" title="Cambiar estilo en reposo">🏝️ <span id="btn-quick-dock-label">Kirby</span></button>
                 </div>
                 <div id="brightness-card" class="bright-row">
                   <span class="muted-sub">☀️</span>
