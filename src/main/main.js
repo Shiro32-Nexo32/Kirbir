@@ -1656,7 +1656,7 @@ ipcMain.handle('onboarding:open-popup', () => openOnboardingPopup());
 
 ipcMain.handle('onboarding:start-tour', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
-    setWindowMode('expanded');
+    applyWindowMode('expanded');
     mainWindow.setIgnoreMouseEvents(false);
     mainWindow.show();
     mainWindow.webContents.send('ui:start-tour');
