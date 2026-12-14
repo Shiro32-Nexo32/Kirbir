@@ -1492,8 +1492,8 @@ ipcMain.handle('notes:open-popup', (_e, noteId = null) => {
     return true;
   }
   noteWindow = new BrowserWindow({
-    width: 470,
-    height: 460,
+    width: 490,
+    height: 520,
     icon: getAppIconPath(),
     center: true,
     resizable: true,

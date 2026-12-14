@@ -5,7 +5,8 @@
   <title>Nota Rápida · Kirby Island</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
-    body { background: #09090b; color: #f4f4f5; padding: 18px; display: flex; flex-direction: column; gap: 10px; height: 100vh; }
+    ::-webkit-scrollbar { width: 0; height: 0; display: none; }
+    body { background: #09090b; color: #f4f4f5; padding: 18px; display: flex; flex-direction: column; gap: 10px; height: 100vh; overflow: hidden; }
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .saved-lbl { font-size: 11px; color: #4ade80; }
     input[type="text"], input[type="date"], input[type="time"], select, textarea {
@@ -14,8 +15,8 @@
     }
     input[type="text"]:focus, textarea:focus { border-color: #38bdf8; }
     .title-inp { font-size: 17px; font-weight: 700; width: 100%; }
-    .body-inp { flex: 1; resize: none; line-height: 1.5; width: 100%; }
-    .bottom-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .body-inp { flex: 1; min-height: 90px; resize: none; line-height: 1.5; width: 100%; }
+    .bottom-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
     .pill-btn {
       border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600;
       background: #1c1c24; color: #e4e4e7; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
@@ -27,9 +28,11 @@
     .event-picker {
       background: #141418; border: 1px solid rgba(255,255,255,0.12); border-radius: 14px;
       padding: 11px; display: flex; flex-direction: column; gap: 8px;
+      max-width: 100%; overflow: hidden; flex-shrink: 0;
     }
     .event-picker.hidden { display: none; }
-    .row { display: flex; gap: 6px; align-items: center; }
+    .row { display: flex; gap: 6px; align-items: center; min-width: 0; max-width: 100%; }
+    #existing-events { flex: 1; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   </style>
 </head>
 <body>
@@ -108,18 +111,16 @@
     function populateExistingEvents() {
       const sel = document.getElementById('existing-events');
       sel.innerHTML = '';
+      const noneOpt = document.createElement('option');
+      noneOpt.value = '';
+      noneOpt.textContent = '-- Sin evento seleccionado --';
+      sel.appendChild(noneOpt);
+
       const startOfToday = new Date();
       startOfToday.setHours(0, 0, 0, 0);
       const all = [...(appState?.runtime?.googleEvents || []), ...(appState?.data?.localEvents || [])]
         .filter((ev) => new Date(ev.end || ev.start) >= startOfToday)
         .sort((a, b) => new Date(a.start) - new Date(b.start));
-      if (!all.length) {
-        const opt = document.createElement('option');
-        opt.value = '';
-        opt.textContent = 'Sin eventos próximos en agenda';
-        sel.appendChild(opt);
-        return;
-      }
       all.forEach((ev, idx) => {
         const opt = document.createElement('option');
         opt.value = String(idx);
@@ -127,7 +128,14 @@
         opt.textContent = `${d} · ${ev.title}`;
         sel.appendChild(opt);
       });
+      sel.value = '';
       sel.__events = all;
+    }
+
+    function resetEventPickerFields() {
+      document.getElementById('new-ev-title').value = '';
+      const sel = document.getElementById('existing-events');
+      if (sel) sel.value = '';
     }
 
     function toggleEventPicker() {
@@ -135,6 +143,7 @@
       box.classList.toggle('hidden');
       if (!box.classList.contains('hidden')) {
         populateExistingEvents();
+        resetEventPickerFields();
         const now = new Date();
         document.getElementById('new-ev-date').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       }
@@ -177,11 +186,19 @@
     document.getElementById('note-title').addEventListener('input', scheduleSave);
     document.getElementById('note-body').addEventListener('input', scheduleSave);
     document.getElementById('btn-cancel-picker').onclick = () => {
+      resetEventPickerFields();
       document.getElementById('event-picker').classList.add('hidden');
     };
 
     document.getElementById('btn-attach-existing').onclick = () => {
       const sel = document.getElementById('existing-events');
+      if (sel.value === '') {
+        currentNote.eventRef = null;
+        document.getElementById('event-picker').classList.add('hidden');
+        renderEventSlot();
+        persistNow();
+        return;
+      }
       const list = sel.__events || [];
       const ev = list[Number(sel.value)];
       if (!ev) return;
