@@ -1357,6 +1357,27 @@ ipcMain.handle('clipboard:delete', (_e, id) => {
   return appData.clipboardVault;
 });
 
+ipcMain.handle('clipboard:reorder', (_e, orderedIds) => {
+  if (!Array.isArray(orderedIds) || !orderedIds.length) return appData.clipboardVault;
+  const byId = new Map(appData.clipboardVault.map((i) => [i.id, i]));
+  const reordered = [];
+  const used = new Set();
+  for (const id of orderedIds) {
+    const it = byId.get(id);
+    if (it && !used.has(id)) {
+      reordered.push(it);
+      used.add(id);
+    }
+  }
+  for (const it of appData.clipboardVault) {
+    if (!used.has(it.id)) reordered.push(it);
+  }
+  appData.clipboardVault = reordered;
+  store.saveData(appData);
+  broadcastState();
+  return appData.clipboardVault;
+});
+
 ipcMain.handle('reminders:add', (_e, rem) => {
   if (!rem?.title || !rem?.triggerAt) return appData.reminders;
   appData.reminders.push({

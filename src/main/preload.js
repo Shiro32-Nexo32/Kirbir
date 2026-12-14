@@ -51,6 +51,7 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   copyClipboardItem: (item) => ipcRenderer.invoke('clipboard:copy', item),
   pinClipboardItem: (id) => ipcRenderer.invoke('clipboard:pin', id),
   deleteClipboardItem: (id) => ipcRenderer.invoke('clipboard:delete', id),
+  reorderClipboard: (orderedIds) => ipcRenderer.invoke('clipboard:reorder', orderedIds),
   clearUnpinnedClipboard: () => ipcRenderer.invoke('clipboard:clear-unpinned'),
 
   addReminder: (rem) => ipcRenderer.invoke('reminders:add', rem),

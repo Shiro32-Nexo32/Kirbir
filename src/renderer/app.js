@@ -1230,7 +1230,42 @@ function renderShelfAndClipboard() {
   filteredClips.slice(0, 10).forEach((item) => {
     const row = document.createElement('div');
     row.className = 'c-row';
+    row.dataset.clipId = item.id;
     const isUrl = item.type !== 'image' && /^https?:\/\//i.test(item.text);
+
+    const handle = document.createElement('span');
+    handle.className = 'clip-drag-handle';
+    handle.textContent = '⋮⋮';
+    handle.title = 'Agarra y mueve arriba o abajo para ordenar';
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      row.classList.add('is-dragging');
+      const onMove = (ev) => {
+        const siblings = Array.from(clipList.children).filter((el) => el !== row);
+        for (const sib of siblings) {
+          const rect = sib.getBoundingClientRect();
+          const mid = rect.top + rect.height / 2;
+          if (ev.clientY < mid && sib.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) {
+            clipList.insertBefore(row, sib);
+            break;
+          } else if (ev.clientY > mid && sib.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING) {
+            clipList.insertBefore(sib, row);
+            break;
+          }
+        }
+      };
+      const onUp = () => {
+        row.classList.remove('is-dragging');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        const orderedIds = Array.from(clipList.children).map((el) => el.dataset.clipId).filter(Boolean);
+        if (orderedIds.length) window.kirbyAPI.reorderClipboard(orderedIds);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+    row.appendChild(handle);
 
     if (item.type === 'image' && item.imagePath) {
       row.draggable = true;
