@@ -160,8 +160,6 @@
                   <button id="btn-mic-mute" class="sys-tile" title="Silenciar / activar micrófono">🎙️ ON</button>
                 </div>
                 <div class="controls-row-clean">
-                  <button id="btn-cycle-audio" class="dark-pill" title="Cambiar salida de audio">🔊 <span id="active-device-name">Salida</span></button>
-                  <button id="btn-open-spotify" class="dark-pill" title="Abrir Spotify">🎵</button>
                   <button id="btn-open-stats" class="dark-pill" title="Estadísticas CPU/RAM/GPU">📊 Stats</button>
                   <button id="btn-open-mobile" class="dark-pill accent" title="Conectar Kirby Mobile">📱 QR</button>
                   <button id="btn-open-winlab-media" class="dark-pill" title="Personalizar Windows 11">🎨 Win11</button>
@@ -218,6 +216,10 @@
                   <button class="t-circle" id="btn-media-next">⏭</button>
                   <input id="master-vol-slider" type="range" min="0" max="100" value="100" style="max-width:72px;margin-left:4px" />
                   <span id="master-vol-val" class="mono muted-sub">100%</span>
+                </div>
+                <div class="player-audio-row">
+                  <button id="btn-cycle-audio" class="dark-pill" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left" title="Cambiar salida de audio">🔊 <span id="active-device-name">Salida</span></button>
+                  <button id="btn-open-spotify" class="dark-pill" title="Abrir Spotify">🎵 Spotify</button>
                 </div>
               </div>
               <div class="note-col">
@@ -407,7 +409,7 @@
         <!-- CAROUSEL DOTS AT BOTTOM (ORDERED BY USAGE: TODAY, TODOS, BANDEJA, MEDIA, MODOS, AJUSTES) -->
         <footer class="carousel-dots" id="carousel-dots">
           <button class="c-dot active" data-subview="today" data-title="Today" title="Today"></button>
-          <button class="c-dot" data-subview="todos" data-title="Media, Notas & Agenda" title="Media, Notas & Agenda"></button>
+          <button class="c-dot" data-subview="todos" data-title="Media & Agenda" title="Media & Agenda"></button>
           <button class="c-dot" data-subview="shelf" data-title="Bandeja & Carpeta" title="Bandeja & Carpeta"></button>
           <button class="c-dot" data-subview="media" data-title="Control & Clips" title="Control & Clips"></button>
           <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos"></button>
