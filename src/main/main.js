@@ -1619,6 +1619,56 @@ ipcMain.handle('notes:delete-item', (_e, id) => {
   return appData.notes;
 });
 
+function formatNoteTxt(note) {
+  const title = String(note?.title || 'Sin título').trim() || 'Sin título';
+  const body = String(note?.body || '');
+  let header = `${title}\r\n${'='.repeat(Math.min(48, title.length))}\r\n`;
+  if (note?.eventRef?.title) {
+    const d = note.eventRef.start ? new Date(note.eventRef.start).toLocaleString('es-ES') : '';
+    header += `Evento: ${note.eventRef.title}${d ? ` (${d})` : ''}\r\n`;
+  }
+  return `${header}\r\n${body}\r\n`;
+}
+
+function sanitizeTxtFilename(title) {
+  const clean = String(title || 'nota_kirby').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 60);
+  return `${clean || 'nota_kirby'}.txt`;
+}
+
+ipcMain.handle('notes:export-txt', async (_e, note) => {
+  const fileName = sanitizeTxtFilename(note?.title);
+  const res = await dialog.showSaveDialog({
+    title: 'Guardar nota como .txt',
+    defaultPath: path.join(app.getPath('downloads'), fileName),
+    filters: [{ name: 'Archivo de texto', extensions: ['txt'] }]
+  });
+  if (res.canceled || !res.filePath) return false;
+  fs.writeFileSync(res.filePath, formatNoteTxt(note), 'utf-8');
+  return true;
+});
+
+ipcMain.handle('notes:send-to-mobile', (_e, note) => {
+  const outboxDir = path.join(app.getPath('userData'), 'mobile-outbox');
+  fs.mkdirSync(outboxDir, { recursive: true });
+  const base = sanitizeTxtFilename(note?.title);
+  let dest = path.join(outboxDir, base);
+  if (fs.existsSync(dest)) {
+    const stem = path.basename(base, '.txt');
+    dest = path.join(outboxDir, `${stem}_${Date.now()}.txt`);
+  }
+  fs.writeFileSync(dest, formatNoteTxt(note), 'utf-8');
+  appData.mobileOutbox.unshift({
+    id: `mob_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name: path.basename(dest),
+    path: dest,
+    sentAt: Date.now()
+  });
+  store.saveData(appData);
+  broadcastState();
+  pushKirbyNotification('📱 Nota enviada al móvil', path.basename(dest), 'Disponible en Control Kirby', 'chill');
+  return true;
+});
+
 ipcMain.handle('notes:jump-to-date', (_e, isoDate) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('ui:jump-date', isoDate);

@@ -122,6 +122,8 @@ contextBridge.exposeInMainWorld('kirbyAPI', {
   onNoteLoadId: (cb) => ipcRenderer.on('notes:load-id', (_e, id) => cb(id)),
   saveNoteItem: (note) => ipcRenderer.invoke('notes:save-item', note),
   deleteNoteItem: (id) => ipcRenderer.invoke('notes:delete-item', id),
+  exportNoteTxt: (note) => ipcRenderer.invoke('notes:export-txt', note),
+  sendNoteToMobile: (note) => ipcRenderer.invoke('notes:send-to-mobile', note),
   jumpToCalendarDate: (isoDate) => ipcRenderer.invoke('notes:jump-to-date', isoDate),
   addTodo: (text) => ipcRenderer.invoke('todos:add', text),
   openTaskPopup: () => ipcRenderer.invoke('tasks:open-popup'),

@@ -65,7 +65,9 @@
   <div class="bottom-bar">
     <div id="event-slot" class="row"></div>
     <div class="row">
-      <button id="btn-del-note" class="pill-btn danger">🗑 Eliminar</button>
+      <button id="btn-export-txt" class="pill-btn" title="Descargar nota como .txt">💾 .txt</button>
+      <button id="btn-send-mobile" class="pill-btn accent" title="Enviar copia .txt a Control Kirby">📱 Móvil</button>
+      <button id="btn-del-note" class="pill-btn danger">🗑</button>
       <button id="btn-close-note" class="pill-btn">Cerrar</button>
     </div>
   </div>
@@ -223,6 +225,28 @@
       document.getElementById('event-picker').classList.add('hidden');
       renderEventSlot();
       persistNow();
+    };
+
+    document.getElementById('btn-export-txt').onclick = async () => {
+      clearTimeout(saveTimer);
+      await persistNow();
+      const ok = await window.kirbyAPI.exportNoteTxt({
+        ...currentNote,
+        title: document.getElementById('note-title').value,
+        body: document.getElementById('note-body').value
+      });
+      if (ok) document.getElementById('save-status').textContent = '✓ Guardado como .txt';
+    };
+
+    document.getElementById('btn-send-mobile').onclick = async () => {
+      clearTimeout(saveTimer);
+      await persistNow();
+      await window.kirbyAPI.sendNoteToMobile({
+        ...currentNote,
+        title: document.getElementById('note-title').value,
+        body: document.getElementById('note-body').value
+      });
+      document.getElementById('save-status').textContent = '📱 Enviado a Control Kirby';
     };
 
     document.getElementById('btn-del-note').onclick = async () => {
