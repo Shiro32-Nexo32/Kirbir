@@ -58,14 +58,14 @@ function syncSmoothMedia(npObj) {
     return;
   }
 
-  // Re-sync only when Windows SMTC actually advances or user seeks (>3.5s jump)
+  // Re-sync only on real forward progress or real user seek (never snap backwards on stale SMTC checkpoints)
   const currentEst = getSmoothMediaPos(npObj);
   const diff = srvPos - currentEst;
+  const serverRewound = smoothMedia.lastServerPos >= 0 && srvPos < smoothMedia.lastServerPos - 1;
   if (srvPos !== smoothMedia.lastServerPos) {
     smoothMedia.lastServerPos = srvPos;
-    // Ignore slight backwards jitter from frozen SMTC checkpoints; accept real seeks (>3.5s) or forward progress
-    if (Math.abs(diff) > 3.5 || diff > 0) {
-      smoothMedia.basePos = srvPos;
+    if (serverRewound || diff > 1.5 || (diff > -1.5 && diff <= 1.5)) {
+      smoothMedia.basePos = Math.max(srvPos, serverRewound ? 0 : currentEst - 0.5);
       smoothMedia.syncedAt = now;
     }
   } else if (currentEst > npObj.durSec) {
@@ -390,8 +390,11 @@ function renderTopViews() {
   if (liqEl) {
     if (liquidPct >= 0) {
       const clamped = Math.max(2, Math.min(100, liquidPct));
-      // Snap cleanly without backwards animation on track reset
-      if (clamped < smoothMedia.lastPct - 15) {
+      const curTrackKey = npObj && typeof npObj === 'object' ? `${npObj.title || ''}|${npObj.artist || ''}` : '';
+      const trackChanged = curTrackKey !== smoothMedia.lastRenderedTrack;
+      smoothMedia.lastRenderedTrack = curTrackKey;
+      // Snap cleanly without backwards animation only when track resets
+      if (trackChanged || clamped < smoothMedia.lastPct - 25) {
         liqEl.style.transition = 'none';
         liqEl.style.width = `${clamped.toFixed(2)}%`;
         void liqEl.offsetWidth;
