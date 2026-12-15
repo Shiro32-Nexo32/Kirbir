@@ -1984,6 +1984,39 @@ function ensureMobileServerStarted() {
       else if (action === 'remote_type' && value) await winBridge.typeRemoteText(value.text, value.enter !== false);
       else if (action === 'launch_app' && value) await winBridge.launchAppsBatch([value]);
       else if (action === 'open_url' && value) await winBridge.openExternalTarget(value);
+      else if (action === 'add_note' && value) {
+        const text = String(value.text || value || '').trim();
+        if (text) {
+          if (!Array.isArray(appData.notes)) appData.notes = [];
+          const firstLine = text.split('\n')[0].slice(0, 32) || 'Desde Móvil';
+          appData.notes.unshift({
+            id: `note_${Date.now()}`,
+            title: String(value.title || '').trim() || firstLine,
+            body: text,
+            color: '#ff4fa8',
+            updatedAt: new Date().toISOString()
+          });
+          store.saveData(appData);
+          pushKirbyNotification('Control Kirby', 'Nota recibida del móvil', firstLine, 'chill');
+          broadcastState();
+        }
+      } else if (action === 'add_clip' && value) {
+        const text = String(value || '').trim();
+        if (text) {
+          appData.clipboardVault.unshift({
+            id: String(Date.now()),
+            type: 'text',
+            label: text.slice(0, 42),
+            text,
+            pinned: false,
+            createdAt: new Date().toISOString()
+          });
+          trimUnpinnedClipboard();
+          store.saveData(appData);
+          pushKirbyNotification('Control Kirby', 'Texto/Enlace guardado del móvil', text.slice(0, 42), 'chill');
+          broadcastState();
+        }
+      }
       else if (action === 'mode') {
         const m = appData.modes.find((x) => x.id === value);
         if (m) {

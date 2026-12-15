@@ -78,6 +78,8 @@ function getMobileHtml() {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>CONTROL KIRBY</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0c0812" />
   <link rel="icon" type="image/png" href="/icon.png" />
   <link rel="apple-touch-icon" href="/icon.png" />
   <style>
@@ -439,6 +441,16 @@ function getMobileHtml() {
   <!-- TAB 4: DOCUMENTOS -->
   <div id="tab-docs" class="tab-pane">
     <div class="card">
+      <div class="label"><span>📝 Enviar Nota o Enlace al PC</span></div>
+      <textarea id="note-inp" rows="2" placeholder="Escribe una nota rápida o pega un enlace para el PC..." style="width:100%;background:var(--surface-2);border:1px solid rgba(255,93,162,0.22);border-radius:14px;padding:10px 12px;color:var(--text);font-size:13.5px;outline:none;resize:none"></textarea>
+      <div class="row">
+        <button class="accent" style="flex:1" onclick="sendNoteOrClip('add_note')">📝 Guardar en Notas</button>
+        <button class="pink" style="flex:1" onclick="sendNoteOrClip('add_clip')">📋 Guardar en Clips</button>
+      </div>
+      <div id="note-status" class="status"></div>
+    </div>
+
+    <div class="card">
       <div class="label"><span>Archivos enviados desde Ordenador</span><button class="mini" onclick="loadState()">↻</button></div>
       <div id="outbox-box" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
@@ -449,6 +461,11 @@ function getMobileHtml() {
       <button class="accent" onclick="uploadFiles()">⬆️ Subir al PC (o guardar en cola)</button>
       <div id="up-status" class="status"></div>
       <div id="queue-box" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+
+    <div class="card">
+      <div class="label"><span>⏳ Lista de espera para el PC</span><button class="mini" onclick="renderQueue()">↻</button></div>
+      <div id="actions-queue-box" style="display:flex;flex-direction:column;gap:6px"></div>
     </div>
 
     <div class="card">
@@ -471,12 +488,40 @@ function getMobileHtml() {
       if (name === 'browser') refreshScreen();
     }
 
-    async function cmd(action, val) {
-      await fetch('/api/cmd', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, value: val })
-      });
+    const QUEUEABLE_CMDS = { open_url: '🌐 Abrir web', mode: '⚡ Activar modo', launch_app: '🚀 Abrir app', add_note: '📝 Nota', add_clip: '📋 Clip', remote_type: '⌨️ Texto' };
+
+    async function cmd(action, val, label) {
+      try {
+        const res = await fetch('/api/cmd', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, value: val })
+        });
+        if (!res.ok) throw new Error('offline');
+        return true;
+      } catch {
+        if (QUEUEABLE_CMDS[action]) {
+          const pretty = label || (QUEUEABLE_CMDS[action] + ': ' + (typeof val === 'string' ? val.slice(0, 36) : 'pendiente'));
+          await queueActionOffline(action, val, pretty);
+          renderQueue();
+          updateOfflineBadgeCount();
+          return false;
+        }
+        return false;
+      }
+    }
+
+    async function sendNoteOrClip(kind) {
+      const inp = document.getElementById('note-inp');
+      const st = document.getElementById('note-status');
+      const txt = (inp.value || '').trim();
+      if (!txt) return;
+      const ok = await cmd(kind, txt, (kind === 'add_note' ? '📝 Nota: ' : '📋 Clip: ') + txt.slice(0, 32));
+      inp.value = '';
+      st.textContent = ok
+        ? '✓ ¡Enviado al ordenador!'
+        : '⏳ PC apagado: guardado en lista de espera';
+      setTimeout(() => { if (st) st.textContent = ''; }, 3500);
     }
 
     async function loadState() {
@@ -487,6 +532,7 @@ function getMobileHtml() {
         badge.textContent = 'En línea';
         badge.style.background = 'rgba(74,222,128,0.15)';
         badge.style.color = '#4ade80';
+        try { localStorage.setItem('kirby_cached_meta', JSON.stringify({ modes: data.modes || [], quickApps: data.quickApps || [] })); } catch {}
         flushOfflineQueue();
 
         allMonitors = data.monitors || [{ index: 0, label: 'Pantalla 1' }];
@@ -588,9 +634,20 @@ function getMobileHtml() {
           });
         }
       } catch {
-        badge.textContent = 'PC desconectado';
-        badge.style.background = 'rgba(239,68,68,0.2)';
-        badge.style.color = '#f87171';
+        updateOfflineBadgeCount();
+        try {
+          const cached = JSON.parse(localStorage.getItem('kirby_cached_meta') || 'null');
+          if (cached && !document.getElementById('modes-box').children.length) {
+            const mBox = document.getElementById('modes-box');
+            (cached.modes || []).forEach((m) => {
+              const b = document.createElement('button');
+              b.className = 'mini';
+              b.textContent = (m.emoji || '') + ' ' + m.name;
+              b.onclick = () => cmd('mode', m.id, '⚡ Modo ' + m.name);
+              mBox.appendChild(b);
+            });
+          }
+        } catch {}
       }
     }
 
@@ -757,8 +814,12 @@ function getMobileHtml() {
 
     function openQueueDb() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open('kirby_mobile_queue', 1);
-        req.onupgradeneeded = () => req.result.createObjectStore('files', { keyPath: 'id', autoIncrement: true });
+        const req = indexedDB.open('kirby_mobile_queue', 2);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('files')) db.createObjectStore('files', { keyPath: 'id', autoIncrement: true });
+          if (!db.objectStoreNames.contains('actions')) db.createObjectStore('actions', { keyPath: 'id', autoIncrement: true });
+        };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
@@ -773,23 +834,92 @@ function getMobileHtml() {
       });
     }
 
-    async function renderQueue() {
-      const box = document.getElementById('queue-box');
-      if (!box) return;
+    async function queueActionOffline(action, value, label) {
+      const db = await openQueueDb();
+      return new Promise((resolve) => {
+        const tx = db.transaction('actions', 'readwrite');
+        tx.objectStore('actions').add({ action, value, label, createdAt: Date.now() });
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    async function removeQueuedItem(storeName, id) {
+      const db = await openQueueDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(id);
+        tx.oncomplete = () => resolve();
+      });
+      renderQueue();
+      updateOfflineBadgeCount();
+    }
+
+    async function updateOfflineBadgeCount() {
+      const badge = document.getElementById('conn-badge');
+      if (!badge) return;
+      let total = 0;
       try {
         const db = await openQueueDb();
-        const items = await new Promise((resolve) => {
-          const tx = db.transaction('files', 'readonly');
-          const req = tx.objectStore('files').getAll();
-          req.onsuccess = () => resolve(req.result || []);
-        });
-        box.innerHTML = '';
-        items.forEach((it) => {
-          const d = document.createElement('div');
-          d.className = 'item-sub';
-          d.textContent = '⏳ En cola: ' + it.name;
-          box.appendChild(d);
-        });
+        for (const s of ['files', 'actions']) {
+          const arr = await new Promise((r) => {
+            const req = db.transaction(s, 'readonly').objectStore(s).getAll();
+            req.onsuccess = () => r(req.result || []);
+            req.onerror = () => r([]);
+          });
+          total += arr.length;
+        }
+      } catch {}
+      badge.textContent = total > 0 ? 'PC Apagado · ' + total + ' en cola' : 'PC Apagado (Modo Cola)';
+      badge.style.background = 'rgba(245,158,11,0.18)';
+      badge.style.color = '#fcd34d';
+      badge.style.borderColor = 'rgba(245,158,11,0.35)';
+    }
+
+    async function renderQueue() {
+      const box = document.getElementById('queue-box');
+      const actBox = document.getElementById('actions-queue-box');
+      try {
+        const db = await openQueueDb();
+        if (box) {
+          const files = await new Promise((resolve) => {
+            const req = db.transaction('files', 'readonly').objectStore('files').getAll();
+            req.onsuccess = () => resolve(req.result || []);
+          });
+          box.innerHTML = '';
+          files.forEach((it) => {
+            const row = document.createElement('div');
+            row.className = 'file-row';
+            row.innerHTML = '<span>⏳ ' + esc(it.name) + '</span>';
+            const del = document.createElement('button');
+            del.className = 'mini danger';
+            del.textContent = '✕';
+            del.onclick = () => removeQueuedItem('files', it.id);
+            row.appendChild(del);
+            box.appendChild(row);
+          });
+        }
+        if (actBox) {
+          const actions = await new Promise((resolve) => {
+            const req = db.transaction('actions', 'readonly').objectStore('actions').getAll();
+            req.onsuccess = () => resolve(req.result || []);
+          });
+          actBox.innerHTML = '';
+          if (!actions.length) {
+            actBox.innerHTML = '<div style="color:#71717a;font-size:12.5px">Sin notas, enlaces ni comandos en espera</div>';
+          } else {
+            actions.forEach((it) => {
+              const row = document.createElement('div');
+              row.className = 'file-row';
+              row.innerHTML = '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">⏳ ' + esc(it.label || it.action) + '</span>';
+              const del = document.createElement('button');
+              del.className = 'mini danger';
+              del.textContent = '✕';
+              del.onclick = () => removeQueuedItem('actions', it.id);
+              row.appendChild(del);
+              actBox.appendChild(row);
+            });
+          }
+        }
       } catch {}
     }
 
@@ -797,16 +927,17 @@ function getMobileHtml() {
     async function flushOfflineQueue() {
       if (flushing) return;
       flushing = true;
+      let sentAny = false;
       try {
         const db = await openQueueDb();
-        const items = await new Promise((resolve) => {
-          const tx = db.transaction('files', 'readonly');
-          const req = tx.objectStore('files').getAll();
+        const files = await new Promise((resolve) => {
+          const req = db.transaction('files', 'readonly').objectStore('files').getAll();
           req.onsuccess = () => resolve(req.result || []);
         });
-        for (const it of items) {
+        for (const it of files) {
           const r = await fetch('/api/upload?name=' + encodeURIComponent(it.name), { method: 'POST', body: it.buf });
           if (r.ok) {
+            sentAny = true;
             await new Promise((resolve) => {
               const tx = db.transaction('files', 'readwrite');
               tx.objectStore('files').delete(it.id);
@@ -814,7 +945,34 @@ function getMobileHtml() {
             });
           }
         }
+
+        const actions = await new Promise((resolve) => {
+          const req = db.transaction('actions', 'readonly').objectStore('actions').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+        });
+        for (const act of actions) {
+          const r = await fetch('/api/cmd', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: act.action, value: act.value })
+          });
+          if (r.ok) {
+            sentAny = true;
+            await new Promise((resolve) => {
+              const tx = db.transaction('actions', 'readwrite');
+              tx.objectStore('actions').delete(act.id);
+              tx.oncomplete = () => resolve();
+            });
+          }
+        }
         renderQueue();
+        if (sentAny) {
+          const st = document.getElementById('note-status');
+          if (st) {
+            st.textContent = '✓ ¡Lista de espera sincronizada con tu PC!';
+            setTimeout(() => { if (st) st.textContent = ''; }, 4000);
+          }
+        }
       } catch {}
       flushing = false;
     }
@@ -850,6 +1008,9 @@ function getMobileHtml() {
       return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
     loadState().then(() => { loadWindows(); loadApps(); renderQueue(); });
     setInterval(loadState, 4000);
   </script>
@@ -866,6 +1027,44 @@ function startMobileServer(handlers) {
     if (req.method === 'GET' && url.pathname === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(getMobileHtml());
+    }
+
+    if (req.method === 'GET' && url.pathname === '/manifest.json') {
+      res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify({
+        name: 'Control Kirby',
+        short_name: 'Kirby',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#0c0812',
+        theme_color: '#ff4fa8',
+        icons: [{ src: '/icon.png', sizes: '256x256', type: 'image/png' }]
+      }));
+    }
+
+    if (req.method === 'GET' && url.pathname === '/sw.js') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(`
+const CACHE = 'kirby-mobile-v1';
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/icon.png'])));
+  self.skipWaiting();
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(self.clients.claim());
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
+  e.respondWith(
+    fetch(e.request).then((resp) => {
+      const copy = resp.clone();
+      caches.open(CACHE).then((c) => c.put(e.request, copy));
+      return resp;
+    }).catch(() => caches.match(e.request))
+  );
+});
+      `.trim());
     }
 
     if (req.method === 'GET' && (url.pathname === '/icon.png' || url.pathname === '/favicon.ico')) {
