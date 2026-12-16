@@ -931,18 +931,57 @@ app.on('second-instance', () => {
   }
 });
 
+function resolveUwpAppIconDataUrl(appIdOrName) {
+  return new Promise((resolve) => {
+    const { execFile } = require('child_process');
+    const clean = String(appIdOrName || '').replace(/^shell:AppsFolder\\/i, '').split('!')[0].replace(/'/g, '');
+    if (!clean) return resolve(null);
+    const ps = `
+      $p = Get-AppxPackage | Where-Object { $_.PackageFamilyName -eq '${clean}' -or $_.Name -like '*${clean}*' } | Select-Object -First 1
+      if ($p -and $p.InstallLocation -and (Test-Path $p.InstallLocation)) {
+        $f = Get-ChildItem -Path $p.InstallLocation -Recurse -Include '*Square44x44Logo*targetsize-48*.png','*AppList*targetsize-48*.png','*Square44x44Logo*.png','*AppList*.png','*Logo*.png' -ErrorAction SilentlyContinue |
+             Where-Object { $_.Name -notmatch 'contrast|unplated_alt' } | Select-Object -First 1
+        if ($f) { [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName)) }
+      }
+    `;
+    execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { timeout: 4500, windowsHide: true }, (err, stdout) => {
+      if (err || !stdout || !stdout.trim()) return resolve(null);
+      resolve(`data:image/png;base64,${stdout.trim()}`);
+    });
+  });
+}
+
 async function refreshQuickAppIcons() {
   const apps = await winBridge.getInstalledApps();
   const icons = {};
+  const sysFallbacks = {
+    'administrador de tareas': 'C:\\Windows\\System32\\Taskmgr.exe',
+    'task manager': 'C:\\Windows\\System32\\Taskmgr.exe',
+    'spotify': path.join(process.env.APPDATA || '', 'Spotify', 'Spotify.exe')
+  };
   for (const name of (appData.quickLaunchApps || [])) {
     const lower = name.toLowerCase();
     const match = apps.find((a) => a.name.toLowerCase() === lower || a.process.toLowerCase() === lower);
-    const iconTarget = match?.exePath && match.exePath.toLowerCase().endsWith('.exe') ? match.exePath : null;
+    let iconTarget = match?.exePath && match.exePath.toLowerCase().endsWith('.exe') ? match.exePath : null;
+    if ((!iconTarget || !fs.existsSync(iconTarget)) && sysFallbacks[lower] && fs.existsSync(sysFallbacks[lower])) {
+      iconTarget = sysFallbacks[lower];
+    }
+    if (!iconTarget && match?.target && match.target.toLowerCase().endsWith('.lnk') && fs.existsSync(match.target)) {
+      iconTarget = match.target;
+    }
     if (iconTarget && fs.existsSync(iconTarget)) {
       try {
         const img = await app.getFileIcon(iconTarget, { size: 'normal' });
-        if (!img.isEmpty()) icons[name] = img.toDataURL();
+        if (!img.isEmpty()) {
+          icons[name] = img.toDataURL();
+          continue;
+        }
       } catch {}
+    }
+    if (process.platform === 'win32') {
+      const uwpKey = match?.target && /^shell:AppsFolder\\/i.test(match.target) ? match.target : name;
+      const dataUrl = await resolveUwpAppIconDataUrl(uwpKey);
+      if (dataUrl) icons[name] = dataUrl;
     }
   }
   runtime.quickAppIcons = icons;

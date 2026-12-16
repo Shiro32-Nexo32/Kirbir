@@ -566,11 +566,13 @@ function renderQuickLaunchDock() {
   (state.data.quickLaunchApps || []).forEach((appName) => {
     const btn = document.createElement('button');
     btn.className = 'quick-app-btn';
-    btn.title = `Abrir ${appName} · Clic derecho para quitar`;
+    btn.dataset.appName = appName;
+    btn.title = `Abrir ${appName} · Arrastra para mover · Clic derecho para quitar`;
     if (icons[appName]) {
       const img = document.createElement('img');
       img.src = icons[appName];
       img.alt = appName;
+      img.draggable = false;
       img.onerror = () => {
         btn.style.background = getAppBadgeColor(appName);
         btn.style.color = '#fff';
@@ -584,6 +586,43 @@ function renderQuickLaunchDock() {
     }
     let armedRemove = false;
     let disarmTimer = null;
+    let suppressClick = false;
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || armedRemove) return;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      let dragging = false;
+      const onMove = (ev) => {
+        if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 7) {
+          dragging = true;
+          suppressClick = true;
+          btn.style.opacity = '0.6';
+        }
+        if (!dragging) return;
+        const siblings = Array.from(box.children).filter((el) => el !== btn);
+        for (const sib of siblings) {
+          const r = sib.getBoundingClientRect();
+          if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+            const midX = r.left + r.width / 2;
+            if (ev.clientX < midX) box.insertBefore(btn, sib);
+            else box.insertBefore(btn, sib.nextSibling);
+            break;
+          }
+        }
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        if (dragging) {
+          btn.style.opacity = '';
+          const ordered = Array.from(box.children).map((el) => el.dataset.appName).filter(Boolean);
+          if (ordered.length) window.kirbyAPI.saveQuickApps(ordered);
+          setTimeout(() => { suppressClick = false; }, 60);
+        }
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
     btn.oncontextmenu = (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -602,10 +641,11 @@ function renderQuickLaunchDock() {
         armedRemove = false;
         btn.style.outline = '';
         if (btn.dataset.prevHtml) btn.innerHTML = btn.dataset.prevHtml;
-        btn.title = `Abrir ${appName} · Clic derecho para quitar`;
+        btn.title = `Abrir ${appName} · Arrastra para mover · Clic derecho para quitar`;
       }, 3000);
     };
     btn.onclick = () => {
+      if (suppressClick) return;
       if (armedRemove) {
         clearTimeout(disarmTimer);
         const next = (state.data.quickLaunchApps || []).filter((x) => x !== appName);
