@@ -566,7 +566,7 @@ function renderQuickLaunchDock() {
   (state.data.quickLaunchApps || []).forEach((appName) => {
     const btn = document.createElement('button');
     btn.className = 'quick-app-btn';
-    btn.title = `Abrir ${appName}`;
+    btn.title = `Abrir ${appName} · Clic derecho para quitar`;
     if (icons[appName]) {
       const img = document.createElement('img');
       img.src = icons[appName];
@@ -582,7 +582,38 @@ function renderQuickLaunchDock() {
       btn.style.color = '#fff';
       btn.textContent = appName[0].toUpperCase();
     }
-    btn.onclick = () => window.kirbyAPI.launchQuickApp(appName);
+    let armedRemove = false;
+    let disarmTimer = null;
+    btn.oncontextmenu = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (armedRemove) {
+        clearTimeout(disarmTimer);
+        const next = (state.data.quickLaunchApps || []).filter((x) => x !== appName);
+        window.kirbyAPI.saveQuickApps(next);
+        return;
+      }
+      armedRemove = true;
+      btn.style.outline = '2px solid #ef4444';
+      btn.dataset.prevHtml = btn.innerHTML;
+      btn.innerHTML = '<span style="color:#f87171;font-weight:800;font-size:13px">✕</span>';
+      btn.title = `Clic otra vez para quitar ${appName}`;
+      disarmTimer = setTimeout(() => {
+        armedRemove = false;
+        btn.style.outline = '';
+        if (btn.dataset.prevHtml) btn.innerHTML = btn.dataset.prevHtml;
+        btn.title = `Abrir ${appName} · Clic derecho para quitar`;
+      }, 3000);
+    };
+    btn.onclick = () => {
+      if (armedRemove) {
+        clearTimeout(disarmTimer);
+        const next = (state.data.quickLaunchApps || []).filter((x) => x !== appName);
+        window.kirbyAPI.saveQuickApps(next);
+        return;
+      }
+      window.kirbyAPI.launchQuickApp(appName);
+    };
     box.appendChild(btn);
   });
 }
