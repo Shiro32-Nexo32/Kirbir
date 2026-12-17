@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="dark">
+<html lang="es" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -530,7 +530,7 @@
         <a href="#control">Media y Móvil</a>
         <a href="#instalar">Instalación</a>
         <a href="#faq">FAQ</a>
-        <button class="theme-toggle" id="theme-toggle" type="button">Modo claro</button>
+        <button class="theme-toggle" id="theme-toggle" type="button">Modo oscuro</button>
         <a class="nav-dl" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">Descargar v2.0</a>
       </nav>
     </div>
@@ -797,7 +797,7 @@
       document.documentElement.setAttribute('data-theme', t);
       if (themeBtn) themeBtn.textContent = t === 'dark' ? 'Modo claro' : 'Modo oscuro';
     };
-    applyTheme(localStorage.getItem('kirbir_theme') || 'dark');
+    applyTheme(localStorage.getItem('kirbir_theme') || 'light');
     if (themeBtn) {
       themeBtn.addEventListener('click', () => {
         const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
