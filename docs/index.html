@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -42,6 +42,26 @@
       --radius-shot: 14px;
       --shadow-card: 0 10px 30px rgba(42, 10, 30, 0.06);
       --shadow-shot: 0 16px 40px rgba(42, 10, 30, 0.14);
+      --header-bg: rgba(255, 248, 252, 0.92);
+      --hero-bg: radial-gradient(ellipse 85% 75% at 50% 10%, #ffd6eb 0%, #fff8fc 75%);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #110910;
+      --surface: #1b1019;
+      --surface-soft: #271624;
+      --text: #fdf2f8;
+      --text-muted: #e5b8d0;
+      --accent: #ec4899;
+      --accent-hover: #db2777;
+      --linux: #a78bfa;
+      --linux-hover: #8b5cf6;
+      --linux-soft: rgba(167, 139, 250, 0.15);
+      --border: #3d2236;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --shadow-shot: 0 18px 44px rgba(0, 0, 0, 0.6);
+      --header-bg: rgba(17, 9, 16, 0.9);
+      --hero-bg: radial-gradient(ellipse 85% 75% at 50% 10%, #3b122b 0%, #110910 75%);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -66,7 +86,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(255, 248, 252, 0.92);
+      background: var(--header-bg);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
@@ -113,7 +133,7 @@
 
     /* HERO 2-COLUMN WITH SOFT PINK BACKGROUND */
     .hero-wrap {
-      background: radial-gradient(ellipse 85% 75% at 50% 10%, #ffd6eb 0%, #fff8fc 75%);
+      background: var(--hero-bg);
       padding: 56px 0 64px;
     }
     .hero {
@@ -481,6 +501,19 @@
     }
     .kofi-btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
     .kofi-note { margin-top: 12px; font-size: 12px; color: var(--text-muted); }
+    .theme-toggle {
+      appearance: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: var(--radius-btn);
+      cursor: pointer;
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
   </style>
   <script>document.documentElement.classList.add('js-ready');</script>
 </head>
@@ -497,6 +530,7 @@
         <a href="#control">Media y Móvil</a>
         <a href="#instalar">Instalación</a>
         <a href="#faq">FAQ</a>
+        <button class="theme-toggle" id="theme-toggle" type="button">Modo claro</button>
         <a class="nav-dl" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">Descargar v2.0</a>
       </nav>
     </div>
@@ -757,6 +791,20 @@
     kofiDonateLink.addEventListener('click', () => {
       setTimeout(triggerPendingDownload, 450);
     });
+
+    const themeBtn = document.getElementById('theme-toggle');
+    const applyTheme = (t) => {
+      document.documentElement.setAttribute('data-theme', t);
+      if (themeBtn) themeBtn.textContent = t === 'dark' ? 'Modo claro' : 'Modo oscuro';
+    };
+    applyTheme(localStorage.getItem('kirbir_theme') || 'dark');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('kirbir_theme', next);
+        applyTheme(next);
+      });
+    }
   </script>
 </body>
 </html>
