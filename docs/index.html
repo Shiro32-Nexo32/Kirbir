@@ -411,6 +411,76 @@
       .hero, .today-layout, .split-2, .dual-cards, .mobile-showcase, .trust-grid { grid-template-columns: 1fr; }
       .nav-links a:not(.nav-dl) { display: none; }
     }
+
+    /* KO-FI MONSTER MODAL */
+    .kofi-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 8, 16, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 200;
+    }
+    .kofi-backdrop.open { display: flex; }
+    .kofi-modal {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border: 2px solid #f7bfd8;
+      border-radius: 26px;
+      padding: 30px 26px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(157, 23, 77, 0.28);
+      animation: kofiPop 0.24s cubic-bezier(0.22, 1.15, 0.36, 1) both;
+    }
+    @keyframes kofiPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .kofi-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #fff5fa;
+      color: var(--text-muted);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .kofi-close:hover { background: #fce7f3; color: var(--text); }
+    .kofi-kirby { width: 58px; height: 58px; image-rendering: pixelated; margin: 0 auto 10px; display: block; }
+    .kofi-modal h3 { font-size: 21px; font-weight: 800; line-height: 1.2; margin-bottom: 8px; }
+    .kofi-modal p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
+    .kofi-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ff5e5b, var(--accent));
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      text-decoration: none;
+      box-shadow: 0 10px 24px rgba(219, 39, 119, 0.28);
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .kofi-btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+    .kofi-note { margin-top: 12px; font-size: 12px; color: var(--text-muted); }
   </style>
   <script>document.documentElement.classList.add('js-ready');</script>
 </head>
@@ -621,8 +691,19 @@
   </main>
 
   <footer>
-    Kirby Island v2.0.0 · Licencia MIT · <a href="https://github.com/Shiro32-Nexo32/Kirbir" target="_blank">Código fuente en GitHub</a> · <a href="https://github.com/Shiro32-Nexo32/Kirbir/releases" target="_blank">Releases</a>
+    Kirby Island v2.0.0 · Licencia MIT · <a href="https://github.com/Shiro32-Nexo32/Kirbir" target="_blank">Código fuente en GitHub</a> · <a href="https://github.com/Shiro32-Nexo32/Kirbir/releases" target="_blank">Releases</a> · <a href="https://ko-fi.com/shiro32" target="_blank" rel="noopener">Invítame a una Monster ☕</a>
   </footer>
+
+  <div id="kofi-modal-backdrop" class="kofi-backdrop" role="dialog" aria-modal="true" aria-labelledby="kofi-title">
+    <div class="kofi-modal">
+      <button id="kofi-close-btn" class="kofi-close" aria-label="Cerrar y descargar">✕</button>
+      <img class="kofi-kirby" src="assets/kirby-chill.gif" alt="Kirby" />
+      <h3 id="kofi-title">¿Me regalarías una Monster a cambio de este software? 🥤</h3>
+      <p>Kirby Island es 100% gratis, sin anuncios ni cuentas. Si te ayuda en tu día a día, una Monster me da energía para seguir mejorándolo.</p>
+      <a id="kofi-donate-link" class="kofi-btn" href="https://ko-fi.com/shiro32" target="_blank" rel="noopener">⚡ Regalar una Monster en Ko-fi</a>
+      <div class="kofi-note">Si cierras en la ✕ se iniciará tu descarga igualmente.</div>
+    </div>
+  </div>
 
   <script>
     const observer = new IntersectionObserver((entries) => {
@@ -634,6 +715,48 @@
       });
     }, { threshold: 0.12 });
     document.querySelectorAll('.slide-left, .slide-right, .slide-up').forEach((el) => observer.observe(el));
+
+    // Pre-download Ko-fi Monster prompt (closing with X proceeds with download)
+    let pendingDownloadUrl = '';
+    let pendingDownloadNewTab = false;
+    const kofiBackdrop = document.getElementById('kofi-modal-backdrop');
+    const kofiCloseBtn = document.getElementById('kofi-close-btn');
+    const kofiDonateLink = document.getElementById('kofi-donate-link');
+
+    function triggerPendingDownload() {
+      if (!pendingDownloadUrl) return;
+      const url = pendingDownloadUrl;
+      const newTab = pendingDownloadNewTab;
+      pendingDownloadUrl = '';
+      pendingDownloadNewTab = false;
+      kofiBackdrop.classList.remove('open');
+      if (newTab) {
+        window.open(url, '_blank', 'noopener');
+      } else {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+    }
+
+    document.querySelectorAll('.nav-dl, .btn-primary, .btn-linux').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const href = btn.getAttribute('href');
+        if (!href) return;
+        e.preventDefault();
+        pendingDownloadUrl = href;
+        pendingDownloadNewTab = btn.getAttribute('target') === '_blank';
+        kofiBackdrop.classList.add('open');
+      });
+    });
+
+    kofiCloseBtn.addEventListener('click', triggerPendingDownload);
+    kofiDonateLink.addEventListener('click', () => {
+      setTimeout(triggerPendingDownload, 450);
+    });
   </script>
 </body>
 </html>
