@@ -227,7 +227,8 @@ function syncFullscreenGhost() {
   shell.classList.toggle('is-fullscreen-ghost', isFs && uiMode !== 'expanded');
   const ghostBtn = document.getElementById('btn-ghost-mode');
   if (ghostBtn) {
-    ghostBtn.textContent = manualGhost ? '👁️‍🗨️ Invisible ON' : '👁️ Invisible';
+    const ico = window.KirbyIcons ? window.KirbyIcons.span(manualGhost ? 'eye-off' : 'eye', 12) : '';
+    ghostBtn.innerHTML = `${ico}<span>${manualGhost ? 'Invisible ON' : 'Invisible'}</span>`;
     ghostBtn.style.color = manualGhost ? 'var(--accent)' : '';
   }
 }
@@ -332,11 +333,11 @@ function renderTopViews() {
   const activeDl = runtime.activeDownload;
 
   document.getElementById('pill-mode-name').textContent = activeBanner
-    ? `${activeBanner.icon} ${activeBanner.title.slice(0, 16)}`
+    ? activeBanner.title.slice(0, 20)
     : activeDl
-      ? `⬇️ ${activeDl.name.slice(0, 14)}`
+      ? activeDl.name.slice(0, 16)
       : activeMode
-        ? `${activeMode.emoji} ${activeMode.name}`
+        ? activeMode.name
         : runtime.pomodoroRemaining > 0
           ? 'Pomodoro'
           : runtime.sleepTimerRemaining > 0
@@ -469,11 +470,14 @@ function renderTopViews() {
     const thumbKey = npObj?.thumbnail || '__none__';
     if (coverEl.dataset.thumbKey !== thumbKey) {
       coverEl.dataset.thumbKey = thumbKey;
-      coverEl.innerHTML = npObj?.thumbnail ? `<img src="${npObj.thumbnail}" alt="" />` : '🎵';
+      coverEl.innerHTML = npObj?.thumbnail
+        ? `<img src="${npObj.thumbnail}" alt="" />`
+        : (window.KirbyIcons ? window.KirbyIcons.svg('music', 18) : '');
     }
   }
   document.getElementById('media-spotify-dot')?.classList.toggle('hidden', !npObj?.isSpotify);
   document.getElementById('media-eq')?.classList.toggle('hidden', !npObj?.isPlaying);
+  document.querySelector('.player-card')?.classList.toggle('is-playing', Boolean(npObj?.isPlaying));
   document.getElementById('media-pos').textContent = formatMinSec(npObj?.posSec || 0);
   document.getElementById('media-dur').textContent = formatMinSec(npObj?.durSec || 0);
   const pct = npObj?.durSec > 0 ? Math.min(100, (npObj.posSec / npObj.durSec) * 100) : 0;
@@ -530,17 +534,52 @@ function renderAlertBanner() {
   if (idleAlertApp) {
     renderKirbyInto(alertSlot, 'chill');
     banner.classList.remove('hidden');
-    textEl.textContent = `Llevas ${idleAlertApp.idleMinutes}m sin usar ${idleAlertApp.name} (${idleAlertApp.ramMb} MB).`;
+    const activeMode = state.runtime.activeModeId
+      ? state.data.modes.find((m) => m.id === state.runtime.activeModeId)
+      : null;
+    textEl.textContent = `${idleAlertApp.name} · ${idleAlertApp.idleMinutes}m sin uso (${idleAlertApp.ramMb} MB)`;
     actionsEl.innerHTML = '';
+
     const killBtn = document.createElement('button');
     killBtn.className = 'dark-pill danger';
     killBtn.textContent = 'Cerrar';
     killBtn.onclick = () => window.kirbyAPI.killApp({ pid: idleAlertApp.pid });
-    const ignoreBtn = document.createElement('button');
-    ignoreBtn.className = 'dark-pill';
-    ignoreBtn.textContent = 'Ignorar';
-    ignoreBtn.onclick = () => window.kirbyAPI.ignoreIdleApp(idleAlertApp.name);
-    actionsEl.append(killBtn, ignoreBtn);
+    actionsEl.appendChild(killBtn);
+
+    if (activeMode) {
+      const modeBtn = document.createElement('button');
+      modeBtn.className = 'dark-pill';
+      modeBtn.title = `No recordar ${idleAlertApp.name} mientras esté activo ${activeMode.name}`;
+      modeBtn.textContent = `No en ${activeMode.name.slice(0, 9)}`;
+      modeBtn.onclick = () => window.kirbyAPI.ignoreIdleAppScoped(idleAlertApp.name, 'mode', activeMode.id);
+      actionsEl.appendChild(modeBtn);
+    } else {
+      const snoozeBtn = document.createElement('button');
+      snoozeBtn.className = 'dark-pill';
+      snoozeBtn.title = 'Silenciar hasta que vuelvas a abrirla';
+      snoozeBtn.textContent = 'Ahora no';
+      snoozeBtn.onclick = () => window.kirbyAPI.ignoreIdleAppScoped(idleAlertApp.name, 'session');
+      actionsEl.appendChild(snoozeBtn);
+    }
+
+    const globalBtn = document.createElement('button');
+    globalBtn.className = 'dark-pill';
+    globalBtn.title = `No recordar ${idleAlertApp.name} nunca (global)`;
+    globalBtn.textContent = 'No avisar';
+    globalBtn.onclick = () => window.kirbyAPI.ignoreIdleAppScoped(idleAlertApp.name, 'global');
+    actionsEl.appendChild(globalBtn);
+
+    const cfgBtn = document.createElement('button');
+    cfgBtn.className = 'dark-pill icon-sq';
+    cfgBtn.title = 'Abrir reglas de notificaciones';
+    cfgBtn.setAttribute('aria-label', 'Configurar reglas de notificaciones');
+    cfgBtn.innerHTML = window.KirbyIcons ? window.KirbyIcons.svg('settings', 11) : '⚙';
+    cfgBtn.onclick = () => {
+      window.kirbyAPI.openNotificationsPopup({ tab: activeMode ? 'modes' : 'idle', modeId: activeMode?.id || '' });
+      setUiMode(getIdleBaseMode());
+      window.kirbyAPI.setIgnoreMouse(true);
+    };
+    actionsEl.appendChild(cfgBtn);
     return;
   }
 
@@ -708,12 +747,37 @@ function renderTodayPage() {
 
   const clearBtn = document.getElementById('btn-clear-today-notifs');
   if (clearBtn) clearBtn.classList.toggle('hidden', allNotifs.length === 0);
+  const countLbl = document.getElementById('today-notif-count');
+  if (countLbl) {
+    countLbl.textContent = allNotifs.length > 0 ? `Notificaciones (${allNotifs.length})` : 'Notificaciones';
+  }
 
   if (allNotifs.length === 0) {
-    notifsEl.innerHTML = '<div class="notif-pill"><span class="muted-sub">Sin notificaciones pendientes</span></div>';
+    const empty = document.createElement('div');
+    empty.className = 'notif-pill';
+    const sub = document.createElement('span');
+    sub.className = 'muted-sub';
+    sub.textContent = state.data.settings?.winNotifsEnabled === false
+      ? 'Notif. de Windows desactivadas'
+      : 'Sin notificaciones pendientes';
+    empty.appendChild(sub);
+    notifsEl.appendChild(empty);
   } else {
-    const colors = ['#22c55e', '#3b82f6', '#f59e0b', '#ec4899'];
-    allNotifs.slice(0, 3).forEach((n, idx) => {
+    const pickNotifColor = (name) => {
+      const n = String(name || '').toLowerCase();
+      if (n.includes('whatsapp')) return '#22c55e';
+      if (n.includes('discord')) return '#5865f2';
+      if (n.includes('seguridad') || n.includes('defender')) return '#f59e0b';
+      if (n.includes('nvidia')) return '#76b900';
+      if (n.includes('spotify')) return '#1db954';
+      if (n.includes('chatterino') || n.includes('twitch')) return '#a855f7';
+      const palette = ['#22c55e', '#3b82f6', '#f59e0b', '#ec4899', '#a855f7', '#06b6d4'];
+      let hash = 0;
+      for (let i = 0; i < n.length; i++) hash = (hash * 31 + n.charCodeAt(i)) | 0;
+      return palette[Math.abs(hash) % palette.length];
+    };
+
+    allNotifs.slice(0, 25).forEach((n) => {
       const row = document.createElement('div');
       row.className = 'notif-pill';
       const left = document.createElement('div');
@@ -728,36 +792,75 @@ function renderTodayPage() {
       } else {
         const icon = document.createElement('div');
         icon.className = 'notif-app-icon';
-        icon.style.background = colors[idx % colors.length];
+        icon.style.background = pickNotifColor(n.app);
         icon.textContent = (n.app || 'W')[0].toUpperCase();
         left.appendChild(icon);
       }
 
       const txt = document.createElement('div');
-      txt.style.minWidth = '0';
-      txt.innerHTML = `<div class="notif-title">${n.title}</div><div class="notif-sub">${n.body || n.app}</div>`;
+      txt.style.cssText = 'min-width:0;flex:1;overflow:hidden';
+      const titleEl = document.createElement('div');
+      titleEl.className = 'notif-title';
+      titleEl.textContent = n.title || '';
+      const subEl = document.createElement('div');
+      subEl.className = 'notif-sub';
+      subEl.textContent = n.source === 'windows' && n.app && n.body
+        ? `${n.app} · ${n.body}`
+        : (n.body || n.app || '');
+      txt.append(titleEl, subEl);
       left.appendChild(txt);
 
       const right = document.createElement('div');
-      right.style.cssText = 'display:flex;align-items:center;gap:4px;flex-shrink:0';
+      right.style.cssText = 'display:flex;align-items:center;gap:2px;flex-shrink:0';
       const t = document.createElement('span');
       t.className = 'notif-time';
       t.textContent = formatRelativeTime(n.timestamp);
+      right.appendChild(t);
+
+      if (n.source === 'windows' && n.app) {
+        const mute = document.createElement('button');
+        mute.className = 'notif-mute';
+        mute.innerHTML = window.KirbyIcons ? window.KirbyIcons.svg('bell-off', 11) : '×';
+        mute.title = `Silenciar notificaciones de ${n.app}`;
+        mute.setAttribute('aria-label', `Silenciar ${n.app}`);
+        mute.onclick = (e) => {
+          e.stopPropagation();
+          window.kirbyAPI.muteWindowsNotifApp(n.app);
+          showToastWithKirby(`Silenciada: ${n.app}`, 'chill');
+        };
+        right.appendChild(mute);
+      }
+
       const x = document.createElement('button');
       x.className = 'notif-dismiss';
-      x.textContent = '✕';
+      x.innerHTML = window.KirbyIcons ? window.KirbyIcons.svg('x', 11) : '×';
+      x.title = 'Descartar';
+      x.setAttribute('aria-label', 'Descartar notificación');
       x.onclick = (e) => {
         e.stopPropagation();
         window.kirbyAPI.dismissNotification(n.id);
       };
-      right.append(t, x);
+      right.appendChild(x);
 
       row.append(left, right);
-      if (n.filePath) {
-        row.style.cursor = 'pointer';
-        row.title = 'Clic para abrir archivo descargado';
-        row.onclick = () => window.kirbyAPI.openShelfFile(n.filePath);
-      }
+      row.style.cursor = 'pointer';
+      row.title = 'Clic para abrir notificación completa';
+      row.onclick = () => {
+        const rect = row.getBoundingClientRect();
+        const assets = state?.kirbyAssets || {};
+        const notifMood = n.mood && n.mood !== 'idle' ? n.mood : 'auch';
+        const kirbyUrl = assets[notifMood] || assets.angry || assets.idle || '';
+        window.kirbyAPI.openNotifDetailPopup({
+          notif: n,
+          color: pickNotifColor(n.app),
+          kirbyUrl,
+          pillColor: state?.data?.settings?.pillColor || '#f43f8e',
+          anchor: {
+            x: Math.round(window.screenX + rect.left),
+            y: Math.round(window.screenY + rect.top)
+          }
+        });
+      };
       notifsEl.appendChild(row);
     });
   }
@@ -827,8 +930,10 @@ function renderTodayPage() {
   function makeTwoClickDeleteBtn(onConfirmedDelete) {
     const btn = document.createElement('button');
     btn.className = 'mini-act-btn del';
-    btn.textContent = '🗑';
+    const trashSvg = window.KirbyIcons ? window.KirbyIcons.svg('trash', 10) : '×';
+    btn.innerHTML = trashSvg;
     btn.title = 'Clic 2 veces para eliminar';
+    btn.setAttribute('aria-label', 'Eliminar');
     let armed = false;
     let timer = null;
     btn.onclick = (e) => {
@@ -840,7 +945,7 @@ function renderTodayPage() {
         timer = setTimeout(() => {
           armed = false;
           btn.classList.remove('armed');
-          btn.textContent = '🗑';
+          btn.innerHTML = trashSvg;
         }, 3000);
       } else {
         clearTimeout(timer);
@@ -850,48 +955,54 @@ function renderTodayPage() {
     return btn;
   }
 
+  function makeStatusDot(color) {
+    const dot = document.createElement('span');
+    dot.className = 'today-item-dot';
+    dot.style.background = color;
+    return dot;
+  }
+
   const dayItemsBox = document.getElementById('today-day-items');
   if (dayItemsBox) {
     dayItemsBox.innerHTML = '';
+    const checkSvg = window.KirbyIcons ? window.KirbyIcons.svg('check', 10) : '✓';
     dayReminders.forEach((rem) => {
       const row = document.createElement('div');
       row.className = 'today-mini-item';
-      row.style.borderLeft = '3px solid #fb923c';
-      row.style.paddingLeft = '5px';
       const doneBtn = document.createElement('button');
       doneBtn.className = 'mini-act-btn done';
-      doneBtn.textContent = '✓';
+      doneBtn.innerHTML = checkSvg;
       doneBtn.title = 'Marcar como hecha';
+      doneBtn.setAttribute('aria-label', 'Marcar recordatorio como hecho');
       doneBtn.onclick = (e) => {
         e.stopPropagation();
         if (state?.data?.settings?.soundEnabled) {
           window.playRewardChime(state.data.settings.soundVolume ?? 0.18);
         }
         window.kirbyAPI.deleteReminder(rem.id);
-        showToastWithKirby(`✅ ¡Completada: ${rem.title}!`, 'chill');
+        showToastWithKirby(`Completada: ${rem.title}`, 'chill');
       };
       const txt = document.createElement('span');
       txt.className = 'today-mini-txt';
       txt.title = 'Clic para ver en grande';
       const hm = new Date(rem.triggerAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-      txt.textContent = `⏰ ${hm} · ${rem.title}`;
+      txt.textContent = `${hm} · ${rem.title}`;
       txt.onclick = () => {
         window.kirbyAPI.openItemDetailPopup({ kind: 'reminder', item: rem });
         setUiMode(getIdleBaseMode());
         window.kirbyAPI.setIgnoreMouse(true);
       };
-      row.append(doneBtn, txt, makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteReminder(rem.id)));
+      row.append(makeStatusDot('#fb923c'), doneBtn, txt, makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteReminder(rem.id)));
       dayItemsBox.appendChild(row);
     });
     dayEvents.forEach((ev) => {
       const row = document.createElement('div');
       row.className = 'today-mini-item';
-      row.style.borderLeft = `3px solid ${ev.color || '#3b82f6'}`;
-      row.style.paddingLeft = '5px';
       const doneBtn = document.createElement('button');
       doneBtn.className = 'mini-act-btn done';
-      doneBtn.textContent = '✓';
+      doneBtn.innerHTML = checkSvg;
       doneBtn.title = 'Marcar como realizada';
+      doneBtn.setAttribute('aria-label', 'Marcar evento como realizado');
       doneBtn.onclick = (e) => {
         e.stopPropagation();
         if (state?.data?.settings?.soundEnabled) {
@@ -899,7 +1010,7 @@ function renderTodayPage() {
         }
         doneEventsSet.add(getEvKey(ev));
         try { localStorage.setItem('kirby_done_events', JSON.stringify([...doneEventsSet].slice(-200))); } catch {}
-        showToastWithKirby(`✅ ¡Realizada: ${ev.title}!`, 'chill');
+        showToastWithKirby(`Realizada: ${ev.title}`, 'chill');
         renderTodayPage();
       };
       const txt = document.createElement('span');
@@ -912,7 +1023,7 @@ function renderTodayPage() {
         setUiMode(getIdleBaseMode());
         window.kirbyAPI.setIgnoreMouse(true);
       };
-      row.append(doneBtn, txt);
+      row.append(makeStatusDot(ev.color || '#3b82f6'), doneBtn, txt);
       if (ev.source === 'local' || ev.source === 'google_api') {
         row.appendChild(makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteLocalEvent(ev.id, ev.source)));
       }
@@ -921,19 +1032,18 @@ function renderTodayPage() {
     dayTodos.forEach((t) => {
       const row = document.createElement('div');
       row.className = 'today-mini-item';
-      row.style.borderLeft = '3px solid #22c55e';
-      row.style.paddingLeft = '5px';
       const doneBtn = document.createElement('button');
       doneBtn.className = 'mini-act-btn done';
-      doneBtn.textContent = '✓';
+      doneBtn.innerHTML = checkSvg;
       doneBtn.title = 'Completar tarea';
+      doneBtn.setAttribute('aria-label', 'Completar tarea');
       doneBtn.onclick = (e) => {
         e.stopPropagation();
         if (state?.data?.settings?.soundEnabled) {
           window.playRewardChime(state.data.settings.soundVolume ?? 0.18);
         }
         window.kirbyAPI.toggleTodo(t.id);
-        showToastWithKirby(`✅ ¡Completada: ${t.text}!`, 'chill');
+        showToastWithKirby(`Completada: ${t.text}`, 'chill');
       };
       const txt = document.createElement('span');
       txt.className = 'today-mini-txt';
@@ -944,7 +1054,7 @@ function renderTodayPage() {
         setUiMode(getIdleBaseMode());
         window.kirbyAPI.setIgnoreMouse(true);
       };
-      row.append(doneBtn, txt, makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteTodo(t.id)));
+      row.append(makeStatusDot('#34d399'), doneBtn, txt, makeTwoClickDeleteBtn(() => window.kirbyAPI.deleteTodo(t.id)));
       dayItemsBox.appendChild(row);
     });
     if (dayEvents.length === 0 && dayTodos.length === 0 && dayReminders.length === 0) {
@@ -966,7 +1076,11 @@ function renderModes() {
     ? state.data.modes.find((m) => m.id === state.runtime.activeModeId)
     : null;
   if (todayBtn) {
-    todayBtn.textContent = activeMode ? `${activeMode.emoji || '⚡'} ${activeMode.name} ▾` : '⚡ Modos ▾';
+    const bolt = window.KirbyIcons ? window.KirbyIcons.span('bolt', 11) : '';
+    const chev = window.KirbyIcons ? window.KirbyIcons.span('chevron-down', 11) : '';
+    const lbl = activeMode ? activeMode.name : 'Modos';
+    todayBtn.innerHTML = `${bolt}<span></span>${chev}`;
+    todayBtn.querySelector('span:not(.k-ico)').textContent = lbl;
   }
 
   state.data.modes.forEach((mode) => {
@@ -1358,11 +1472,12 @@ function renderShelfAndClipboard() {
     title.textContent = `${isUrl ? '🌐 ' : ''}${item.label}`;
     row.appendChild(title);
 
-    const pinBtn = document.createElement('button');
-    pinBtn.className = `dark-pill ${item.pinned ? 'accent' : ''}`;
-    pinBtn.textContent = '📌';
-    pinBtn.title = 'Fijar';
-    pinBtn.onclick = () => window.kirbyAPI.pinClipboardItem(item.id);
+        const pinBtn = document.createElement('button');
+        pinBtn.className = `dark-pill icon-sq ${item.pinned ? 'accent' : ''}`;
+        pinBtn.innerHTML = window.KirbyIcons ? window.KirbyIcons.svg('pin', 11) : 'Pin';
+        pinBtn.title = 'Fijar';
+        pinBtn.setAttribute('aria-label', 'Fijar clip');
+        pinBtn.onclick = () => window.kirbyAPI.pinClipboardItem(item.id);
 
     const copyBtn = document.createElement('button');
     copyBtn.className = 'dark-pill';
@@ -1416,7 +1531,16 @@ function renderFolderEntries(res) {
     const row = document.createElement('div');
     row.className = 'c-row';
     row.style.cursor = 'pointer';
-    row.innerHTML = `<span class="c-row-main">${ent.isDir ? '📁' : '📄'} ${ent.name}</span>`;
+    const entIcon = window.KirbyIcons ? window.KirbyIcons.span(ent.isDir ? 'folder' : 'file', 12) : '';
+    const mainSpan = document.createElement('span');
+    mainSpan.className = 'c-row-main';
+    mainSpan.style.cssText = 'display:inline-flex;align-items:center;gap:6px';
+    mainSpan.innerHTML = entIcon;
+    const nameTxt = document.createElement('span');
+    nameTxt.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    nameTxt.textContent = ent.name;
+    mainSpan.appendChild(nameTxt);
+    row.appendChild(mainSpan);
     if (!ent.isDir) {
       row.draggable = true;
       row.addEventListener('dragstart', (e) => {
@@ -1424,12 +1548,13 @@ function renderFolderEntries(res) {
         window.kirbyAPI.startShelfDrag(ent.path);
       });
       const extSpan = document.createElement('span');
-      extSpan.className = 'muted-sub';
+      extSpan.className = 'muted-sub mono';
       extSpan.textContent = ent.ext || '';
       const mobBtn = document.createElement('button');
-      mobBtn.className = 'dark-pill';
-      mobBtn.textContent = '📱';
+      mobBtn.className = 'dark-pill icon-sq';
+      mobBtn.innerHTML = window.KirbyIcons ? window.KirbyIcons.svg('smartphone', 11) : 'Móvil';
       mobBtn.title = 'Enviar al móvil';
+      mobBtn.setAttribute('aria-label', `Enviar ${ent.name} al móvil`);
       mobBtn.onclick = (e) => {
         e.stopPropagation();
         window.kirbyAPI.sendFileToMobile(ent.path);
@@ -1483,7 +1608,8 @@ async function refreshAudioStatus() {
   document.getElementById('master-vol-val').textContent = `${status.masterVolume}%`;
   const micBtn = document.getElementById('btn-mic-mute');
   if (micBtn) {
-    micBtn.textContent = status.micMuted ? '🔇 Mute' : '🎙️ Mic';
+    const ico = window.KirbyIcons ? window.KirbyIcons.span(status.micMuted ? 'mic-off' : 'mic', 12) : '';
+    micBtn.innerHTML = `${ico}<span>${status.micMuted ? 'Mute' : 'Mic'}</span>`;
     micBtn.classList.toggle('is-on', !status.micMuted);
   }
 
@@ -1575,10 +1701,12 @@ function populateSettings() {
   const credsBtn = document.getElementById('btn-google-creds');
   const authBtn = document.getElementById('btn-google-auth');
   if (credsBtn && state?.googleStatus) {
-    credsBtn.textContent = state.googleStatus.hasCreds ? '🔑 JSON ✓' : '🔑 JSON';
+    const keyIco = window.KirbyIcons ? window.KirbyIcons.span('key', 11) : '';
+    credsBtn.innerHTML = `${keyIco}<span>${state.googleStatus.hasCreds ? 'JSON ✓' : 'JSON'}</span>`;
   }
   if (authBtn && state?.googleStatus) {
-    authBtn.textContent = state.googleStatus.connected ? '☁️ Google ✓' : '☁️ Conectar';
+    const cloudIco = window.KirbyIcons ? window.KirbyIcons.span('cloud', 12) : '';
+    authBtn.innerHTML = `${cloudIco}<span>${state.googleStatus.connected ? 'Google ✓' : 'Google'}</span>`;
     authBtn.classList.toggle('is-on', state.googleStatus.connected);
   }
 }
@@ -1666,6 +1794,11 @@ document.querySelectorAll('[data-subview]').forEach((btn) => {
 });
 
 document.getElementById('btn-clear-today-notifs').onclick = () => window.kirbyAPI.clearNotifications();
+document.getElementById('btn-today-notif-cfg')?.addEventListener('click', () => {
+  window.kirbyAPI.openNotificationsPopup({ tab: 'idle' });
+  setUiMode(getIdleBaseMode());
+  window.kirbyAPI.setIgnoreMouse(true);
+});
 document.getElementById('btn-edit-quick-apps').onclick = () => openQuickAppsPicker();
 document.getElementById('quick-picker-search').addEventListener('input', renderQuickPickerList);
 document.getElementById('btn-save-quick-apps').onclick = async () => {
@@ -1766,13 +1899,32 @@ document.getElementById('btn-open-spotify').onclick = () => window.kirbyAPI.open
 document.getElementById('btn-refresh-audio').onclick = () => refreshAudioStatus();
 
 const masterSlider = document.getElementById('master-vol-slider');
-masterSlider.oninput = () => (document.getElementById('master-vol-val').textContent = `${masterSlider.value}%`);
-masterSlider.onchange = () => window.kirbyAPI.setMasterVolume(Number(masterSlider.value));
+const masterValEl = document.getElementById('master-vol-val');
+let prevMasterVol = 60;
+masterSlider.oninput = () => (masterValEl.textContent = `${masterSlider.value}%`);
+masterSlider.onchange = () => {
+  const v = Number(masterSlider.value);
+  if (v > 0) prevMasterVol = v;
+  window.kirbyAPI.setMasterVolume(v);
+};
+if (masterValEl) {
+  masterValEl.style.cursor = 'pointer';
+  masterValEl.title = 'Clic para silenciar / restaurar volumen';
+  masterValEl.onclick = () => {
+    const cur = Number(masterSlider.value) || 0;
+    const next = cur > 0 ? 0 : Math.max(20, prevMasterVol || 60);
+    if (cur > 0) prevMasterVol = cur;
+    masterSlider.value = next;
+    masterValEl.textContent = `${next}%`;
+    window.kirbyAPI.setMasterVolume(next);
+  };
+}
 document.getElementById('btn-mic-mute').onclick = async () => {
   const res = await window.kirbyAPI.toggleMicMute();
   const micBtn = document.getElementById('btn-mic-mute');
   if (micBtn) {
-    micBtn.textContent = res.micMuted ? '🔇 Mute' : '🎙️ Mic';
+    const ico = window.KirbyIcons ? window.KirbyIcons.span(res.micMuted ? 'mic-off' : 'mic', 12) : '';
+    micBtn.innerHTML = `${ico}<span>${res.micMuted ? 'Mute' : 'Mic'}</span>`;
     micBtn.classList.toggle('is-on', !res.micMuted);
   }
 };
@@ -2010,6 +2162,11 @@ document.getElementById('btn-open-settings-popup').onclick = () => {
   setUiMode(getIdleBaseMode());
   window.kirbyAPI.setIgnoreMouse(true);
 };
+document.getElementById('btn-open-notifs-settings')?.addEventListener('click', () => {
+  window.kirbyAPI.openNotificationsPopup({ tab: 'idle' });
+  setUiMode(getIdleBaseMode());
+  window.kirbyAPI.setIgnoreMouse(true);
+});
 document.getElementById('btn-open-winlab-settings').onclick = () => {
   window.kirbyAPI.openWinLabPopup();
   setUiMode(getIdleBaseMode());
@@ -2142,6 +2299,19 @@ window.kirbyAPI.onAlert((alert) => {
     );
   } else if (alert?.type === 'alert') {
     if (soundOn) window.playAlertSound(vol);
+    if (alert.title) {
+      const icon = alert.kind === 'idle' ? '⏳' : '⚠️';
+      triggerKirbyActivity({
+        icon,
+        title: alert.title,
+        sub: (alert.body || '').slice(0, 18),
+        mood: alert.mood || (alert.kind === 'idle' ? 'chill' : 'angry'),
+        durationMs: 6500
+      });
+      if (uiMode === 'expanded') {
+        showToastWithKirby(`${icon} ${alert.title}${alert.body ? ` · ${alert.body}` : ''}`, alert.mood || 'chill');
+      }
+    }
   }
 });
 
@@ -2309,17 +2479,19 @@ function buildSpotlightResults(query) {
 
   // 7. Quick system actions
   const quickActions = [
-    { kw: 'parar stop modo', icon: '⏹️', title: 'Parar modo activo', sub: 'Modos', run: async () => { await window.kirbyAPI.stopMode(); closeSpotlight(); } },
-    { kw: 'ajustes configuracion settings', icon: '⚙️', title: 'Abrir Ajustes', sub: 'Pop-up', run: () => { window.kirbyAPI.openSettingsPopup(); collapseNotchNow(); } },
-    { kw: 'windows lab personalizar barra oscuro iconos transparencias animaciones', icon: '🎨', title: 'Windows Lab (Personalizar Win11)', sub: 'Pop-up', run: () => { window.kirbyAPI.openWinLabPopup(); collapseNotchNow(); } },
-    { kw: 'bluetooth bt cascos auriculares emparejar conectar', icon: '🦷', title: 'Bluetooth (Dispositivos y conectar)', sub: 'Pop-up', run: () => { window.kirbyAPI.openBluetoothPopup(); collapseNotchNow(); } },
-    { kw: 'stats estadisticas cpu ram gpu', icon: '📊', title: 'Estadísticas del PC', sub: 'Pop-up', run: () => { window.kirbyAPI.openStatsPopup(); collapseNotchNow(); } },
-    { kw: 'qr movil telefono remote', icon: '📱', title: 'Abrir Kirby Mobile QR', sub: 'Pop-up', run: () => { window.kirbyAPI.openMobilePopup(); collapseNotchNow(); } },
-    { kw: 'tarea alarma recordatorio nueva', icon: '✅', title: 'Nueva tarea / alarma', sub: 'Pop-up', run: () => { window.kirbyAPI.openTaskPopup(); collapseNotchNow(); } },
-    { kw: 'micro mute silenciar', icon: '🎙️', title: 'Silenciar / activar micrófono', sub: 'Audio', run: async () => { await window.kirbyAPI.toggleMicMute(); closeSpotlight(); showToastWithKirby('🎙️ Micro cambiado', 'chill'); } },
-    { kw: 'panico minimizar escritorio', icon: '⚠️', title: 'Pánico (minimizar todo)', sub: 'Sistema', run: () => { window.kirbyAPI.panicMinimize(); collapseNotchNow(); } },
-    { kw: 'invisible ocultar fantasma', icon: '👁️', title: manualGhost ? 'Desactivar modo invisible' : 'Activar modo invisible', sub: 'Isla', run: () => { manualGhost = !manualGhost; syncFullscreenGhost(); closeSpotlight(); } },
-    { kw: 'reiniciar relaunch', icon: '↻', title: 'Reiniciar Kirby Island', sub: 'App', run: () => window.kirbyAPI.relaunchApp() }
+    { kw: 'parar stop modo', iconSvg: 'square', title: 'Parar modo activo', sub: 'Modos', run: async () => { await window.kirbyAPI.stopMode(); closeSpotlight(); } },
+    { kw: 'ajustes configuracion settings', iconSvg: 'settings', title: 'Abrir Ajustes', sub: 'Pop-up', run: () => { window.kirbyAPI.openSettingsPopup(); collapseNotchNow(); } },
+    { kw: 'notificaciones avisos apps sin uso inactividad silenciar reglas', iconSvg: 'bell', title: 'Notificaciones y Apps sin uso', sub: 'Pop-up', run: () => { window.kirbyAPI.openNotificationsPopup({ tab: 'idle' }); collapseNotchNow(); } },
+    { kw: 'windows lab personalizar barra oscuro iconos transparencias animaciones', iconSvg: 'sliders', title: 'Windows Lab (Personalizar Win11)', sub: 'Pop-up', run: () => { window.kirbyAPI.openWinLabPopup(); collapseNotchNow(); } },
+    { kw: 'bluetooth bt cascos auriculares emparejar conectar', iconSvg: 'bluetooth', title: 'Bluetooth (Dispositivos y conectar)', sub: 'Pop-up', run: () => { window.kirbyAPI.openBluetoothPopup(); collapseNotchNow(); } },
+    { kw: 'stats estadisticas cpu ram gpu', iconSvg: 'bar-chart', title: 'Estadísticas del PC', sub: 'Pop-up', run: () => { window.kirbyAPI.openStatsPopup(); collapseNotchNow(); } },
+    { kw: 'qr movil telefono remote teclado', iconSvg: 'smartphone', title: 'Abrir Control Kirby QR', sub: 'Pop-up', run: () => { window.kirbyAPI.openMobilePopup(); collapseNotchNow(); } },
+    { kw: 'tarea alarma recordatorio nueva', iconSvg: 'calendar', title: 'Nueva tarea / alarma', sub: 'Pop-up', run: () => { window.kirbyAPI.openTaskPopup(); collapseNotchNow(); } },
+    { kw: 'micro mute silenciar', iconSvg: 'mic', title: 'Silenciar / activar micrófono', sub: 'Audio', run: async () => { await window.kirbyAPI.toggleMicMute(); closeSpotlight(); showToastWithKirby('Micrófono cambiado', 'chill'); } },
+    { kw: 'panico minimizar escritorio', iconSvg: 'minimize', title: 'Pánico (minimizar todo)', sub: 'Sistema', run: () => { window.kirbyAPI.panicMinimize(); collapseNotchNow(); } },
+    { kw: 'invisible ocultar fantasma', iconSvg: 'eye', title: manualGhost ? 'Desactivar modo invisible' : 'Activar modo invisible', sub: 'Isla', run: () => { manualGhost = !manualGhost; syncFullscreenGhost(); closeSpotlight(); } },
+    { kw: 'exportar backup perfil copia', iconSvg: 'download', title: 'Exportar perfil (.json)', sub: 'Ajustes', run: () => { window.kirbyAPI.exportProfile(); collapseNotchNow(); } },
+    { kw: 'reiniciar relaunch', iconSvg: 'refresh', title: 'Reiniciar Kirby Island', sub: 'App', run: () => window.kirbyAPI.relaunchApp() }
   ];
   for (const act of quickActions) {
     if (!qLower || act.title.toLowerCase().includes(qLower) || act.kw.includes(qLower)) {
@@ -2372,7 +2544,12 @@ function renderSpotlightList() {
     const left = document.createElement('span');
     left.className = 'spot-left';
     const ic = document.createElement('span');
-    ic.textContent = item.icon || '⚡';
+    ic.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:var(--text-secondary)';
+    if (item.iconSvg && window.KirbyIcons) {
+      ic.innerHTML = window.KirbyIcons.svg(item.iconSvg, 13);
+    } else {
+      ic.textContent = item.icon || '·';
+    }
     const ttl = document.createElement('span');
     ttl.className = 'spot-title';
     ttl.textContent = item.title || '';
@@ -2469,6 +2646,13 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Tab' && !isTyping) {
     e.preventDefault();
     stepCarousel(e.shiftKey ? -1 : 1);
+  } else if (!isTyping && !e.ctrlKey && !e.metaKey && /^[1-6]$/.test(e.key)) {
+    const dots = Array.from(document.querySelectorAll('#carousel-dots .c-dot'));
+    const target = dots[Number(e.key) - 1];
+    if (target) {
+      e.preventDefault();
+      openSubview(target.dataset.subview, target.dataset.title);
+    }
   } else if (e.key === 'ArrowRight' && !isTyping) {
     e.preventDefault();
     stepCarousel(1);

@@ -6,7 +6,8 @@
   <title>Kirby Island</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -33,7 +34,7 @@
           <span id="pill-subtext" class="pill-subtext"></span>
         </div>
         <div class="pill-right">
-          <span id="pill-call" class="pill-badge hidden" style="background:rgba(34,197,94,0.22);color:#4ade80">📞</span>
+          <span id="pill-call" class="pill-badge hidden" style="background:rgba(52,211,153,0.18);color:#34d399"><i data-icon="phone" data-size="10"></i></span>
           <span id="pill-battery" class="pill-badge hidden"></span>
           <span id="pill-alert-dot" class="pill-alert-dot hidden">!</span>
           <span id="pill-reward" class="pill-reward hidden"></span>
@@ -53,11 +54,11 @@
 
           <div class="top-right">
             <div id="top-eq" class="eq-bars"><span></span><span></span><span></span><span></span></div>
-            <button id="btn-open-spotlight" class="pill-action" title="Comandos rápidos (Ctrl+K)">🔍</button>
-            <button id="btn-ghost-mode" class="pill-action" title="Modo invisible en reposo (pasa el ratón 0.5s para abrir)">👁️ Invisible</button>
-            <button id="btn-stop-mode" class="pill-action danger hidden">Parar</button>
-            <button id="btn-panic" class="pill-action warn" title="Minimizar todo (Ctrl+Shift+H)">Pánico</button>
-            <button id="btn-collapse-notch" class="pill-action" title="Recoger isla">✕</button>
+            <button id="btn-open-spotlight" class="pill-action icon-only" title="Comandos rápidos (Ctrl+K)" aria-label="Buscar comandos"><i data-icon="search" data-size="12"></i></button>
+            <button id="btn-ghost-mode" class="pill-action" title="Modo invisible en reposo (pasa el ratón 0.5s para abrir)"><i data-icon="eye" data-size="12"></i><span>Invisible</span></button>
+            <button id="btn-stop-mode" class="pill-action danger hidden"><i data-icon="square" data-size="10"></i><span>Parar</span></button>
+            <button id="btn-panic" class="pill-action warn" title="Minimizar todo (Ctrl+Shift+H)"><i data-icon="minimize" data-size="11"></i><span>Pánico</span></button>
+            <button id="btn-collapse-notch" class="pill-action icon-only" title="Recoger isla" aria-label="Recoger isla"><i data-icon="x" data-size="12"></i></button>
           </div>
         </header>
 
@@ -84,13 +85,16 @@
             <div class="today-grid-3">
               <div class="today-left-col">
                 <div class="today-notif-head">
-                  <span class="muted-sub">Notificaciones</span>
-                  <button id="btn-clear-today-notifs" class="text-btn hidden" style="font-size:10px;color:#f87171">Limpiar</button>
+                  <span id="today-notif-count" class="muted-sub">Notificaciones</span>
+                  <div style="display:flex;align-items:center;gap:5px">
+                    <button id="btn-today-notif-cfg" class="text-btn icon-mini" title="Configurar notificaciones y apps sin uso" aria-label="Configurar notificaciones"><i data-icon="settings" data-size="11"></i></button>
+                    <button id="btn-clear-today-notifs" class="text-btn hidden" style="font-size:10px;color:var(--danger)">Limpiar</button>
+                  </div>
                 </div>
                 <div id="today-notifs" class="notifs-col"></div>
                 <div class="quick-dock-row">
                   <div id="today-quick-apps" class="quick-dock-icons"></div>
-                  <button id="btn-edit-quick-apps" class="quick-app-add" title="Elegir apps de inicio rápido">+</button>
+                  <button id="btn-edit-quick-apps" class="quick-app-add" title="Elegir apps de inicio rápido" aria-label="Añadir app rápida"><i data-icon="plus" data-size="12"></i></button>
                 </div>
               </div>
 
@@ -101,7 +105,7 @@
                     <span class="green-dot"></span>
                     <strong id="today-tasks-count">0 hoy</strong>
                   </div>
-                  <button id="btn-today-add-item" class="dark-pill accent" style="padding:1px 7px;font-size:11px" title="Añadir tarea, alarma o evento">+</button>
+                  <button id="btn-today-add-item" class="dark-pill accent icon-sq" title="Añadir tarea, alarma o evento" aria-label="Añadir tarea o evento"><i data-icon="plus" data-size="11"></i></button>
                 </div>
                 <div id="today-day-items" class="today-day-items"></div>
                 <div id="today-next-event" class="muted-sub hidden"></div>
@@ -111,23 +115,23 @@
               <div class="week-col">
                 <div class="today-right-top">
                   <div class="today-pomo-mini">
-                    <span>🍅</span>
-                    <input id="today-pomo-min" type="text" inputmode="numeric" maxlength="3" value="25" />
+                    <i data-icon="timer" data-size="12" style="color:var(--accent)"></i>
+                    <input id="today-pomo-min" type="text" inputmode="numeric" maxlength="3" value="25" aria-label="Minutos Pomodoro" />
                     <span id="today-pomo-status" class="mono muted-sub hidden">25:00</span>
-                    <button id="btn-today-pomo-start" class="dark-pill accent" style="padding:2px 7px">▶</button>
-                    <button id="btn-today-pomo-stop" class="dark-pill danger hidden" style="padding:2px 7px">■</button>
+                    <button id="btn-today-pomo-start" class="dark-pill accent icon-sq" aria-label="Iniciar Pomodoro"><i data-icon="play" data-size="10"></i></button>
+                    <button id="btn-today-pomo-stop" class="dark-pill danger icon-sq hidden" aria-label="Detener Pomodoro"><i data-icon="square" data-size="9"></i></button>
                   </div>
                   <div class="modes-dropdown-wrap">
-                    <button id="btn-today-modes" class="dark-pill">⚡ Modos ▾</button>
+                    <button id="btn-today-modes" class="dark-pill"><i data-icon="bolt" data-size="11"></i><span>Modos</span><i data-icon="chevron-down" data-size="11"></i></button>
                     <div id="today-modes-menu" class="modes-dropdown hidden"></div>
                   </div>
                 </div>
                 <div class="week-nav-row">
                   <span id="week-month-lbl" class="muted-sub"></span>
                   <div style="display:flex;gap:4px">
-                    <button id="btn-cal-sync" class="week-nav-btn" title="Sincronizar Google Calendar">↻</button>
-                    <button id="btn-week-prev" class="week-nav-btn" title="Semana anterior">‹</button>
-                    <button id="btn-week-next" class="week-nav-btn" title="Siguiente semana">›</button>
+                    <button id="btn-cal-sync" class="week-nav-btn" title="Sincronizar Google Calendar" aria-label="Sincronizar calendario"><i data-icon="refresh" data-size="10"></i></button>
+                    <button id="btn-week-prev" class="week-nav-btn" title="Semana anterior" aria-label="Semana anterior"><i data-icon="chevron-left" data-size="11"></i></button>
+                    <button id="btn-week-next" class="week-nav-btn" title="Siguiente semana" aria-label="Siguiente semana"><i data-icon="chevron-right" data-size="11"></i></button>
                   </div>
                 </div>
                 <div id="week-strip" class="week-strip-2w"></div>
@@ -147,14 +151,14 @@
                       <button id="btn-cancel-sleep" class="dark-pill danger">✕</button>
                     </div>
                   </div>
-                  <button id="btn-new-mode" class="dark-pill accent">+ Nuevo Modo</button>
+                  <button id="btn-new-mode" class="dark-pill accent"><i data-icon="plus" data-size="11"></i><span>Nuevo Modo</span></button>
                 </div>
                 <div id="home-modes-pills" class="modes-grid-3"></div>
               </div>
               <div class="modes-tools-col">
-                <button id="btn-open-stats" class="dark-pill" title="Estadísticas CPU/RAM/GPU">📊 Stats</button>
-                <button id="btn-open-mobile" class="dark-pill accent" title="Conectar Kirby Mobile">📱 QR</button>
-                <button id="btn-open-winlab-media" class="dark-pill" title="Personalizar Windows 11">🎨 Win11</button>
+                <button id="btn-open-stats" class="dark-pill" title="Estadísticas CPU/RAM/GPU"><i data-icon="bar-chart" data-size="12"></i><span>Stats</span></button>
+                <button id="btn-open-mobile" class="dark-pill accent" title="Conectar Kirby Mobile"><i data-icon="smartphone" data-size="12"></i><span>Móvil QR</span></button>
+                <button id="btn-open-winlab-media" class="dark-pill" title="Personalizar Windows 11"><i data-icon="sliders" data-size="12"></i><span>Win Lab</span></button>
               </div>
             </div>
           </div>
@@ -164,14 +168,14 @@
             <div class="media-split">
               <div class="sys-col" style="justify-content:flex-start;gap:10px">
                 <div class="sys-grid-4">
-                  <button id="btn-quick-wifi" class="sys-tile" title="Activar / desactivar Wi-Fi">📶 <span id="quick-wifi-state">Wi-Fi</span></button>
-                  <button id="btn-quick-bt" class="sys-tile" title="Dispositivos Bluetooth">🦷 <span id="quick-bt-state">BT</span></button>
-                  <button id="btn-quick-dnd" class="sys-tile" title="No molestar">🌙 <span id="quick-dnd-state">DND</span></button>
-                  <button id="btn-mic-mute" class="sys-tile" title="Silenciar / activar micrófono">🎙️ ON</button>
+                  <button id="btn-quick-wifi" class="sys-tile" title="Activar / desactivar Wi-Fi"><i data-icon="wifi" data-size="12"></i><span id="quick-wifi-state">Wi-Fi</span></button>
+                  <button id="btn-quick-bt" class="sys-tile" title="Dispositivos Bluetooth"><i data-icon="bluetooth" data-size="12"></i><span id="quick-bt-state">BT</span></button>
+                  <button id="btn-quick-dnd" class="sys-tile" title="No molestar"><i data-icon="moon" data-size="12"></i><span id="quick-dnd-state">DND</span></button>
+                  <button id="btn-mic-mute" class="sys-tile" title="Silenciar / activar micrófono"><i data-icon="mic" data-size="12"></i><span>Mic</span></button>
                 </div>
                 <div id="brightness-card" class="bright-row">
-                  <span class="muted-sub">☀️</span>
-                  <input id="brightness-slider" type="range" min="5" max="100" value="80" />
+                  <i data-icon="sun" data-size="12" style="color:var(--text-secondary)"></i>
+                  <input id="brightness-slider" type="range" min="5" max="100" value="80" aria-label="Brillo de pantalla" />
                   <span id="brightness-val" class="mono muted-sub">--%</span>
                   <span id="media-bat-pill" class="mono muted-sub"></span>
                 </div>
@@ -181,13 +185,13 @@
                   <input id="clip-search" type="text" placeholder="Buscar en últimos 10 clips..." style="flex:1" />
                   <button class="dark-pill clip-filter active" data-filter="all">Todo</button>
                   <button class="dark-pill clip-filter" data-filter="image">Img</button>
-                  <button class="dark-pill clip-filter" data-filter="pinned">📌</button>
-                  <button id="btn-capture-clip" class="dark-pill accent" title="Capturar ahora">📋</button>
-                  <button id="btn-open-clips-popup" class="dark-pill" title="Abrir en ventana">↗</button>
+                  <button class="dark-pill clip-filter icon-sq" data-filter="pinned" title="Solo fijados" aria-label="Solo fijados"><i data-icon="pin" data-size="11"></i></button>
+                  <button id="btn-capture-clip" class="dark-pill accent icon-sq" title="Capturar ahora" aria-label="Capturar portapapeles"><i data-icon="clipboard" data-size="11"></i></button>
+                  <button id="btn-open-clips-popup" class="dark-pill icon-sq" title="Abrir en ventana" aria-label="Abrir historial en ventana"><i data-icon="external" data-size="11"></i></button>
                 </div>
                 <div class="inline-add">
                   <input id="clip-text" type="text" placeholder="Guardar texto o web (https://...)" />
-                  <button id="btn-add-clip" class="dark-pill">+</button>
+                  <button id="btn-add-clip" class="dark-pill icon-sq" aria-label="Guardar clip"><i data-icon="plus" data-size="11"></i></button>
                 </div>
                 <div id="clipboard-list" class="compact-rows"></div>
               </div>
@@ -200,7 +204,7 @@
               <div class="player-card">
                 <div class="player-top">
                   <div class="album-wrap">
-                    <div id="media-cover" class="album-cover">🎵</div>
+                    <div id="media-cover" class="album-cover"><i data-icon="music" data-size="18" style="color:var(--text-tertiary)"></i></div>
                     <span id="media-spotify-dot" class="spotify-badge hidden"></span>
                   </div>
                   <div class="track-meta">
@@ -215,21 +219,21 @@
                   <span id="media-dur" class="mono muted-sub">0:00</span>
                 </div>
                 <div class="player-controls">
-                  <button class="t-circle" id="btn-media-prev">⏮</button>
-                  <button class="t-circle main" id="btn-media-play">⏯</button>
-                  <button class="t-circle" id="btn-media-next">⏭</button>
-                  <input id="master-vol-slider" type="range" min="0" max="100" value="100" style="max-width:72px;margin-left:4px" />
+                  <button class="t-circle" id="btn-media-prev" aria-label="Anterior"><i data-icon="skip-back" data-size="12"></i></button>
+                  <button class="t-circle main" id="btn-media-play" aria-label="Reproducir o pausar"><i data-icon="play-pause" data-size="13"></i></button>
+                  <button class="t-circle" id="btn-media-next" aria-label="Siguiente"><i data-icon="skip-forward" data-size="12"></i></button>
+                  <input id="master-vol-slider" type="range" min="0" max="100" value="100" style="max-width:72px;margin-left:4px" aria-label="Volumen maestro" />
                   <span id="master-vol-val" class="mono muted-sub">100%</span>
                 </div>
                 <div class="player-audio-row">
-                  <button id="btn-cycle-audio" class="dark-pill" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left" title="Cambiar salida de audio">🔊 <span id="active-device-name">Salida</span></button>
-                  <button id="btn-open-spotify" class="dark-pill" title="Abrir Spotify">🎵 Spotify</button>
+                  <button id="btn-cycle-audio" class="dark-pill" style="flex:1;min-width:0;overflow:hidden;justify-content:flex-start" title="Cambiar salida de audio"><i data-icon="volume" data-size="12"></i><span id="active-device-name" style="overflow:hidden;text-overflow:ellipsis">Salida</span></button>
+                  <button id="btn-open-spotify" class="dark-pill" title="Abrir Spotify"><i data-icon="music" data-size="12"></i><span>Spotify</span></button>
                 </div>
               </div>
               <div class="note-col" style="display:flex;flex-direction:column;gap:6px;min-height:0">
                 <div class="sub-top">
                   <span class="muted-sub">Notas Rápidas</span>
-                  <button id="btn-new-note" class="dark-pill accent" title="Nueva nota rápida">+</button>
+                  <button id="btn-new-note" class="dark-pill accent icon-sq" title="Nueva nota rápida" aria-label="Nueva nota rápida"><i data-icon="plus" data-size="11"></i></button>
                 </div>
                 <div id="notes-grid" class="notes-grid"></div>
               </div>
@@ -241,18 +245,18 @@
             <div class="shelf-split">
               <div class="col-scroll">
                 <div style="display:flex;gap:6px;align-items:center">
-                  <div id="drop-zone" class="drop-pill" style="flex:1">📁 Suelta archivos · →📁 mueve</div>
-                  <button id="btn-send-to-mobile" class="send-mobile-round" title="Enviar copia de un archivo al móvil">📱</button>
+                  <div id="drop-zone" class="drop-pill" style="flex:1"><i data-icon="download" data-size="11" style="margin-right:4px"></i>Suelta archivos aquí</div>
+                  <button id="btn-send-to-mobile" class="send-mobile-round" title="Enviar copia de un archivo al móvil" aria-label="Enviar archivo al móvil"><i data-icon="smartphone" data-size="13"></i></button>
                 </div>
                 <div id="shelf-list" class="shelf-grid"></div>
               </div>
               <div class="col-scroll">
                 <div class="sub-top">
                   <div style="display:flex;align-items:center;gap:5px;min-width:0;flex:1">
-                    <button id="btn-folder-up" class="dark-pill" title="Subir carpeta">↑</button>
+                    <button id="btn-folder-up" class="dark-pill icon-sq" title="Subir carpeta" aria-label="Subir carpeta"><i data-icon="arrow-up" data-size="11"></i></button>
                     <span id="folder-current-name" class="muted-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sin carpeta</span>
                   </div>
-                  <button id="btn-pick-folder" class="dark-pill accent">📁 Elegir</button>
+                  <button id="btn-pick-folder" class="dark-pill accent"><i data-icon="folder" data-size="11"></i><span>Elegir</span></button>
                 </div>
                 <div id="folder-list" class="compact-rows"></div>
               </div>
@@ -264,40 +268,41 @@
             <div class="settings-hub">
               <div class="set-quick-grid">
                 <button id="btn-set-theme-cycle" class="set-card-btn" title="Cambiar tema visual">
-                  <span class="set-card-k">🎨 Tema</span>
+                  <span class="set-card-k"><i data-icon="palette" data-size="11"></i>Tema</span>
                   <strong id="lbl-set-theme">Neón</strong>
                 </button>
                 <button id="btn-set-dock-cycle" class="set-card-btn" title="Cambiar estilo en reposo">
-                  <span class="set-card-k">🏝️ Reposo</span>
+                  <span class="set-card-k"><i data-icon="layers" data-size="11"></i>Reposo</span>
                   <strong id="lbl-set-dock">Kirby</strong>
                 </button>
                 <button id="btn-set-sound-toggle" class="set-card-btn" title="Activar o silenciar sonidos de Kirby">
-                  <span class="set-card-k">🔊 Sonido</span>
+                  <span class="set-card-k"><i data-icon="volume" data-size="11"></i>Sonido</span>
                   <strong id="lbl-set-sound">ON</strong>
                 </button>
                 <button id="btn-set-autosaver-toggle" class="set-card-btn" title="Activa Plan Ahorro de Windows al desenchufar">
-                  <span class="set-card-k">🔋 Auto-ahorro</span>
+                  <span class="set-card-k"><i data-icon="battery" data-size="11"></i>Auto-ahorro</span>
                   <strong id="lbl-set-autosaver">ON</strong>
                 </button>
               </div>
 
               <div class="set-actions-row">
-                <button id="btn-open-settings-popup" class="dark-pill accent set-main-btn">⚙️ Ajustes</button>
-                <button id="btn-open-winlab-settings" class="dark-pill">🎨 Windows Lab</button>
-                <button class="dark-pill" data-subview="watcher" data-title="Procesos abiertos">🖥️ Procesos</button>
-                <button id="btn-settings-mobile" class="dark-pill">📱 Móvil QR</button>
-                <button id="btn-google-auth" class="dark-pill" title="Conectar Google Calendar">☁️ Google</button>
+                <button id="btn-open-settings-popup" class="dark-pill accent set-main-btn"><i data-icon="settings" data-size="12"></i><span>Ajustes</span></button>
+                <button id="btn-open-notifs-settings" class="dark-pill" title="Configurar notificaciones de Windows y avisos de apps sin uso"><i data-icon="bell" data-size="12"></i><span>Notif.</span></button>
+                <button id="btn-open-winlab-settings" class="dark-pill"><i data-icon="sliders" data-size="12"></i><span>Win Lab</span></button>
+                <button class="dark-pill" data-subview="watcher" data-title="Procesos abiertos"><i data-icon="cpu" data-size="12"></i><span>Procesos</span></button>
+                <button id="btn-settings-mobile" class="dark-pill"><i data-icon="smartphone" data-size="12"></i><span>QR</span></button>
+                <button id="btn-google-auth" class="dark-pill" title="Conectar Google Calendar"><i data-icon="cloud" data-size="12"></i><span>Google</span></button>
               </div>
 
               <div class="sub-top">
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <button id="btn-open-kirby-folder" class="dark-pill">📁 Kirbys</button>
-                  <button id="btn-open-sounds-folder" class="dark-pill">🔊 Sonidos</button>
-                  <button id="btn-google-creds" class="dark-pill" title="Cargar credentials.json de Google Cloud">🔑 JSON</button>
+                  <button id="btn-open-kirby-folder" class="dark-pill"><i data-icon="folder" data-size="11"></i><span>Kirbys</span></button>
+                  <button id="btn-open-sounds-folder" class="dark-pill"><i data-icon="volume" data-size="11"></i><span>Sonidos</span></button>
+                  <button id="btn-google-creds" class="dark-pill" title="Cargar credentials.json de Google Cloud"><i data-icon="key" data-size="11"></i><span>JSON</span></button>
                 </div>
                 <div style="display:flex;gap:6px">
-                  <button id="btn-relaunch-app" class="dark-pill">↻ Reiniciar</button>
-                  <button id="btn-quit-app" class="dark-pill danger">Salir</button>
+                  <button id="btn-relaunch-app" class="dark-pill"><i data-icon="refresh" data-size="11"></i><span>Reiniciar</span></button>
+                  <button id="btn-quit-app" class="dark-pill danger"><i data-icon="power" data-size="11"></i><span>Salir</span></button>
                 </div>
               </div>
             </div>
@@ -391,20 +396,20 @@
 
         </div>
 
-        <!-- CAROUSEL DOTS AT BOTTOM (ORDERED BY USAGE: TODAY, TODOS, BANDEJA, MEDIA, MODOS, AJUSTES) -->
+        <!-- JAPANESE HARDWARE NAVIGATION STRIP -->
         <footer class="carousel-dots" id="carousel-dots">
-          <button class="c-dot active" data-subview="today" data-title="Today" title="Today"></button>
-          <button class="c-dot" data-subview="todos" data-title="Media & Notas" title="Media & Notas"></button>
-          <button class="c-dot" data-subview="shelf" data-title="Bandeja & Carpeta" title="Bandeja & Carpeta"></button>
-          <button class="c-dot" data-subview="media" data-title="Control & Clips" title="Control & Clips"></button>
-          <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos"></button>
-          <button class="c-dot" data-subview="settings" data-title="Ajustes" title="Ajustes"></button>
+          <button class="c-dot active" data-subview="today" data-title="Today" title="Today">Today</button>
+          <button class="c-dot" data-subview="todos" data-title="Media & Notas" title="Media & Notas">Media</button>
+          <button class="c-dot" data-subview="shelf" data-title="Bandeja & Carpeta" title="Bandeja & Carpeta">Bandeja</button>
+          <button class="c-dot" data-subview="media" data-title="Control & Clips" title="Control & Clips">Control</button>
+          <button class="c-dot" data-subview="modes" data-title="Modos" title="Modos">Modos</button>
+          <button class="c-dot" data-subview="settings" data-title="Ajustes" title="Ajustes">Ajustes</button>
         </footer>
 
         <!-- MINI-SPOTLIGHT COMMAND BAR (Ctrl+K) -->
         <div id="spotlight-overlay" class="spotlight-overlay hidden">
           <div class="spotlight-head">
-            <span>⚡</span>
+            <i data-icon="command" data-size="13" style="color:var(--accent)"></i>
             <input id="spotlight-input" type="text" placeholder="Escribe: estudio, pomo 25, vol 40, = 128*64, Spotify, yt..." autocomplete="off" />
             <span class="spotlight-hint">↵ ejecutar · Esc</span>
           </div>
@@ -415,6 +420,7 @@
     </div>
   </div>
 
+  <script src="icons.js"></script>
   <script src="audio-fx.js"></script>
   <script src="app.js"></script>
 </body>

@@ -84,25 +84,25 @@ function getMobileHtml() {
   <link rel="apple-touch-icon" href="/icon.png" />
   <style>
     :root {
-      --bg: #0c0812;
-      --surface: #16101f;
-      --surface-2: #20172c;
-      --pink: #ff4fa8;
-      --pink-hot: #df07b7;
+      --bg: #101116;
+      --surface: #171920;
+      --surface-2: #20232d;
+      --pink: #f43f8e;
+      --pink-hot: #db2777;
       --cyan: #38bdf8;
-      --text: #faf5ff;
-      --muted: #b4a3c4;
-      --border: rgba(255, 93, 162, 0.18);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.09);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
     body {
-      background: radial-gradient(circle at 50% -10%, rgba(255, 79, 168, 0.22), transparent 55%), var(--bg);
+      background: var(--bg);
       color: var(--text);
       padding: 16px 14px 96px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      max-width: 520px;
+      gap: 13px;
+      max-width: 540px;
       margin: 0 auto;
       min-height: 100vh;
     }
@@ -151,8 +151,8 @@ function getMobileHtml() {
       width: calc(100% - 24px);
       max-width: 496px;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
       background: rgba(22, 16, 31, 0.9);
       backdrop-filter: blur(18px);
       padding: 6px;
@@ -186,43 +186,44 @@ function getMobileHtml() {
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
     .card {
-      background: linear-gradient(180deg, rgba(28, 20, 40, 0.92), rgba(20, 14, 29, 0.95));
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 15px;
+      border-radius: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+      gap: 11px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     .label {
       font-size: 11px;
-      color: #e2b8d6;
+      color: var(--muted);
       text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-weight: 800;
+      letter-spacing: 0.07em;
+      font-weight: 700;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     button {
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 14px;
-      padding: 11px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 13px;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       background: var(--surface-2);
+      box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       color: var(--text);
       cursor: pointer;
-      transition: transform 0.12s ease, background 0.15s ease;
+      transition: transform 60ms ease, background 0.14s ease, box-shadow 60ms ease;
     }
-    button:active { transform: scale(0.95); }
+    button:active { transform: translateY(1px); box-shadow: none; }
     button.accent {
-      background: linear-gradient(135deg, var(--pink), var(--pink-hot));
+      background: var(--pink);
       color: #fff;
-      border: none;
-      box-shadow: 0 6px 16px rgba(223, 7, 183, 0.3);
+      border-color: transparent;
+      box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
     button.pink { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
     button.danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
@@ -287,6 +288,34 @@ function getMobileHtml() {
     .status { font-size: 12px; color: #4ade80; min-height: 16px; font-weight: 600; }
     .scroll-box { display: flex; flex-direction: column; gap: 9px; max-height: 280px; overflow-y: auto; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .kbd-live-btn {
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 14px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 93, 162, 0.35);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .kbd-live-btn.active {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.35);
+    }
+    .mod-key {
+      flex: 1;
+      padding: 9px 6px;
+      font-size: 12px;
+      border-radius: 12px;
+    }
+    .mod-key.held {
+      background: linear-gradient(135deg, var(--pink), var(--pink-hot));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 0 14px rgba(223, 7, 183, 0.45);
+    }
     .screen-preview {
       width: 100%;
       border-radius: 15px;
@@ -313,7 +342,8 @@ function getMobileHtml() {
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('audio', this)"><span>🔊</span><span>Audio</span></button>
     <button class="tab-btn" onclick="switchTab('apps', this)"><span>🪟</span><span>Apps</span></button>
-    <button class="tab-btn" onclick="switchTab('browser', this)"><span>🌐</span><span>Navegador</span></button>
+    <button class="tab-btn" onclick="switchTab('keyboard', this)"><span>⌨️</span><span>Teclado</span></button>
+    <button class="tab-btn" onclick="switchTab('browser', this)"><span>🌐</span><span>Web</span></button>
     <button class="tab-btn" onclick="switchTab('docs', this)"><span>📁</span><span>Docs</span></button>
   </div>
 
@@ -368,7 +398,79 @@ function getMobileHtml() {
     </div>
   </div>
 
-  <!-- TAB 3: NAVEGADOR & YOUTUBE -->
+  <!-- TAB 3: TECLADO EN VIVO & ATAJOS -->
+  <div id="tab-keyboard" class="tab-pane">
+    <div class="card">
+      <div class="label"><span>⌨️ Teclado en Vivo (desde portátil)</span><span id="kbd-live-pill" style="color:var(--muted)">Apagado</span></div>
+      <button id="btn-live-kbd" class="kbd-live-btn" onclick="toggleLiveKeyboard()">⌨️ Activar captura de teclado</button>
+      <div class="item-sub" style="white-space:normal;line-height:1.4">
+        Al activarlo, todo lo que escribas en el teclado de tu portátil se envía en directo al PC. Usa los modificadores de abajo para mantener <b>Alt</b> o <b>Win</b> pulsados en el PC.
+      </div>
+      <div class="row">
+        <button id="mod-alt" class="mod-key" onclick="toggleHoldMod('alt')">Alt</button>
+        <button id="mod-ctrl" class="mod-key" onclick="toggleHoldMod('ctrl')">Ctrl</button>
+        <button id="mod-shift" class="mod-key" onclick="toggleHoldMod('shift')">Shift</button>
+        <button id="mod-win" class="mod-key" onclick="toggleHoldMod('win')">Win</button>
+        <button class="mini danger" onclick="releaseAllMods()" title="Soltar todas las teclas mantenidas">Soltar</button>
+      </div>
+      <div id="kbd-status" class="status"></div>
+    </div>
+
+    <div class="card">
+      <div class="label">
+        <span>Alt + Tab rápido (cambiar ventana)</span>
+        <button id="btn-kbd-peek" class="mini" onclick="toggleKbdScreenPeek()">Ver pantalla</button>
+      </div>
+      <img id="kbd-screen-img" class="screen-preview" style="display:none;min-height:110px" alt="Vista rápida PC" />
+      <div class="grid-4">
+        <button class="accent" onclick="sendCombo(['alt'], 'tab', 1)">Alt+Tab ×1</button>
+        <button class="accent" onclick="sendCombo(['alt'], 'tab', 2)">Alt+Tab ×2</button>
+        <button class="accent" onclick="sendCombo(['alt'], 'tab', 3)">Alt+Tab ×3</button>
+        <button class="accent" onclick="sendCombo(['alt'], 'tab', 4)">Alt+Tab ×4</button>
+      </div>
+      <div class="row">
+        <button id="btn-alttab-hold" class="pink" style="flex:1" onclick="startAltTabStepper()">Mantener Alt</button>
+        <button style="flex:1" onclick="sendCombo([], 'tab', 1)">+ Tab →</button>
+        <button style="flex:1" onclick="sendCombo(['shift'], 'tab', 1)">← Shift+Tab</button>
+        <button class="danger" onclick="releaseAllMods()">Soltar Alt</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label"><span>Atajos Windows &amp; Flechas</span></div>
+      <div class="grid-4">
+        <button class="mini" onclick="sendCombo(['win'], 'd', 1)">Win+D</button>
+        <button class="mini" onclick="sendCombo(['win'], 'tab', 1)">Win+Tab</button>
+        <button class="mini" onclick="sendCombo(['ctrl'], 'c', 1)">Ctrl+C</button>
+        <button class="mini" onclick="sendCombo(['ctrl'], 'v', 1)">Ctrl+V</button>
+        <button class="mini" onclick="sendCombo(['ctrl'], 'z', 1)">Ctrl+Z</button>
+        <button class="mini" onclick="sendCombo(['ctrl'], 'a', 1)">Ctrl+A</button>
+        <button class="mini" onclick="sendCombo([], 'backspace', 1)">⌫ Borrar</button>
+        <button class="mini danger" onclick="sendCombo(['alt'], 'f4', 1)">Alt+F4</button>
+      </div>
+      <div class="grid-4">
+        <button class="mini" onclick="sendCombo([], 'left', 1)">◀</button>
+        <button class="mini" onclick="sendCombo([], 'up', 1)">▲</button>
+        <button class="mini" onclick="sendCombo([], 'down', 1)">▼</button>
+        <button class="mini" onclick="sendCombo([], 'right', 1)">▶</button>
+        <button class="mini" onclick="sendCombo([], 'escape', 1)">Esc</button>
+        <button class="mini" onclick="sendCombo([], 'space', 1)">Espacio</button>
+        <button class="mini" onclick="sendCombo([], 'delete', 1)">Supr</button>
+        <button class="mini accent" onclick="sendCombo([], 'enter', 1)">Enter ↵</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label"><span>Escribir texto en el PC (sin tocar portapapeles)</span></div>
+      <input id="kbd-text-inp" type="text" placeholder="Escribe una frase para escribirla en el PC..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendKbdText(true);}" />
+      <div class="row">
+        <button style="flex:1" onclick="sendKbdText(false)">Escribir</button>
+        <button class="accent" style="flex:1" onclick="sendKbdText(true)">Escribir + Enter ↵</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: NAVEGADOR & YOUTUBE -->
   <div id="tab-browser" class="tab-pane">
     <div class="card">
       <div class="label"><span>Buscador Web &amp; URL Directa</span></div>
@@ -765,6 +867,177 @@ function getMobileHtml() {
         box.appendChild(row);
       });
     }
+
+    let liveKbdActive = false;
+    const heldMods = { alt: false, ctrl: false, shift: false, win: false };
+    let heldSafetyTimer = null;
+
+    function setKbdStatus(msg) {
+      const el = document.getElementById('kbd-status');
+      if (el) el.textContent = msg;
+    }
+
+    function updateModButtons() {
+      ['alt', 'ctrl', 'shift', 'win'].forEach((m) => {
+        const b = document.getElementById('mod-' + m);
+        if (b) b.classList.toggle('held', Boolean(heldMods[m]));
+      });
+      const atBtn = document.getElementById('btn-alttab-hold');
+      if (atBtn) atBtn.classList.toggle('held', Boolean(heldMods.alt));
+    }
+
+    function bumpHeldSafety() {
+      clearTimeout(heldSafetyTimer);
+      if (heldMods.alt || heldMods.ctrl || heldMods.shift || heldMods.win) {
+        heldSafetyTimer = setTimeout(() => {
+          releaseAllMods();
+          setKbdStatus('Auto-soltado por seguridad (25s sin uso)');
+        }, 25000);
+      }
+    }
+
+    async function toggleHoldMod(mod) {
+      const next = !heldMods[mod];
+      heldMods[mod] = next;
+      updateModButtons();
+      await cmd('remote_hold', { key: mod, down: next });
+      setKbdStatus(next ? (mod.toUpperCase() + ' mantenido en el PC') : (mod.toUpperCase() + ' soltado'));
+      bumpHeldSafety();
+    }
+
+    let kbdPeekTimer = null;
+    function toggleKbdScreenPeek() {
+      const img = document.getElementById('kbd-screen-img');
+      const btn = document.getElementById('btn-kbd-peek');
+      if (!img || !btn) return;
+      if (kbdPeekTimer) {
+        clearInterval(kbdPeekTimer);
+        kbdPeekTimer = null;
+        img.style.display = 'none';
+        btn.className = 'mini';
+        btn.textContent = 'Ver pantalla';
+      } else {
+        const tick = () => { img.src = '/api/screen?monitor=' + selectedMonitor + '&t=' + Date.now(); };
+        img.style.display = 'block';
+        tick();
+        kbdPeekTimer = setInterval(tick, 1400);
+        btn.className = 'mini accent';
+        btn.textContent = 'Ocultar';
+      }
+    }
+
+    async function startAltTabStepper() {
+      if (!heldMods.alt) {
+        heldMods.alt = true;
+        updateModButtons();
+        await cmd('remote_hold', { key: 'alt', down: true });
+      }
+      await cmd('remote_combo', { modifiers: [], key: 'tab', repeat: 1 });
+      setKbdStatus('Alt mantenido · +Tab enviado (pulsa +Tab o Soltar Alt)');
+      bumpHeldSafety();
+    }
+
+    async function releaseAllMods() {
+      clearTimeout(heldSafetyTimer);
+      heldMods.alt = false;
+      heldMods.ctrl = false;
+      heldMods.shift = false;
+      heldMods.win = false;
+      updateModButtons();
+      await cmd('remote_hold', { key: 'release_all', down: false });
+      setKbdStatus('Todas las teclas soltadas');
+    }
+
+    async function sendCombo(modifiers, key, repeat = 1) {
+      await cmd('remote_combo', { modifiers, key, repeat });
+      const parts = [...modifiers.map((m) => m.toUpperCase()), key.toUpperCase()].join(' + ');
+      setKbdStatus('Enviado: ' + parts + (repeat > 1 ? ' ×' + repeat : ''));
+      bumpHeldSafety();
+    }
+
+    function sendKbdText(withEnter) {
+      const inp = document.getElementById('kbd-text-inp');
+      const txt = inp.value;
+      if (!txt) return;
+      cmd('remote_type', { text: txt, enter: Boolean(withEnter) });
+      setKbdStatus('Texto enviado (' + txt.length + ' car.)');
+      inp.value = '';
+    }
+
+    function toggleLiveKeyboard() {
+      liveKbdActive = !liveKbdActive;
+      const btn = document.getElementById('btn-live-kbd');
+      const pill = document.getElementById('kbd-live-pill');
+      if (btn) {
+        btn.classList.toggle('active', liveKbdActive);
+        btn.textContent = liveKbdActive ? '🟢 Teclado en Vivo ACTIVO (clic para pausar)' : '⌨️ Activar captura de teclado';
+      }
+      if (pill) {
+        pill.textContent = liveKbdActive ? '● ACTIVO' : 'Apagado';
+        pill.style.color = liveKbdActive ? '#4ade80' : 'var(--muted)';
+      }
+      if (!liveKbdActive) {
+        releaseAllMods();
+      } else {
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        setKbdStatus('Listo: escribe en tu portátil y aparecerá en el PC');
+      }
+    }
+
+    const SPECIAL_KEYS = {
+      Enter: 'enter', Tab: 'tab', Backspace: 'backspace', Delete: 'delete',
+      Escape: 'escape', ' ': 'space', ArrowUp: 'up', ArrowDown: 'down',
+      ArrowLeft: 'left', ArrowRight: 'right', Home: 'home', End: 'end',
+      PageUp: 'pgup', PageDown: 'pgdn', Insert: 'insert',
+      F1: 'f1', F2: 'f2', F3: 'f3', F4: 'f4', F5: 'f5', F6: 'f6',
+      F7: 'f7', F8: 'f8', F9: 'f9', F10: 'f10', F11: 'f11', F12: 'f12'
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (!liveKbdActive) return;
+      const tag = (e.target && e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const physMods = [];
+      if (e.ctrlKey && !heldMods.ctrl) physMods.push('ctrl');
+      if (e.altKey && !heldMods.alt) physMods.push('alt');
+      if (e.shiftKey && !heldMods.shift) physMods.push('shift');
+      if (e.metaKey && !heldMods.win) physMods.push('win');
+
+      const mappedSpecial = SPECIAL_KEYS[e.key];
+      if (mappedSpecial) {
+        cmd('remote_combo', { modifiers: physMods, key: mappedSpecial, repeat: 1 });
+        setKbdStatus('Tecla: ' + (physMods.length ? physMods.join('+').toUpperCase() + '+' : '') + mappedSpecial.toUpperCase());
+        if ((mappedSpecial === 'enter' || mappedSpecial === 'escape') && heldMods.alt) {
+          releaseAllMods();
+        } else {
+          bumpHeldSafety();
+        }
+        return;
+      }
+
+      if (e.key && e.key.length === 1) {
+        const hasCommandMod = e.ctrlKey || e.altKey || e.metaKey || heldMods.ctrl || heldMods.alt || heldMods.win;
+        if (hasCommandMod) {
+          cmd('remote_combo', { modifiers: physMods, key: e.key.toLowerCase(), repeat: 1 });
+          setKbdStatus('Atajo: ' + (physMods.length ? physMods.join('+').toUpperCase() + '+' : '') + e.key.toUpperCase());
+        } else {
+          cmd('remote_char', e.key);
+          setKbdStatus('Escribiendo: ' + e.key);
+        }
+        bumpHeldSafety();
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (heldMods.alt || heldMods.ctrl || heldMods.shift || heldMods.win) {
+        releaseAllMods();
+      }
+    });
 
     function sendTypeText() {
       const inp = document.getElementById('type-inp');

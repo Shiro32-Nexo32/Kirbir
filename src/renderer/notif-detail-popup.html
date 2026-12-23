@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Notificación · Kirby Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-sans); }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      padding: 8px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+    .notif-card {
+      width: 100%;
+      max-height: 100%;
+      background: linear-gradient(180deg, #1b1d24 0%, #14161c 100%);
+      border: 1px solid var(--border-default);
+      border-radius: 14px;
+      box-shadow:
+        0 18px 38px rgba(0, 0, 0, 0.72),
+        0 2px 8px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      padding: 12px 13px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transform-origin: top left;
+      animation: notifPop 170ms var(--ease-out) both;
+    }
+    @keyframes notifPop {
+      from { opacity: 0; transform: scale(0.88) translateY(-4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      -webkit-app-region: drag;
+    }
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+    .app-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .app-icon.is-kirby {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 2px;
+    }
+    .app-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+    .meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .app-name {
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .time-lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-tertiary);
+    }
+    .close-btn {
+      -webkit-app-region: no-drag;
+      width: 24px;
+      height: 24px;
+      border-radius: var(--r-xs);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-key);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background var(--t-fast) ease, color var(--t-fast) ease, transform 60ms ease;
+    }
+    .close-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .close-btn:active { transform: translateY(1px); box-shadow: var(--shadow-key-active); }
+
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      overflow-y: auto;
+      max-height: 122px;
+      padding-right: 2px;
+      user-select: text;
+    }
+    .content::-webkit-scrollbar { width: 4px; }
+    .content::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
+
+    .title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .body {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.48;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .act-btn {
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-key);
+      border-radius: var(--r-xs);
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background var(--t-fast) ease, transform 60ms ease;
+    }
+    .act-btn:hover { background: var(--bg-hover); border-color: var(--border-default); }
+    .act-btn:active { transform: translateY(1px); box-shadow: var(--shadow-key-active); }
+    .act-btn.accent { background: var(--accent); border-color: transparent; color: #ffffff; font-weight: 700; }
+    .act-btn.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+  </style>
+</head>
+<body>
+  <div class="notif-card">
+    <div class="top">
+      <div class="top-left">
+        <div id="n-icon" class="app-icon"></div>
+        <div class="meta">
+          <div id="n-app" class="app-name">Notificación</div>
+          <div id="n-time" class="time-lbl"></div>
+        </div>
+      </div>
+      <button id="btn-close" class="close-btn" title="Cerrar (Esc)" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="content">
+      <div id="n-title" class="title"></div>
+      <div id="n-body" class="body"></div>
+    </div>
+
+    <div id="n-actions" class="actions"></div>
+  </div>
+
+  <script src="icons.js"></script>
+  <script>
+    function renderPayload(payload) {
+      if (!payload || !payload.notif) return;
+      const n = payload.notif;
+      if (payload.pillColor) {
+        document.documentElement.style.setProperty('--accent', payload.pillColor);
+      }
+
+      const closeBtn = document.getElementById('btn-close');
+      closeBtn.innerHTML = window.KirbyIcons ? window.KirbyIcons.svg('x', 13, 1.8) : '×';
+      closeBtn.onclick = () => window.close();
+
+      const iconEl = document.getElementById('n-icon');
+      iconEl.className = 'app-icon';
+      iconEl.style.background = '';
+      iconEl.innerHTML = '';
+      if (n.source === 'kirby' && payload.kirbyUrl) {
+        iconEl.classList.add('is-kirby');
+        const img = document.createElement('img');
+        img.src = payload.kirbyUrl;
+        img.alt = 'Kirby';
+        iconEl.appendChild(img);
+      } else {
+        iconEl.style.background = payload.color || '#3b82f6';
+        iconEl.textContent = (n.app || 'W')[0].toUpperCase();
+      }
+
+      document.getElementById('n-app').textContent = n.app || (n.source === 'kirby' ? 'Kirby Island' : 'Windows');
+      const timeEl = document.getElementById('n-time');
+      if (n.timestamp) {
+        const d = new Date(n.timestamp);
+        timeEl.textContent = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + ' · ' + d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+      } else {
+        timeEl.textContent = '';
+      }
+
+      document.getElementById('n-title').textContent = n.title || 'Notificación';
+      const bodyEl = document.getElementById('n-body');
+      bodyEl.textContent = n.body || '';
+      bodyEl.style.display = n.body ? 'block' : 'none';
+
+      const acts = document.getElementById('n-actions');
+      acts.innerHTML = '';
+
+      if (n.filePath) {
+        const openBtn = document.createElement('button');
+        openBtn.className = 'act-btn accent';
+        openBtn.innerHTML = (window.KirbyIcons ? window.KirbyIcons.span('external', 11) : '') + '<span>Abrir archivo</span>';
+        openBtn.onclick = () => {
+          window.kirbyAPI.openShelfFile(n.filePath);
+          window.close();
+        };
+        acts.appendChild(openBtn);
+      }
+
+      if (n.source === 'windows' && n.app) {
+        const muteBtn = document.createElement('button');
+        muteBtn.className = 'act-btn';
+        muteBtn.innerHTML = (window.KirbyIcons ? window.KirbyIcons.span('bell-off', 11) : '') + '<span>Silenciar app</span>';
+        muteBtn.onclick = async () => {
+          await window.kirbyAPI.muteWindowsNotifApp(n.app);
+          window.close();
+        };
+        acts.appendChild(muteBtn);
+      }
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'act-btn danger';
+      delBtn.innerHTML = (window.KirbyIcons ? window.KirbyIcons.span('x', 11) : '') + '<span>Descartar</span>';
+      delBtn.onclick = async () => {
+        await window.kirbyAPI.dismissNotification(n.id);
+        window.close();
+      };
+      acts.appendChild(delBtn);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') window.close();
+    });
+
+    window.kirbyAPI.getNotifDetail().then(renderPayload);
+    window.kirbyAPI.onNotifDetailUpdate(renderPayload);
+  </script>
+</body>
+</html>

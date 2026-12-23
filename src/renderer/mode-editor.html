@@ -5,80 +5,52 @@
   <title>Editar Modo · Kirby Island</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="popup-base.css" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
-    ::-webkit-scrollbar { width: 0; height: 0; }
-    body {
-      background: #09090b;
-      color: #fafafa;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    h2 { font-size: 18px; font-weight: 700; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
-    .field { display: flex; flex-direction: column; gap: 5px; }
-    label { font-size: 12px; color: #a1a1aa; font-weight: 500; }
-    input[type="text"], input[type="number"], select, textarea {
-      width: 100%;
-      background: #151517;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #fafafa;
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 13px;
-      outline: none;
-    }
-    input[type="text"]:focus, textarea:focus, select:focus {
-      border-color: #38bdf8;
-    }
-    input[type="color"] { width: 100%; height: 36px; border: none; background: transparent; cursor: pointer; }
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    .checks { display: flex; gap: 20px; align-items: center; padding: 4px 0; }
-    .chk { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #e4e4e7; cursor: pointer; }
-    .footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 8px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
+    body { gap: 13px; }
+    input[type="color"] { width: 100%; height: 34px; border: none; background: transparent; cursor: pointer; }
+    .checks { display: flex; gap: 20px; align-items: center; padding: 2px 0; }
+    .chk { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-primary); cursor: pointer; }
     button {
       cursor: pointer;
-      border: none;
-      border-radius: 999px;
-      padding: 8px 16px;
-      font-size: 13px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-sm);
+      padding: 7px 14px;
+      font-size: 12.5px;
       font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
-    .btn-ghost { background: #1c1c20; color: #e4e4e7; }
-    .btn-accent { background: #38bdf8; color: #000; }
-    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .btn-ghost { background: var(--bg-elevated); color: var(--text-primary); }
+    .btn-ghost:hover { background: var(--bg-hover); }
+    .btn-accent { background: var(--accent); border-color: transparent; color: #ffffff; font-weight: 700; }
+    .btn-accent:hover { filter: brightness(1.08); }
+    .btn-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
     .hidden { display: none !important; }
     .input-with-btn { display: flex; gap: 6px; align-items: center; }
-    .btn-pick { padding: 7px 11px; border-radius: 10px; font-size: 12px; background: #1e293b; color: #38bdf8; white-space: nowrap; }
+    .btn-pick { padding: 7px 11px; border-radius: var(--r-sm); font-size: 12px; background: var(--info-soft); border-color: var(--info-border); color: #7dd3fc; white-space: nowrap; }
     .picker-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
       display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
     }
     .picker-modal {
-      width: 100%; max-width: 460px; max-height: 520px; background: #111114;
-      border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 16px;
+      width: 100%; max-width: 460px; max-height: 520px; background: var(--bg-surface);
+      border: 1px solid var(--border-strong); border-radius: var(--r-lg); padding: 16px;
       display: flex; flex-direction: column; gap: 10px;
     }
     .picker-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; max-height: 360px; }
     .picker-item {
-      display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px;
-      background: #18181c; font-size: 12.5px; cursor: pointer;
+      display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r-sm);
+      background: var(--bg-elevated); font-size: 12.5px; cursor: pointer;
     }
-    .picker-item:hover { background: #222228; }
+    .picker-item:hover { background: var(--bg-hover); }
   </style>
 </head>
-<body>
+<body data-popup-code="MOD" data-popup-title="Editor de Modo">
   <h2 id="title">Editar modo</h2>
   <input type="hidden" id="mode-id" />
 
@@ -198,6 +170,18 @@
     <label class="chk"><input id="mode-issleep" type="checkbox" /> Es Modo Dormir (pregunta temporizador)</label>
   </div>
 
+  <div class="grid-2" style="align-items:end">
+    <div class="field">
+      <label>Avisos de apps sin uso en este modo</label>
+      <select id="mode-idle-policy">
+        <option value="inherit">Igual que global (Ajustes → Notif.)</option>
+        <option value="on">Activado siempre en este modo</option>
+        <option value="off">Desactivado en este modo</option>
+      </select>
+    </div>
+    <button type="button" id="btn-mode-notif-rules" class="btn-pick" style="height:35px"><i data-icon="bell" data-size="12"></i>Reglas por app en este modo...</button>
+  </div>
+
   <div class="footer">
     <button id="btn-delete" class="btn-danger">Eliminar modo</button>
     <div style="display:flex;gap:10px">
@@ -219,6 +203,7 @@
     </div>
   </div>
 
+  <script src="icons.js"></script>
   <script>
     let allModes = [];
     let editingId = null;
@@ -307,8 +292,15 @@
       document.getElementById('mode-reward-label').value = mode?.rewardLabel || '';
       document.getElementById('mode-dnd').checked = Boolean(mode?.doNotDisturb);
       document.getElementById('mode-issleep').checked = Boolean(mode?.isSleepMode);
+      document.getElementById('mode-idle-policy').value = mode?.idleNotifyMode || 'inherit';
+      document.getElementById('btn-mode-notif-rules').classList.toggle('hidden', isNew);
       document.getElementById('btn-delete').classList.toggle('hidden', isNew);
     });
+
+    document.getElementById('btn-mode-notif-rules').onclick = () => {
+      const id = document.getElementById('mode-id').value;
+      window.kirbyAPI.openNotificationsPopup({ tab: 'modes', modeId: id });
+    };
 
     document.getElementById('btn-cancel').onclick = () => window.close();
 
@@ -338,7 +330,8 @@
         rewardEmoji: document.getElementById('mode-reward-emoji').value.trim(),
         rewardLabel: document.getElementById('mode-reward-label').value.trim(),
         doNotDisturb: document.getElementById('mode-dnd').checked,
-        isSleepMode: document.getElementById('mode-issleep').checked
+        isSleepMode: document.getElementById('mode-issleep').checked,
+        idleNotifyMode: document.getElementById('mode-idle-policy').value
       };
 
       const next = [...allModes];

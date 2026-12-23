@@ -6,3 +6,6 @@ __pycache__/
 kirby-island-data.json
 google-credentials.json
 google-tokens.json
+.agents/
+.gemini/
+skills-lock.json

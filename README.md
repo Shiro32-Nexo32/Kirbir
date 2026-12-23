@@ -3,7 +3,7 @@
 Tu asistente estilo **Dynamic Island** para Windows: productividad, calendario, música, control del sistema, bandeja de archivos, modos automáticos y control remoto desde el móvil (**Kirby Mobile**).
 
 🌐 **Web de presentación:** https://shiro32-nexo32.github.io/Kirbir/  
-⬇️ **Descargar instalador (.exe):** [Última Release (v2.0.0)](https://github.com/Shiro32-Nexo32/Kirbir/releases/latest)
+⬇️ **Descargar instalador (.exe):** [Última Release (v3.0.0)](https://github.com/Shiro32-Nexo32/Kirbir/releases/latest)
 
 ---
 
@@ -22,7 +22,7 @@ Tu asistente estilo **Dynamic Island** para Windows: productividad, calendario, 
 
 ## 🚀 Instalación rápida (Windows)
 
-1. Ve a [**Releases**](https://github.com/Shiro32-Nexo32/Kirbir/releases/latest) y descarga **`Kirby.Island.Setup.2.0.0.exe`**.
+1. Ve a [**Releases**](https://github.com/Shiro32-Nexo32/Kirbir/releases/latest) y descarga **`Kirby.Island.Setup.3.0.0.exe`**.
 2. Ejecútalo *(si sale la pantalla azul de Windows SmartScreen, pulsa **Más información → Ejecutar de todas formas**)*.
 3. *(Opcional)* Si quieres ver notificaciones de Windows y el `%` exacto de descargas del navegador, instala **Python** (Kirby te da el enlace en la bienvenida).
 
