@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kirby Island — Tu escritorio. Tus reglas. Con Kirby.</title>
   <meta name="description" content="Kirby Island es una isla interactiva para Windows 10/11 con calendario, tareas, Spotify, notas rápidas, modos automáticos y control remoto desde el móvil por Wi-Fi." />
-  <meta property="og:title" content="Kirby Island v2.0 — Isla interactiva para Windows" />
+  <meta property="og:title" content="Kirby Island v3.0 — Isla interactiva para Windows" />
   <meta property="og:description" content="Calendario, tareas, Spotify, modos automáticos y Kirby Mobile en una isla siempre a mano." />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" href="assets/kirby-icon.png" />
@@ -20,7 +20,7 @@
     "name": "Kirby Island",
     "operatingSystem": "Windows 10, Windows 11",
     "applicationCategory": "UtilitiesApplication",
-    "softwareVersion": "2.0.0",
+    "softwareVersion": "3.0.0",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
   }
   </script>
@@ -33,12 +33,35 @@
       --text-muted: #6b2145;
       --accent: #c21867;
       --accent-hover: #a01254;
+      --linux: #7c3aed;
+      --linux-hover: #6d28d9;
+      --linux-soft: #f3e8ff;
       --border: #f0d8e5;
       --radius-card: 20px;
       --radius-btn: 10px;
       --radius-shot: 14px;
       --shadow-card: 0 10px 30px rgba(42, 10, 30, 0.06);
       --shadow-shot: 0 16px 40px rgba(42, 10, 30, 0.14);
+      --header-bg: rgba(255, 248, 252, 0.92);
+      --hero-bg: radial-gradient(ellipse 85% 75% at 50% 10%, #ffd6eb 0%, #fff8fc 75%);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #110910;
+      --surface: #1b1019;
+      --surface-soft: #271624;
+      --text: #fdf2f8;
+      --text-muted: #e5b8d0;
+      --accent: #ec4899;
+      --accent-hover: #db2777;
+      --linux: #a78bfa;
+      --linux-hover: #8b5cf6;
+      --linux-soft: rgba(167, 139, 250, 0.15);
+      --border: #3d2236;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --shadow-shot: 0 18px 44px rgba(0, 0, 0, 0.6);
+      --header-bg: rgba(17, 9, 16, 0.9);
+      --hero-bg: radial-gradient(ellipse 85% 75% at 50% 10%, #3b122b 0%, #110910 75%);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -63,7 +86,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(255, 248, 252, 0.92);
+      background: var(--header-bg);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
@@ -110,7 +133,7 @@
 
     /* HERO 2-COLUMN WITH SOFT PINK BACKGROUND */
     .hero-wrap {
-      background: radial-gradient(ellipse 85% 75% at 50% 10%, #ffd6eb 0%, #fff8fc 75%);
+      background: var(--hero-bg);
       padding: 56px 0 64px;
     }
     .hero {
@@ -155,7 +178,32 @@
       font-size: 15px;
       transition: background 0.15s ease, transform 0.15s ease;
     }
-    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(194, 24, 103, 0.24); }
+    .btn-linux {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--linux);
+      color: #fff;
+      text-decoration: none;
+      padding: 13px 20px;
+      border-radius: var(--radius-btn);
+      font-weight: 700;
+      font-size: 14.5px;
+      transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-linux:hover { background: var(--linux-hover); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(124, 58, 237, 0.25); }
+    .linux-badge {
+      display: inline-block;
+      background: var(--linux-soft);
+      color: var(--linux);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 4px;
+    }
     .btn-secondary {
       display: inline-flex;
       align-items: center;
@@ -187,8 +235,15 @@
       border-radius: var(--radius-shot);
       padding: 8px;
       box-shadow: var(--shadow-shot);
+      overflow: hidden;
     }
-    .shot-frame img { width: 100%; height: auto; display: block; border-radius: 10px; }
+    .shot-frame img { width: 100%; height: auto; display: block; border-radius: 10px; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    .shot-frame:hover img { transform: scale(1.02); }
+    .eyebrow img { width: 18px; height: 18px; image-rendering: pixelated; animation: kirbyHop 2.4s ease-in-out infinite; }
+    @keyframes kirbyHop {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
     .pill-caption {
       display: flex;
       align-items: center;
@@ -221,7 +276,9 @@
       border-left: 4px solid var(--accent);
       border-radius: 12px;
       padding: 14px 16px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+    .anno-item:hover { transform: translateX(4px); box-shadow: var(--shadow-card); }
     .anno-item h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
     .anno-item p { font-size: 14px; color: var(--text-muted); }
 
@@ -257,6 +314,35 @@
       gap: 24px;
       margin-top: 28px;
     }
+    .mobile-showcase {
+      margin-top: 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .mobile-phones {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 240px;
+      margin: 0 auto;
+      background: #0d0d11;
+      border: 3px solid #2a0a1e;
+      border-radius: 24px;
+      padding: 7px;
+      box-shadow: var(--shadow-shot);
+    }
+    .phone-frame img { width: 100%; height: auto; border-radius: 18px; display: block; }
     .clean-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -266,7 +352,9 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
     }
+    .clean-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(42, 10, 30, 0.1); }
     .clean-card h3 { font-size: 20px; font-weight: 700; }
     .clean-card p { font-size: 14.5px; color: var(--text-muted); }
 
@@ -325,9 +413,10 @@
     footer a { color: var(--accent); font-weight: 600; text-decoration: none; }
 
     /* SUBTLE PROGRESSIVE REVEAL (VISIBLE EVEN WITHOUT JS) */
-    html.js-ready .slide-left { opacity: 0; transform: translateX(-28px); transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
-    html.js-ready .slide-right { opacity: 0; transform: translateX(28px); transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
-    html.js-ready .is-visible { opacity: 1; transform: translateX(0); }
+    html.js-ready .slide-left { opacity: 0; transform: translateX(-34px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    html.js-ready .slide-right { opacity: 0; transform: translateX(34px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    html.js-ready .slide-up { opacity: 0; transform: translateY(26px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    html.js-ready .is-visible { opacity: 1; transform: translate(0, 0); }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -335,13 +424,96 @@
         animation: none !important;
         transition: none !important;
       }
-      html.js-ready .slide-left, html.js-ready .slide-right { opacity: 1 !important; transform: none !important; }
+      html.js-ready .slide-left, html.js-ready .slide-right, html.js-ready .slide-up { opacity: 1 !important; transform: none !important; }
     }
 
     @media (max-width: 860px) {
-      .hero, .today-layout, .split-2, .dual-cards, .trust-grid { grid-template-columns: 1fr; }
+      .hero, .today-layout, .split-2, .dual-cards, .mobile-showcase, .trust-grid { grid-template-columns: 1fr; }
       .nav-links a:not(.nav-dl) { display: none; }
     }
+
+    /* KO-FI MONSTER MODAL */
+    .kofi-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 8, 16, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 200;
+    }
+    .kofi-backdrop.open { display: flex; }
+    .kofi-modal {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border: 2px solid #f7bfd8;
+      border-radius: 26px;
+      padding: 30px 26px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(157, 23, 77, 0.28);
+      animation: kofiPop 0.24s cubic-bezier(0.22, 1.15, 0.36, 1) both;
+    }
+    @keyframes kofiPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .kofi-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #fff5fa;
+      color: var(--text-muted);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .kofi-close:hover { background: #fce7f3; color: var(--text); }
+    .kofi-kirby { width: 58px; height: 58px; image-rendering: pixelated; margin: 0 auto 10px; display: block; }
+    .kofi-modal h3 { font-size: 21px; font-weight: 800; line-height: 1.2; margin-bottom: 8px; }
+    .kofi-modal p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
+    .kofi-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ff5e5b, var(--accent));
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      text-decoration: none;
+      box-shadow: 0 10px 24px rgba(219, 39, 119, 0.28);
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .kofi-btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+    .kofi-note { margin-top: 12px; font-size: 12px; color: var(--text-muted); }
+    .theme-toggle {
+      appearance: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: var(--radius-btn);
+      cursor: pointer;
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
   </style>
   <script>document.documentElement.classList.add('js-ready');</script>
 </head>
@@ -358,7 +530,8 @@
         <a href="#control">Media y Móvil</a>
         <a href="#instalar">Instalación</a>
         <a href="#faq">FAQ</a>
-        <a class="nav-dl" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">Descargar v2.0</a>
+        <button class="theme-toggle" id="theme-toggle" type="button">Modo claro</button>
+        <a class="nav-dl" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v3.0.0/Kirby.Island.Setup.3.0.0.exe">Descargar v3.0</a>
       </nav>
     </div>
   </header>
@@ -369,17 +542,17 @@
         <div>
           <div class="eyebrow">
             <img src="assets/kirby-idle.gif" alt="" width="18" height="18" />
-            <span>WINDOWS 10 / 11 · V2.0.0</span>
+            <span>WINDOWS 10 / 11 · V3.0.0</span>
           </div>
           <h1>Tu escritorio. Tus reglas. <span>Con Kirby.</span></h1>
           <p class="hero-lead">
             Calendario real, tareas, Spotify, notas rápidas y controles del sistema en una isla interactiva siempre a mano en la parte superior de tu pantalla.
           </p>
           <div class="cta-group">
-            <a class="btn-primary" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v2.0.0/Kirby.Island.Setup.2.0.0.exe">Descargar para Windows (.exe)</a>
-            <a class="btn-secondary" href="#instalar">Requisitos y verificación</a>
+            <a class="btn-primary" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/download/v3.0.0/Kirby.Island.Setup.3.0.0.exe">Descargar Windows (.exe)</a>
+            <a class="btn-linux" href="https://github.com/Shiro32-Nexo32/Kirbir/releases/tag/linux-v2.0.0" target="_blank">🐧 Linux / Ubuntu (.deb · .AppImage)</a>
           </div>
-          <div class="hero-meta">Gratis · Código abierto · Sin cuentas obligatorias · ~96 MB</div>
+          <div class="hero-meta">Gratis · Código abierto · Windows 10/11 &amp; Ubuntu/Linux · Sin cuentas obligatorias</div>
         </div>
 
         <div class="hero-showcase">
@@ -461,31 +634,54 @@
             <div class="shot-frame">
               <img src="assets/shot-ajustes.png" alt="Panel de Ajustes, Portátil y Kirby Mobile" width="900" height="310" loading="lazy" decoding="async" />
             </div>
-            <h3>Portátil, Ajustes y Kirby Mobile</h3>
-            <p>En portátil, optimiza el rendimiento enchufado y al desenchufar baja el brillo y pausa funciones pesadas. Además, controla audio por app, ventanas y archivos desde el móvil.</p>
+            <h3>Portátil, Ajustes y Personalización</h3>
+            <p>Elige tema Neón, Cristal o Liquid, personaliza los sprites y sonidos de Kirby, y activa el Modo Portátil para que al desenchufar baje el brillo y ahorre batería real.</p>
           </article>
+        </div>
+
+        <div class="mobile-showcase">
+          <div class="slide-left">
+            <h3>Control Kirby: controla tu PC desde el móvil sin instalar nada</h3>
+            <p style="color:var(--text-muted);margin-top:8px">
+              Escanea el código QR desde Modos o Ajustes y se abre la web privada <strong>Control Kirby</strong> en tu Wi-Fi local, con navegación inferior de 4 pestañas. Cero servidores externos ni cuentas.
+            </p>
+            <ul class="bullet-clean">
+              <li><strong>Audio:</strong> volumen general, volumen individual por cada app, mute de micro y cambio rápido entre cascos y altavoces.</li>
+              <li><strong>Apps y Ventanas:</strong> abre programas, tráelos al frente, mándalos atrás o muévelos entre monitores; además de modos, suspender o apagar el PC.</li>
+              <li><strong>Navegador y Presentaciones:</strong> buscador web con enlaces clicables, atajos de YouTube (pantalla completa <code>F</code>, play, -10s/+10s), <strong>Control de Presentaciones</strong> (<code>◀</code> / <code>▶</code>, <code>F5</code>, pantalla negra <code>B</code>) y vista en vivo de pantallas.</li>
+              <li><strong>Docs (PC ↔ Móvil):</strong> pásate archivos bidireccionales, exporta Notas Rápidas directo al móvil y usa cola offline si el PC está apagado.</li>
+            </ul>
+          </div>
+          <div class="mobile-phones slide-right">
+            <div class="phone-frame">
+              <img src="assets/shot-mobile-audio.png" alt="Control Kirby Mobile - Pestaña Audio" width="1024" height="824" loading="lazy" decoding="async" />
+            </div>
+            <div class="phone-frame">
+              <img src="assets/shot-mobile.png" alt="Control Kirby Mobile - Pestaña Navegador y Presentaciones" width="994" height="961" loading="lazy" decoding="async" />
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <section id="instalar" class="section">
       <div class="container">
-        <div class="sec-head">
+        <div class="sec-head slide-up">
           <h2>Instalación, seguridad y privacidad</h2>
           <p>Transparencia total antes de descargar un ejecutable en tu ordenador.</p>
         </div>
         <div class="trust-grid">
-          <div class="trust-box">
+          <div class="trust-box slide-left">
             <h3>Requisitos e instalación</h3>
             <ul>
-              <li><strong>Sistema:</strong> Windows 10 o Windows 11 (64-bit).</li>
-              <li><strong>Instalador:</strong> Descarga solo <span class="mono">Kirby.Island.Setup.2.0.0.exe</span> (~96 MB). No necesitas Node ni Git.</li>
-              <li><strong>Python (opcional):</strong> Habilita la lectura de notificaciones de Windows y el porcentaje exacto de descargas del navegador. Sin Python, Kirby funciona con normalidad.</li>
+              <li><strong>Windows 10 / 11 (64-bit):</strong> Descarga solo <span class="mono">Kirby.Island.Setup.3.0.0.exe</span> (~96 MB). No necesitas Node ni Git.</li>
+              <li><span class="linux-badge">LINUX</span> <strong>Ubuntu / Linux (64-bit):</strong> Descarga <span class="mono">.deb</span> o <span class="mono">.AppImage</span> desde <a href="https://github.com/Shiro32-Nexo32/Kirbir/releases/tag/linux-v2.0.0" style="color:var(--linux);font-weight:700">Releases Linux</a>. Recomendado: <span class="mono">sudo apt install playerctl wmctrl xdotool brightnessctl</span>.</li>
+              <li><strong>Python (opcional en Windows):</strong> Habilita la lectura de notificaciones de Windows y el porcentaje exacto de descargas del navegador.</li>
               <li><strong>Primera apertura:</strong> Kirby incluye un asistente inicial para elegir Sobremesa o Portátil y un tour guiado por cada pestaña.</li>
             </ul>
           </div>
 
-          <div class="trust-box">
+          <div class="trust-box slide-right">
             <h3>Aviso SmartScreen, SHA-256 y privacidad</h3>
             <p>
               Al ser un proyecto independiente sin certificado comercial de firma digital de pago, Windows SmartScreen puede mostrar un aviso preventivo la primera vez mientras el archivo gana reputación.
@@ -494,7 +690,7 @@
               <strong>Privacidad:</strong> Tus notas, portapapeles y configuración se guardan localmente en tu PC (<span class="mono">%APPDATA%\kirby-island</span>). Sin telemetría ni servidores externos.
             </p>
             <div class="hash-box">
-              SHA-256 (v2.0.0): aa36101ac2f799e00818042031223c39ed150975ef9dd8d3859e950cf241c6d4
+              SHA-256 (v3.0.0): verificable directamente en GitHub Releases (latest.yml / assets de v3.0.0)
             </div>
           </div>
         </div>
@@ -506,7 +702,7 @@
         <div class="sec-head">
           <h2>Preguntas frecuentes</h2>
         </div>
-        <div class="faq-list">
+        <div class="faq-list slide-up">
           <details>
             <summary>¿Necesito conectar Google Calendar para usar la agenda?</summary>
             <p>No. La agenda y las tareas funcionan 100% en local dentro de Kirby. Conectar Google Calendar mediante OAuth2 es totalmente opcional.</p>
@@ -521,7 +717,7 @@
           </details>
           <details>
             <summary>¿Cómo puedo verificar que el .exe no ha sido modificado?</summary>
-            <p>Puedes comprobar la suma SHA-256 en PowerShell con <span class="mono">Get-FileHash .\Kirby.Island.Setup.2.0.0.exe</span> o revisar todo el código fuente público en GitHub.</p>
+            <p>Puedes comprobar la suma SHA-256 en PowerShell con <span class="mono">Get-FileHash .\Kirby.Island.Setup.3.0.0.exe</span> o revisar todo el código fuente público en GitHub.</p>
           </details>
         </div>
       </div>
@@ -529,8 +725,19 @@
   </main>
 
   <footer>
-    Kirby Island v2.0.0 · Licencia MIT · <a href="https://github.com/Shiro32-Nexo32/Kirbir" target="_blank">Código fuente en GitHub</a> · <a href="https://github.com/Shiro32-Nexo32/Kirbir/releases" target="_blank">Releases</a>
+    Kirby Island v3.0.0 · Licencia MIT · <a href="https://github.com/Shiro32-Nexo32/Kirbir" target="_blank">Código fuente en GitHub</a> · <a href="https://github.com/Shiro32-Nexo32/Kirbir/releases" target="_blank">Releases</a> · <a href="https://ko-fi.com/shiro32" target="_blank" rel="noopener">Invítame a una Monster ☕</a>
   </footer>
+
+  <div id="kofi-modal-backdrop" class="kofi-backdrop" role="dialog" aria-modal="true" aria-labelledby="kofi-title">
+    <div class="kofi-modal">
+      <button id="kofi-close-btn" class="kofi-close" aria-label="Cerrar y descargar">✕</button>
+      <img class="kofi-kirby" src="assets/kirby-chill.gif" alt="Kirby" />
+      <h3 id="kofi-title">¿Me regalarías una Monster a cambio de este software? 🥤</h3>
+      <p>Kirby Island es 100% gratis, sin anuncios ni cuentas. Si te ayuda en tu día a día, una Monster me da energía para seguir mejorándolo.</p>
+      <a id="kofi-donate-link" class="kofi-btn" href="https://ko-fi.com/shiro32" target="_blank" rel="noopener">⚡ Regalar una Monster en Ko-fi</a>
+      <div class="kofi-note">Si cierras en la ✕ se iniciará tu descarga igualmente.</div>
+    </div>
+  </div>
 
   <script>
     const observer = new IntersectionObserver((entries) => {
@@ -541,7 +748,63 @@
         }
       });
     }, { threshold: 0.12 });
-    document.querySelectorAll('.slide-left, .slide-right').forEach((el) => observer.observe(el));
+    document.querySelectorAll('.slide-left, .slide-right, .slide-up').forEach((el) => observer.observe(el));
+
+    // Pre-download Ko-fi Monster modal (closing with X proceeds with download)
+    let pendingDownloadUrl = '';
+    let pendingDownloadNewTab = false;
+    const kofiBackdrop = document.getElementById('kofi-modal-backdrop');
+    const kofiCloseBtn = document.getElementById('kofi-close-btn');
+    const kofiDonateLink = document.getElementById('kofi-donate-link');
+
+    function triggerPendingDownload() {
+      if (!pendingDownloadUrl) return;
+      const url = pendingDownloadUrl;
+      const newTab = pendingDownloadNewTab;
+      pendingDownloadUrl = '';
+      pendingDownloadNewTab = false;
+      kofiBackdrop.classList.remove('open');
+      if (newTab) {
+        window.open(url, '_blank', 'noopener');
+      } else {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+    }
+
+    document.querySelectorAll('.nav-dl, .btn-primary, .btn-linux').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const href = btn.getAttribute('href');
+        if (!href) return;
+        e.preventDefault();
+        pendingDownloadUrl = href;
+        pendingDownloadNewTab = btn.getAttribute('target') === '_blank';
+        kofiBackdrop.classList.add('open');
+      });
+    });
+
+    kofiCloseBtn.addEventListener('click', triggerPendingDownload);
+    kofiDonateLink.addEventListener('click', () => {
+      setTimeout(triggerPendingDownload, 450);
+    });
+
+    const themeBtn = document.getElementById('theme-toggle');
+    const applyTheme = (t) => {
+      document.documentElement.setAttribute('data-theme', t);
+      if (themeBtn) themeBtn.textContent = t === 'dark' ? 'Modo claro' : 'Modo oscuro';
+    };
+    applyTheme(localStorage.getItem('kirbir_theme') || 'dark');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('kirbir_theme', next);
+        applyTheme(next);
+      });
+    }
   </script>
 </body>
 </html>

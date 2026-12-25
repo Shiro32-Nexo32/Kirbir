@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Notificaciones y Apps sin uso · Kirby Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="popup-base.css" />
+  <style>
+    html, body { height: 100%; }
+    body {
+      padding: 18px 20px 14px;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 5px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      padding: 4px;
+      border-radius: var(--r-md);
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      flex: 1;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--r-sm);
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background var(--t-fast) ease, color var(--t-fast) ease;
+    }
+    .tab-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .tab-panel.active { display: flex; }
+
+    .card { flex-shrink: 0; padding: 12px 14px; gap: 10px; }
+    .card.grow { flex: 1; min-height: 0; overflow: hidden; }
+
+    .mode-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mode-chip {
+      cursor: pointer;
+      border: 1px solid var(--border-default);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border-radius: var(--r-sm);
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background var(--t-fast) ease, border-color var(--t-fast) ease, color var(--t-fast) ease;
+    }
+    .mode-chip:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .mode-chip.active {
+      color: #ffffff;
+      border-color: var(--chip-color, var(--accent));
+      background: color-mix(in srgb, var(--chip-color, var(--accent)) 18%, var(--bg-elevated));
+    }
+    .mode-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--chip-color, var(--accent)); }
+
+    .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
+    .toolbar input[type="text"] { flex: 1; min-width: 120px; }
+
+    .filter-chips { display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
+    .chip-btn {
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border-radius: var(--r-sm);
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .chip-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .chip-btn.active { background: var(--bg-active); color: var(--text-primary); border-color: var(--border-strong); }
+
+    .app-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 2px;
+    }
+    .app-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-sm);
+      padding: 7px 10px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+    .app-row:hover { border-color: var(--border-default); }
+    .app-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .app-name-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .app-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .app-proc { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
+    .app-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1.5px 6px;
+      border-radius: var(--r-xs);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .badge.live { background: var(--info-soft); color: #7dd3fc; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.muted { background: var(--danger-soft); color: var(--danger); }
+    .badge.warn { background: var(--warn-soft); color: #fcd34d; }
+
+    .state-toggle {
+      cursor: pointer;
+      border: 1px solid var(--ok-border);
+      border-radius: var(--r-sm);
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .state-toggle.is-off {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+    .state-toggle.is-neutral {
+      background: var(--bg-hover);
+      border-color: var(--border-default);
+      color: var(--text-secondary);
+    }
+
+    .tri-group {
+      display: inline-flex;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: var(--r-sm);
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .tri-btn {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tri-btn:hover { color: var(--text-primary); }
+    .tri-btn.active { background: var(--bg-active); color: var(--text-primary); }
+    .tri-btn.active.allow { background: var(--ok-soft); color: var(--ok); }
+    .tri-btn.active.ignore { background: var(--danger-soft); color: var(--danger); }
+
+    .preview-list { display: flex; flex-direction: column; gap: 4px; max-height: 126px; overflow-y: auto; }
+    .preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-sm);
+      padding: 6px 9px;
+      font-size: 11.5px;
+      min-width: 0;
+    }
+    .preview-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preview-app { font-weight: 700; color: var(--accent); margin-right: 5px; }
+    .preview-sub { color: var(--text-secondary); }
+
+    .empty-msg { padding: 18px 10px; text-align: center; font-size: 12px; color: var(--text-secondary); }
+  </style>
+</head>
+<body data-popup-code="NTF" data-popup-title="Notificaciones y Apps sin uso">
+  <div class="head">
+    <div>
+      <h2><i data-icon="bell" data-size="18"></i>Notificaciones y Apps sin uso</h2>
+      <div class="head-sub">Activa recordatorios, elige qué apps avisar y personalízalo por modo</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="idle"><i data-icon="clock" data-size="13"></i>Apps sin uso</button>
+    <button class="tab-btn" data-tab="modes"><i data-icon="bolt" data-size="13"></i>Por modo</button>
+    <button class="tab-btn" data-tab="windows"><i data-icon="bell" data-size="13"></i>Windows</button>
+  </div>
+
+  <!-- TAB 1: GLOBAL IDLE APPS -->
+  <section id="panel-idle" class="tab-panel active">
+    <div class="card">
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Avisar de apps que llevo tiempo sin usar</span>
+          <span class="toggle-desc">Si lo desactivas, no avisará de forma global (puedes activarlo solo en modos concretos).</span>
+        </div>
+        <label class="switch"><input id="idle-enabled" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <span class="lbl">Tiempo sin usar antes de avisar (min)</span>
+          <input id="idle-minutes" type="number" min="1" max="720" />
+        </div>
+        <div class="field">
+          <span class="lbl">RAM mínima para avisar (MB)</span>
+          <input id="idle-min-ram" type="number" min="0" max="8192" />
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">Criterio global de aplicaciones</span>
+        <div class="seg-row" id="idle-filter-mode">
+          <button class="seg-btn" data-val="blacklist">Avisar todas menos silenciadas</button>
+          <button class="seg-btn" data-val="allowlist">Solo las apps marcadas</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card grow">
+      <div class="card-title-row">
+        <span class="card-title">Reglas globales por app</span>
+        <span id="idle-summary" class="hint"></span>
+      </div>
+      <div class="toolbar">
+        <input id="idle-search" type="text" placeholder="Buscar app o proceso (ej: Discord, Opera, Steam...)" />
+        <input id="idle-manual-input" type="text" placeholder="Nombre exacto" style="max-width:140px" />
+        <button id="idle-manual-add" class="pill-btn small">+ Añadir</button>
+      </div>
+      <div class="filter-chips" id="idle-chips">
+        <button class="chip-btn active" data-chip="relevant">Abiertas + con regla</button>
+        <button class="chip-btn" data-chip="running">Abiertas ahora</button>
+        <button class="chip-btn" data-chip="configured">Con regla</button>
+        <button class="chip-btn" data-chip="all">Todas instaladas</button>
+      </div>
+      <div id="idle-app-list" class="app-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PER-MODE OVERRIDES -->
+  <section id="panel-modes" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Elige un modo para personalizar sus avisos</div>
+      <div id="modes-selector" class="mode-pills"></div>
+      <div class="field" style="margin-top:2px">
+        <span id="mode-policy-lbl" class="lbl">Avisos de apps sin uso en este modo</span>
+        <div class="seg-row" id="mode-policy-group">
+          <button class="seg-btn" data-val="inherit">Igual que global</button>
+          <button class="seg-btn" data-val="on">Activado siempre</button>
+          <button class="seg-btn" data-val="off">Desactivado en este modo</button>
+        </div>
+        <span id="mode-policy-hint" class="hint"></span>
+      </div>
+    </div>
+
+    <div class="card grow">
+      <div class="card-title-row">
+        <span id="mode-apps-title" class="card-title">Excepciones por app en este modo</span>
+        <span id="mode-apps-summary" class="hint"></span>
+      </div>
+      <div class="toolbar">
+        <input id="mode-search" type="text" placeholder="Buscar app para silenciar o recordar en este modo..." />
+        <input id="mode-manual-input" type="text" placeholder="Nombre exacto" style="max-width:140px" />
+        <button id="mode-manual-add" class="pill-btn small">+ Añadir</button>
+      </div>
+      <div class="filter-chips" id="mode-chips">
+        <button class="chip-btn active" data-chip="relevant">Abiertas + con regla</button>
+        <button class="chip-btn" data-chip="override">Solo con excepción aquí</button>
+        <button class="chip-btn" data-chip="all">Todas instaladas</button>
+      </div>
+      <div id="mode-app-list" class="app-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: WINDOWS TOAST NOTIFICATIONS -->
+  <section id="panel-windows" class="tab-panel">
+    <div class="card">
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <span class="toggle-name">Mostrar notificaciones de Windows en Kirby</span>
+          <span id="win-meta-desc" class="toggle-desc">Lee las notificaciones recientes del Centro de notificaciones (WhatsApp, Discord, Seguridad...).</span>
+        </div>
+        <label class="switch"><input id="win-enabled" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span id="win-status-badge" class="hint">Comprobando...</span>
+        <div style="display:flex;gap:6px">
+          <button id="btn-win-refresh" class="pill-btn small">↻ Refrescar ahora</button>
+          <button id="btn-win-clear" class="pill-btn small danger">Limpiar todas</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title-row">
+        <span class="card-title">Últimas detectadas</span>
+        <span id="win-preview-count" class="hint"></span>
+      </div>
+      <div id="win-preview-list" class="preview-list"></div>
+    </div>
+
+    <div class="card grow">
+      <div class="card-title-row">
+        <span class="card-title">Silenciar apps en notificaciones de Windows</span>
+        <span id="win-muted-count" class="hint"></span>
+      </div>
+      <div class="toolbar">
+        <input id="win-manual-input" type="text" placeholder="Añadir app a silenciar (ej: NVIDIA, Chatterino...)" />
+        <button id="win-manual-add" class="pill-btn small">+ Silenciar</button>
+      </div>
+      <div id="win-app-list" class="app-list"></div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <span id="status-msg" class="status-msg"></span>
+    <div style="display:flex;gap:8px">
+      <button class="pill-btn" onclick="window.close()">Cerrar</button>
+      <button id="btn-save" class="pill-btn accent">Guardar cambios</button>
+    </div>
+  </div>
+
+  <script src="icons.js"></script>
+  <script>
+    let draft = null;
+    let runningProcesses = [];
+    let installedApps = [];
+    let seenWinApps = [];
+    let winNotifsPreview = [];
+    let winNotifsMeta = { ok: true, error: '', count: 0 };
+    let activeTab = 'idle';
+    let selectedModeId = '';
+    let idleChip = 'relevant';
+    let modeChip = 'relevant';
+    let dirty = false;
+
+    const aliasMap = new Map();
+
+    function norm(val) {
+      return String(val || '').trim().toLowerCase().replace(/\.exe$/i, '');
+    }
+
+    function rebuildAliases() {
+      aliasMap.clear();
+      for (const a of installedApps) {
+        const nk = norm(a.name);
+        const pk = norm(a.process);
+        if (nk && pk) {
+          if (!aliasMap.has(nk)) aliasMap.set(nk, new Set());
+          if (!aliasMap.has(pk)) aliasMap.set(pk, new Set());
+          aliasMap.get(nk).add(pk);
+          aliasMap.get(pk).add(nk);
+        }
+      }
+    }
+
+    function keySet(val) {
+      const k = norm(val);
+      const out = new Set();
+      if (!k) return out;
+      out.add(k);
+      const mapped = aliasMap.get(k);
+      if (mapped) mapped.forEach((m) => out.add(m));
+      return out;
+    }
+
+    function listHas(list, name) {
+      const target = keySet(name);
+      return (list || []).some((entry) => {
+        const ek = keySet(entry);
+        for (const x of ek) {
+          if (target.has(x)) return true;
+        }
+        return false;
+      });
+    }
+
+    function removeFromList(list, name) {
+      const target = keySet(name);
+      return (list || []).filter((entry) => {
+        const ek = keySet(entry);
+        for (const x of ek) {
+          if (target.has(x)) return false;
+        }
+        return true;
+      });
+    }
+
+    function addToList(list, name) {
+      const clean = String(name || '').trim();
+      if (!clean) return list || [];
+      if (listHas(list, clean)) return list || [];
+      return [...(list || []), clean];
+    }
+
+    function markDirty() {
+      dirty = true;
+      const el = document.getElementById('status-msg');
+      el.className = 'status-msg dirty';
+      el.textContent = 'Cambios sin guardar';
+    }
+
+    function showStatus(msg, cls = '') {
+      const el = document.getElementById('status-msg');
+      el.className = `status-msg ${cls}`.trim();
+      el.textContent = msg;
+      if (cls !== 'err') {
+        setTimeout(() => {
+          if (el.textContent === msg) el.textContent = '';
+        }, 2800);
+      }
+    }
+
+    function setActiveTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${tab}`));
+      if (tab === 'idle') renderIdleList();
+      else if (tab === 'modes') renderModesTab();
+      else if (tab === 'windows') renderWindowsTab();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.onclick = () => setActiveTab(btn.dataset.tab);
+    });
+
+    // Build unified catalog of apps (running + configured + installed)
+    function buildAppCatalog(extraNames = []) {
+      const byKey = new Map();
+      const upsert = (id, display, processName, info = {}) => {
+        const k = norm(id || processName || display);
+        if (!k) return;
+        const existing = byKey.get(k);
+        if (!existing) {
+          byKey.set(k, {
+            key: k,
+            saveName: id || processName || display,
+            display: display || id || processName,
+            process: processName || id || display,
+            running: Boolean(info.running),
+            ramMb: info.ramMb || 0,
+            idleMinutes: info.idleMinutes ?? null
+          });
+        } else {
+          if (info.running) {
+            existing.running = true;
+            existing.ramMb = Math.max(existing.ramMb, info.ramMb || 0);
+            existing.idleMinutes = info.idleMinutes ?? existing.idleMinutes;
+          }
+          if (info.preferDisplay && display) existing.display = display;
+        }
+      };
+
+      // Running processes first (most useful)
+      for (const p of runningProcesses) {
+        upsert(p.name, p.name, p.name, { running: true, ramMb: p.ramMb, idleMinutes: p.idleMinutes });
+      }
+      // Installed apps (link display name to matching running process if any)
+      for (const a of installedApps) {
+        const pKey = norm(a.process);
+        if (byKey.has(pKey)) {
+          const item = byKey.get(pKey);
+          if (norm(item.display) === pKey && a.name && norm(a.name) !== pKey) {
+            item.display = a.name;
+          }
+        } else {
+          const saveName = (a.process && norm(a.process) !== norm(a.name)) ? a.process : a.name;
+          upsert(saveName, a.name, a.process || a.name);
+        }
+      }
+      // Any manually configured or mode-referenced names
+      for (const nm of extraNames) {
+        const keys = keySet(nm);
+        let found = false;
+        for (const k of keys) {
+          if (byKey.has(k)) { found = true; break; }
+        }
+        if (!found) upsert(nm, nm, nm);
+      }
+
+      return Array.from(byKey.values()).sort((a, b) => {
+        if (a.running !== b.running) return a.running ? -1 : 1;
+        if (a.running && b.ramMb !== a.ramMb) return b.ramMb - a.ramMb;
+        return a.display.localeCompare(b.display);
+      });
+    }
+
+    function getGlobalEffectiveNotify(saveName) {
+      if (draft.settings.idleFilterMode === 'allowlist') {
+        return listHas(draft.settings.idleAllowedApps, saveName);
+      }
+      return !listHas(draft.settings.idleIgnoredApps, saveName);
+    }
+
+    function getModeOverrideBadges(saveName) {
+      const out = [];
+      for (const m of draft.modes) {
+        if (listHas(m.idleIgnoredApps, saveName)) {
+          out.push({ text: `${m.emoji} ${m.name}: 🔕`, cls: 'muted' });
+        } else if (listHas(m.idleAllowedApps, saveName)) {
+          out.push({ text: `${m.emoji} ${m.name}: 🔔`, cls: 'ok' });
+        }
+      }
+      return out;
+    }
+
+    function renderIdleControls() {
+      document.getElementById('idle-enabled').checked = Boolean(draft.settings.idleNotifyEnabled);
+      document.getElementById('idle-minutes').value = draft.settings.idleMinutes || 60;
+      document.getElementById('idle-min-ram').value = draft.settings.idleMinRamMb ?? 40;
+      document.querySelectorAll('#idle-filter-mode .seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.val === draft.settings.idleFilterMode);
+      });
+    }
+
+    function renderIdleList() {
+      const listEl = document.getElementById('idle-app-list');
+      listEl.innerHTML = '';
+      const q = (document.getElementById('idle-search').value || '').trim().toLowerCase();
+      const extra = [
+        ...draft.settings.idleIgnoredApps,
+        ...draft.settings.idleAllowedApps,
+        ...draft.modes.flatMap((m) => [...(m.idleIgnoredApps || []), ...(m.idleAllowedApps || [])])
+      ];
+      const catalog = buildAppCatalog(extra);
+      const isAllow = draft.settings.idleFilterMode === 'allowlist';
+
+      const countEl = document.getElementById('idle-summary');
+      const ruleCount = isAllow ? draft.settings.idleAllowedApps.length : draft.settings.idleIgnoredApps.length;
+      countEl.textContent = isAllow
+        ? `${ruleCount} marcadas para avisar`
+        : `${ruleCount} silenciadas`;
+
+      const filtered = catalog.filter((item) => {
+        const hasRule = isAllow
+          ? listHas(draft.settings.idleAllowedApps, item.saveName)
+          : listHas(draft.settings.idleIgnoredApps, item.saveName);
+        if (q) {
+          const hit = item.display.toLowerCase().includes(q) || item.process.toLowerCase().includes(q) || item.saveName.toLowerCase().includes(q);
+          if (!hit) return false;
+        } else {
+          if (idleChip === 'running' && !item.running) return false;
+          if (idleChip === 'configured' && !hasRule) return false;
+          if (idleChip === 'relevant' && !item.running && !hasRule) return false;
+        }
+        return true;
+      }).slice(0, 120);
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-msg';
+        empty.textContent = q
+          ? 'No hay coincidencias. Usa "+ Añadir" para crear la regla manualmente.'
+          : 'No hay apps en este filtro. Cambia a "Todas instaladas" o añade una arriba.';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      for (const item of filtered) {
+        const row = document.createElement('div');
+        row.className = 'app-row';
+
+        const meta = document.createElement('div');
+        meta.className = 'app-meta';
+
+        const nameLine = document.createElement('div');
+        nameLine.className = 'app-name-line';
+        const nm = document.createElement('span');
+        nm.className = 'app-name';
+        nm.textContent = item.display;
+        nameLine.appendChild(nm);
+        if (norm(item.display) !== norm(item.process)) {
+          const pr = document.createElement('span');
+          pr.className = 'app-proc';
+          pr.textContent = `(${item.process})`;
+          nameLine.appendChild(pr);
+        }
+        meta.appendChild(nameLine);
+
+        const badges = document.createElement('div');
+        badges.className = 'app-badges';
+        if (item.running) {
+          const b = document.createElement('span');
+          b.className = 'badge live';
+          b.textContent = `Abierta · ${item.ramMb} MB · ${item.idleMinutes || 0}m sin uso`;
+          badges.appendChild(b);
+        }
+        for (const ov of getModeOverrideBadges(item.saveName).slice(0, 3)) {
+          const b = document.createElement('span');
+          b.className = `badge ${ov.cls}`;
+          b.textContent = ov.text;
+          badges.appendChild(b);
+        }
+        if (badges.childElementCount > 0) meta.appendChild(badges);
+
+        const toggle = document.createElement('button');
+        const notifyOn = getGlobalEffectiveNotify(item.saveName);
+        if (isAllow) {
+          toggle.className = `state-toggle ${notifyOn ? '' : 'is-neutral'}`;
+          toggle.textContent = notifyOn ? 'Avisar' : 'No avisar';
+          toggle.onclick = () => {
+            if (notifyOn) {
+              draft.settings.idleAllowedApps = removeFromList(draft.settings.idleAllowedApps, item.saveName);
+            } else {
+              draft.settings.idleAllowedApps = addToList(draft.settings.idleAllowedApps, item.saveName);
+              draft.settings.idleIgnoredApps = removeFromList(draft.settings.idleIgnoredApps, item.saveName);
+            }
+            markDirty();
+            renderIdleList();
+          };
+        } else {
+          toggle.className = `state-toggle ${notifyOn ? '' : 'is-off'}`;
+          toggle.textContent = notifyOn ? 'Avisar' : 'No recordar';
+          toggle.onclick = () => {
+            if (notifyOn) {
+              draft.settings.idleIgnoredApps = addToList(draft.settings.idleIgnoredApps, item.saveName);
+              draft.settings.idleAllowedApps = removeFromList(draft.settings.idleAllowedApps, item.saveName);
+            } else {
+              draft.settings.idleIgnoredApps = removeFromList(draft.settings.idleIgnoredApps, item.saveName);
+            }
+            markDirty();
+            renderIdleList();
+          };
+        }
+
+        row.append(meta, toggle);
+        listEl.appendChild(row);
+      }
+    }
+
+    function getSelectedMode() {
+      return draft.modes.find((m) => m.id === selectedModeId) || draft.modes[0] || null;
+    }
+
+    function renderModesTab() {
+      const selBox = document.getElementById('modes-selector');
+      selBox.innerHTML = '';
+      const mode = getSelectedMode();
+      if (!mode) return;
+      selectedModeId = mode.id;
+
+      for (const m of draft.modes) {
+        const chip = document.createElement('button');
+        chip.className = `mode-chip ${m.id === mode.id ? 'active' : ''}`;
+        chip.style.setProperty('--chip-color', m.color || '#df07b7');
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        const lbl = document.createElement('span');
+        lbl.textContent = `${m.emoji || '⚡'} ${m.name}`;
+        chip.append(dot, lbl);
+        const ovCount = (m.idleIgnoredApps?.length || 0) + (m.idleAllowedApps?.length || 0);
+        if (m.idleNotifyMode !== 'inherit' || ovCount > 0) {
+          const cnt = document.createElement('span');
+          cnt.className = 'badge';
+          cnt.style.fontSize = '9.5px';
+          cnt.textContent = m.idleNotifyMode === 'off' ? 'OFF' : (ovCount > 0 ? String(ovCount) : 'ON');
+          chip.appendChild(cnt);
+        }
+        chip.onclick = () => {
+          selectedModeId = m.id;
+          renderModesTab();
+        };
+        selBox.appendChild(chip);
+      }
+
+      document.getElementById('mode-policy-lbl').textContent = `Avisos de apps sin uso en "${mode.name}"`;
+      document.querySelectorAll('#mode-policy-group .seg-btn').forEach((b) => {
+        b.classList.remove('active', 'is-muted', 'is-ok');
+        if (b.dataset.val === (mode.idleNotifyMode || 'inherit')) {
+          b.classList.add('active');
+          if (b.dataset.val === 'off') b.classList.add('is-muted');
+          if (b.dataset.val === 'on') b.classList.add('is-ok');
+        }
+      });
+
+      const hintEl = document.getElementById('mode-policy-hint');
+      if (mode.idleNotifyMode === 'off') {
+        hintEl.textContent = `En ${mode.name} nunca te recordará cerrar apps por inactividad.`;
+      } else if (mode.idleNotifyMode === 'on') {
+        hintEl.textContent = `En ${mode.name} los avisos estarán activos aunque el ajuste global esté apagado.`;
+      } else {
+        hintEl.textContent = draft.settings.idleNotifyEnabled
+          ? `Hereda el global (actualmente ACTIVADO). Abajo puedes silenciar apps solo en ${mode.name}.`
+          : `Hereda el global (actualmente APAGADO). Activa el global o pon "Activado siempre" para este modo.`;
+      }
+
+      renderModeAppList();
+    }
+
+    function renderModeAppList() {
+      const mode = getSelectedMode();
+      const listEl = document.getElementById('mode-app-list');
+      listEl.innerHTML = '';
+      if (!mode) return;
+
+      const q = (document.getElementById('mode-search').value || '').trim().toLowerCase();
+      const extra = [
+        ...(mode.idleIgnoredApps || []),
+        ...(mode.idleAllowedApps || []),
+        ...draft.settings.idleIgnoredApps,
+        ...draft.settings.idleAllowedApps
+      ];
+      const catalog = buildAppCatalog(extra);
+      const ovTotal = (mode.idleIgnoredApps?.length || 0) + (mode.idleAllowedApps?.length || 0);
+      document.getElementById('mode-apps-summary').textContent = ovTotal > 0 ? `${ovTotal} excepciones en ${mode.name}` : 'Sin excepciones aún';
+
+      const filtered = catalog.filter((item) => {
+        const isIg = listHas(mode.idleIgnoredApps, item.saveName);
+        const isAl = listHas(mode.idleAllowedApps, item.saveName);
+        const hasOv = isIg || isAl;
+        const hasGlobal = listHas(draft.settings.idleIgnoredApps, item.saveName) || listHas(draft.settings.idleAllowedApps, item.saveName);
+        if (q) {
+          const hit = item.display.toLowerCase().includes(q) || item.process.toLowerCase().includes(q) || item.saveName.toLowerCase().includes(q);
+          if (!hit) return false;
+        } else {
+          if (modeChip === 'override' && !hasOv) return false;
+          if (modeChip === 'relevant' && !item.running && !hasOv && !hasGlobal) return false;
+        }
+        return true;
+      }).slice(0, 120);
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-msg';
+        empty.textContent = q
+          ? 'No hay coincidencias. Usa "+ Añadir" para crear una excepción.'
+          : 'Sin apps en este filtro. Cambia a "Todas instaladas" para elegir cualquier app.';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      for (const item of filtered) {
+        const row = document.createElement('div');
+        row.className = 'app-row';
+
+        const meta = document.createElement('div');
+        meta.className = 'app-meta';
+        const nameLine = document.createElement('div');
+        nameLine.className = 'app-name-line';
+        const nm = document.createElement('span');
+        nm.className = 'app-name';
+        nm.textContent = item.display;
+        nameLine.appendChild(nm);
+        if (norm(item.display) !== norm(item.process)) {
+          const pr = document.createElement('span');
+          pr.className = 'app-proc';
+          pr.textContent = `(${item.process})`;
+          nameLine.appendChild(pr);
+        }
+        meta.appendChild(nameLine);
+
+        const isIg = listHas(mode.idleIgnoredApps, item.saveName);
+        const isAl = listHas(mode.idleAllowedApps, item.saveName);
+        const globalOn = getGlobalEffectiveNotify(item.saveName);
+
+        const badges = document.createElement('div');
+        badges.className = 'app-badges';
+        const gBadge = document.createElement('span');
+        gBadge.className = `badge ${globalOn ? 'ok' : 'muted'}`;
+        gBadge.textContent = `Global: ${globalOn ? 'avisar' : 'silenciada'}`;
+        badges.appendChild(gBadge);
+
+        if (isIg) {
+          const b = document.createElement('span');
+          b.className = 'badge muted';
+          b.textContent = `En ${mode.name}: no recordar`;
+          badges.appendChild(b);
+        } else if (isAl) {
+          const b = document.createElement('span');
+          b.className = 'badge ok';
+          b.textContent = `En ${mode.name}: recordar`;
+          badges.appendChild(b);
+        } else if (mode.idleNotifyMode === 'off') {
+          const b = document.createElement('span');
+          b.className = 'badge warn';
+          b.textContent = 'Modo desactivado';
+          badges.appendChild(b);
+        }
+
+        if (item.running) {
+          const rb = document.createElement('span');
+          rb.className = 'badge live';
+          rb.textContent = `${item.ramMb} MB`;
+          badges.appendChild(rb);
+        }
+        meta.appendChild(badges);
+
+        const tri = document.createElement('div');
+        tri.className = 'tri-group';
+
+        const mkBtn = (label, active, cls, onClick) => {
+          const b = document.createElement('button');
+          b.className = `tri-btn ${active ? `active ${cls}` : ''}`;
+          b.textContent = label;
+          b.onclick = onClick;
+          return b;
+        };
+
+        const curState = isIg ? 'ignore' : (isAl ? 'allow' : 'global');
+        tri.append(
+          mkBtn('Global', curState === 'global', '', () => {
+            mode.idleIgnoredApps = removeFromList(mode.idleIgnoredApps, item.saveName);
+            mode.idleAllowedApps = removeFromList(mode.idleAllowedApps, item.saveName);
+            markDirty();
+            renderModesTab();
+          }),
+          mkBtn('Recordar', curState === 'allow', 'allow', () => {
+            mode.idleAllowedApps = addToList(mode.idleAllowedApps, item.saveName);
+            mode.idleIgnoredApps = removeFromList(mode.idleIgnoredApps, item.saveName);
+            markDirty();
+            renderModesTab();
+          }),
+          mkBtn('No recordar', curState === 'ignore', 'ignore', () => {
+            mode.idleIgnoredApps = addToList(mode.idleIgnoredApps, item.saveName);
+            mode.idleAllowedApps = removeFromList(mode.idleAllowedApps, item.saveName);
+            markDirty();
+            renderModesTab();
+          })
+        );
+
+        row.append(meta, tri);
+        listEl.appendChild(row);
+      }
+    }
+
+    function renderWindowsTab() {
+      document.getElementById('win-enabled').checked = draft.settings.winNotifsEnabled !== false;
+      const badgeEl = document.getElementById('win-status-badge');
+      if (draft.settings.winNotifsEnabled === false) {
+        badgeEl.textContent = 'Notificaciones de Windows desactivadas en Kirby.';
+      } else if (winNotifsMeta && !winNotifsMeta.ok && winNotifsMeta.error === 'python_missing') {
+        badgeEl.textContent = '⚠️ Python no detectado: necesario para leer el Centro de notificaciones de Windows.';
+      } else if (winNotifsMeta && !winNotifsMeta.ok) {
+        badgeEl.textContent = `⚠️ Error leyendo notificaciones (${winNotifsMeta.error})`;
+      } else {
+        badgeEl.textContent = `✓ Lector activo · ${winNotifsPreview.length} notificaciones visibles ahora`;
+      }
+
+      const prevEl = document.getElementById('win-preview-list');
+      prevEl.innerHTML = '';
+      document.getElementById('win-preview-count').textContent = winNotifsPreview.length ? `${winNotifsPreview.length} recientes` : '';
+      if (!winNotifsPreview.length) {
+        const empty = document.createElement('div');
+        empty.className = 'hint';
+        empty.style.padding = '6px 2px';
+        empty.textContent = draft.settings.winNotifsEnabled === false
+          ? 'Activa el interruptor superior para leerlas.'
+          : 'Sin notificaciones recientes sin descartar.';
+        prevEl.appendChild(empty);
+      } else {
+        for (const n of winNotifsPreview.slice(0, 5)) {
+          const row = document.createElement('div');
+          row.className = 'preview-row';
+          const txt = document.createElement('div');
+          txt.className = 'preview-txt';
+          const appSpan = document.createElement('span');
+          appSpan.className = 'preview-app';
+          appSpan.textContent = n.app || 'Windows';
+          const tSpan = document.createElement('span');
+          tSpan.textContent = n.title || '';
+          const bSpan = document.createElement('span');
+          bSpan.className = 'preview-sub';
+          bSpan.textContent = n.body ? ` — ${n.body}` : '';
+          txt.append(appSpan, tSpan, bSpan);
+          row.appendChild(txt);
+          prevEl.appendChild(row);
+        }
+      }
+
+      const listEl = document.getElementById('win-app-list');
+      listEl.innerHTML = '';
+      const muted = draft.settings.winNotifsMutedApps || [];
+      document.getElementById('win-muted-count').textContent = muted.length ? `${muted.length} silenciadas` : 'Ninguna silenciada';
+
+      const allWinAppsMap = new Map();
+      for (const a of [...seenWinApps, ...muted]) {
+        const k = norm(a);
+        if (k && !allWinAppsMap.has(k)) allWinAppsMap.set(k, a);
+      }
+      const appsSorted = Array.from(allWinAppsMap.values()).sort((a, b) => a.localeCompare(b));
+
+      if (!appsSorted.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-msg';
+        empty.textContent = 'Aquí aparecerán automáticamente las apps que te envíen notificaciones. También puedes escribir una arriba.';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      for (const appName of appsSorted) {
+        const isMuted = listHas(muted, appName);
+        const row = document.createElement('div');
+        row.className = 'app-row';
+        const nm = document.createElement('span');
+        nm.className = 'app-name';
+        nm.textContent = appName;
+        const toggle = document.createElement('button');
+        toggle.className = `state-toggle ${isMuted ? 'is-off' : ''}`;
+        toggle.textContent = isMuted ? 'Silenciada' : 'Mostrar';
+        toggle.onclick = () => {
+          if (isMuted) {
+            draft.settings.winNotifsMutedApps = removeFromList(draft.settings.winNotifsMutedApps, appName);
+          } else {
+            draft.settings.winNotifsMutedApps = addToList(draft.settings.winNotifsMutedApps, appName);
+          }
+          markDirty();
+          renderWindowsTab();
+        };
+        row.append(nm, toggle);
+        listEl.appendChild(row);
+      }
+    }
+
+    // Wire events
+    document.getElementById('idle-enabled').onchange = (e) => {
+      draft.settings.idleNotifyEnabled = e.target.checked;
+      markDirty();
+    };
+    document.getElementById('idle-minutes').oninput = (e) => {
+      draft.settings.idleMinutes = Math.max(1, Number(e.target.value) || 60);
+      markDirty();
+    };
+    document.getElementById('idle-min-ram').oninput = (e) => {
+      draft.settings.idleMinRamMb = Math.max(0, Number(e.target.value) || 0);
+      markDirty();
+    };
+    document.querySelectorAll('#idle-filter-mode .seg-btn').forEach((btn) => {
+      btn.onclick = () => {
+        draft.settings.idleFilterMode = btn.dataset.val;
+        markDirty();
+        renderIdleControls();
+        renderIdleList();
+      };
+    });
+    document.getElementById('idle-search').addEventListener('input', renderIdleList);
+    document.querySelectorAll('#idle-chips .chip-btn').forEach((btn) => {
+      btn.onclick = () => {
+        idleChip = btn.dataset.chip;
+        document.querySelectorAll('#idle-chips .chip-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderIdleList();
+      };
+    });
+    document.getElementById('idle-manual-add').onclick = () => {
+      const inp = document.getElementById('idle-manual-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (draft.settings.idleFilterMode === 'allowlist') {
+        draft.settings.idleAllowedApps = addToList(draft.settings.idleAllowedApps, val);
+      } else {
+        draft.settings.idleIgnoredApps = addToList(draft.settings.idleIgnoredApps, val);
+      }
+      inp.value = '';
+      markDirty();
+      renderIdleList();
+    };
+
+    document.querySelectorAll('#mode-policy-group .seg-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const mode = getSelectedMode();
+        if (!mode) return;
+        mode.idleNotifyMode = btn.dataset.val;
+        markDirty();
+        renderModesTab();
+      };
+    });
+    document.getElementById('mode-search').addEventListener('input', renderModeAppList);
+    document.querySelectorAll('#mode-chips .chip-btn').forEach((btn) => {
+      btn.onclick = () => {
+        modeChip = btn.dataset.chip;
+        document.querySelectorAll('#mode-chips .chip-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderModeAppList();
+      };
+    });
+    document.getElementById('mode-manual-add').onclick = () => {
+      const mode = getSelectedMode();
+      const inp = document.getElementById('mode-manual-input');
+      const val = inp.value.trim();
+      if (!mode || !val) return;
+      mode.idleIgnoredApps = addToList(mode.idleIgnoredApps, val);
+      mode.idleAllowedApps = removeFromList(mode.idleAllowedApps, val);
+      inp.value = '';
+      markDirty();
+      renderModesTab();
+    };
+
+    document.getElementById('win-enabled').onchange = (e) => {
+      draft.settings.winNotifsEnabled = e.target.checked;
+      markDirty();
+      renderWindowsTab();
+    };
+    document.getElementById('win-manual-add').onclick = () => {
+      const inp = document.getElementById('win-manual-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      draft.settings.winNotifsMutedApps = addToList(draft.settings.winNotifsMutedApps, val);
+      inp.value = '';
+      markDirty();
+      renderWindowsTab();
+    };
+    document.getElementById('btn-win-refresh').onclick = async () => {
+      showStatus('Refrescando...', '');
+      await window.kirbyAPI.refreshNotifications();
+      const fresh = await window.kirbyAPI.getNotificationsConfigData();
+      seenWinApps = fresh.seenWinApps || seenWinApps;
+      winNotifsPreview = fresh.winNotifsPreview || [];
+      winNotifsMeta = fresh.winNotifsMeta || winNotifsMeta;
+      renderWindowsTab();
+      showStatus(`✓ ${winNotifsPreview.length} detectadas`);
+    };
+    document.getElementById('btn-win-clear').onclick = async () => {
+      await window.kirbyAPI.clearNotifications();
+      winNotifsPreview = [];
+      renderWindowsTab();
+      showStatus('✓ Notificaciones limpiadas');
+    };
+
+    document.getElementById('btn-save').onclick = async () => {
+      try {
+        await window.kirbyAPI.saveNotificationsConfig({
+          settings: {
+            idleNotifyEnabled: Boolean(draft.settings.idleNotifyEnabled),
+            idleMinutes: Math.max(1, Math.min(720, Number(draft.settings.idleMinutes) || 60)),
+            idleMinRamMb: Math.max(0, Math.min(8192, Number(draft.settings.idleMinRamMb) || 0)),
+            idleFilterMode: draft.settings.idleFilterMode,
+            idleIgnoredApps: draft.settings.idleIgnoredApps,
+            idleAllowedApps: draft.settings.idleAllowedApps,
+            winNotifsEnabled: Boolean(draft.settings.winNotifsEnabled),
+            winNotifsMutedApps: draft.settings.winNotifsMutedApps
+          },
+          modes: draft.modes.map((m) => ({
+            id: m.id,
+            idleNotifyMode: m.idleNotifyMode || 'inherit',
+            idleIgnoredApps: m.idleIgnoredApps || [],
+            idleAllowedApps: m.idleAllowedApps || []
+          }))
+        });
+        dirty = false;
+        showStatus('✓ Reglas guardadas y aplicadas');
+        setTimeout(() => window.close(), 420);
+      } catch (err) {
+        showStatus('Error al guardar cambios', 'err');
+      }
+    };
+
+    // Enter shortcut inside manual inputs
+    ['idle-manual-input', 'mode-manual-input', 'win-manual-input'].forEach((id) => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const btnId = id.replace('-input', '-add');
+          document.getElementById(btnId).click();
+        }
+      });
+    });
+
+    async function init() {
+      const data = await window.kirbyAPI.getNotificationsConfigData();
+      if (data.settings?.pillColor) {
+        document.documentElement.style.setProperty('--accent', data.settings.pillColor);
+      }
+      draft = {
+        settings: {
+          idleNotifyEnabled: Boolean(data.settings.idleNotifyEnabled),
+          idleMinutes: Number(data.settings.idleMinutes) || 60,
+          idleMinRamMb: Math.max(0, Number(data.settings.idleMinRamMb ?? 40)),
+          idleFilterMode: data.settings.idleFilterMode === 'allowlist' ? 'allowlist' : 'blacklist',
+          idleIgnoredApps: [...(data.settings.idleIgnoredApps || [])],
+          idleAllowedApps: [...(data.settings.idleAllowedApps || [])],
+          winNotifsEnabled: data.settings.winNotifsEnabled !== false,
+          winNotifsMutedApps: [...(data.settings.winNotifsMutedApps || [])]
+        },
+        modes: (data.modes || []).map((m) => ({
+          ...m,
+          idleNotifyMode: m.idleNotifyMode || 'inherit',
+          idleIgnoredApps: [...(m.idleIgnoredApps || [])],
+          idleAllowedApps: [...(m.idleAllowedApps || [])]
+        }))
+      };
+      runningProcesses = data.runningProcesses || [];
+      installedApps = data.installedApps || [];
+      seenWinApps = data.seenWinApps || [];
+      winNotifsPreview = data.winNotifsPreview || [];
+      winNotifsMeta = data.winNotifsMeta || { ok: true, error: '', count: 0 };
+      rebuildAliases();
+
+      const params = new URLSearchParams(window.location.search);
+      const qTab = params.get('tab');
+      const qMode = params.get('modeId');
+      selectedModeId = (qMode && draft.modes.some((m) => m.id === qMode))
+        ? qMode
+        : (data.activeModeId || draft.modes[0]?.id || '');
+
+      renderIdleControls();
+      renderIdleList();
+      renderModesTab();
+      renderWindowsTab();
+      if (qTab && ['idle', 'modes', 'windows'].includes(qTab)) {
+        setActiveTab(qTab);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

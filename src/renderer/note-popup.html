@@ -3,30 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <title>Nota Rápida · Kirby Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-sans); }
     ::-webkit-scrollbar { width: 0; height: 0; display: none; }
-    body { background: #09090b; color: #f4f4f5; padding: 18px; display: flex; flex-direction: column; gap: 10px; height: 100vh; overflow: hidden; }
+    body { background: var(--bg-canvas); color: var(--text-primary); padding: 18px; display: flex; flex-direction: column; gap: 10px; height: 100vh; overflow: hidden; }
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .saved-lbl { font-size: 11px; color: #4ade80; }
+    .saved-lbl { font-size: 11px; color: var(--ok); }
     input[type="text"], input[type="date"], input[type="time"], select, textarea {
-      background: #141418; border: 1px solid rgba(255,255,255,0.1); border-radius: 11px;
-      padding: 9px 11px; color: #fff; outline: none; font-size: 13.5px;
+      background: var(--bg-elevated); border: 1px solid var(--border-default); border-radius: var(--r-sm);
+      padding: 9px 11px; color: var(--text-primary); outline: none; font-size: 13.5px;
     }
-    input[type="text"]:focus, textarea:focus { border-color: #38bdf8; }
-    .title-inp { font-size: 17px; font-weight: 700; width: 100%; }
-    .body-inp { flex: 1; min-height: 90px; resize: none; line-height: 1.5; width: 100%; }
+    input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
+    .title-inp { font-size: 16.5px; font-weight: 700; width: 100%; letter-spacing: -0.02em; }
+    .body-inp { flex: 1; min-height: 90px; resize: none; line-height: 1.55; width: 100%; }
     .bottom-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
     .pill-btn {
-      border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600;
-      background: #1c1c24; color: #e4e4e7; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid var(--border-default); border-radius: var(--r-sm); padding: 6px 12px; font-size: 12px; font-weight: 600;
+      background: var(--bg-elevated); color: var(--text-primary); cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
     }
-    .pill-btn:hover { background: #272732; }
-    .pill-btn.accent { background: #38bdf8; color: #000; }
-    .pill-btn.event-pill { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
-    .pill-btn.danger { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .pill-btn:hover { background: var(--bg-hover); }
+    .pill-btn.accent { background: var(--accent); border-color: transparent; color: #ffffff; font-weight: 700; }
+    .pill-btn.event-pill { background: var(--info-soft); color: #7dd3fc; border: 1px solid var(--info-border); }
+    .pill-btn.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
     .event-picker {
-      background: #141418; border: 1px solid rgba(255,255,255,0.12); border-radius: 14px;
+      background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--r-md);
       padding: 11px; display: flex; flex-direction: column; gap: 8px;
       max-width: 100%; overflow: hidden; flex-shrink: 0;
     }
@@ -35,9 +39,9 @@
     #existing-events { flex: 1; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   </style>
 </head>
-<body>
+<body data-popup-code="NOT" data-popup-title="Nota Rápida">
   <div class="top-bar">
-    <span style="font-size:12px;color:#a1a1aa;font-weight:600">📝 Nota Rápida</span>
+    <span style="font-size:12px;color:var(--text-secondary);font-weight:600">Nota Rápida</span>
     <span id="save-status" class="saved-lbl">Autoguardado</span>
   </div>
 
@@ -65,11 +69,14 @@
   <div class="bottom-bar">
     <div id="event-slot" class="row"></div>
     <div class="row">
-      <button id="btn-del-note" class="pill-btn danger">🗑 Eliminar</button>
+      <button id="btn-export-txt" class="pill-btn" title="Descargar nota como .txt">💾 .txt</button>
+      <button id="btn-send-mobile" class="pill-btn accent" title="Enviar copia .txt a Control Kirby">📱 Móvil</button>
+      <button id="btn-del-note" class="pill-btn danger">🗑</button>
       <button id="btn-close-note" class="pill-btn">Cerrar</button>
     </div>
   </div>
 
+  <script src="icons.js"></script>
   <script>
     let currentNote = { id: `note_${Date.now()}`, title: '', body: '', eventRef: null };
     let appState = null;
@@ -223,6 +230,28 @@
       document.getElementById('event-picker').classList.add('hidden');
       renderEventSlot();
       persistNow();
+    };
+
+    document.getElementById('btn-export-txt').onclick = async () => {
+      clearTimeout(saveTimer);
+      await persistNow();
+      const ok = await window.kirbyAPI.exportNoteTxt({
+        ...currentNote,
+        title: document.getElementById('note-title').value,
+        body: document.getElementById('note-body').value
+      });
+      if (ok) document.getElementById('save-status').textContent = '✓ Guardado como .txt';
+    };
+
+    document.getElementById('btn-send-mobile').onclick = async () => {
+      clearTimeout(saveTimer);
+      await persistNow();
+      await window.kirbyAPI.sendNoteToMobile({
+        ...currentNote,
+        title: document.getElementById('note-title').value,
+        body: document.getElementById('note-body').value
+      });
+      document.getElementById('save-status').textContent = '📱 Enviado a Control Kirby';
     };
 
     document.getElementById('btn-del-note').onclick = async () => {

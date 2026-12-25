@@ -5,215 +5,67 @@
   <title>Ajustes · Kirby Island</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="popup-base.css" />
   <style>
-    :root {
-      --accent: #df07b7;
-      --bg: #09090b;
-      --card: #121216;
-      --item: #1a1a20;
-      --item-hover: #24242c;
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #fafafa;
-      --muted: #a1a1aa;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
-    ::-webkit-scrollbar { width: 0; height: 0; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      padding: 20px 22px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      min-height: 100vh;
-      user-select: none;
-    }
-    .head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .head h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-    .head-sub { font-size: 12px; color: var(--muted); }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .card-title {
-      font-size: 11.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-    }
-
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    .lbl { font-size: 12px; color: #d4d4d8; font-weight: 500; }
-
-    .seg-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .seg-btn {
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--item);
-      color: #d4d4d8;
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-    }
-    .seg-btn:hover { background: var(--item-hover); }
-    .seg-btn.active {
-      background: var(--accent);
-      color: #000;
-      border-color: transparent;
-      font-weight: 700;
-    }
-
     .color-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .swatch {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       border: 2px solid transparent;
       cursor: pointer;
-      transition: transform 0.15s, border-color 0.15s;
+      transition: transform 0.14s var(--ease-out), border-color 0.14s;
     }
     .swatch:hover { transform: scale(1.1); }
-    .swatch.active { border-color: #fff; transform: scale(1.12); }
+    .swatch.active { border-color: #ffffff; transform: scale(1.12); }
     input[type="color"] {
-      width: 30px;
-      height: 28px;
+      width: 28px;
+      height: 26px;
       border: none;
       background: transparent;
       cursor: pointer;
-      border-radius: 8px;
+      border-radius: 6px;
     }
-
-    input[type="text"], input[type="number"], select {
-      width: 100%;
-      background: var(--item);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 8px 11px;
-      font-size: 12.5px;
-      outline: none;
-    }
-    input[type="text"]:focus, input[type="number"]:focus, select:focus {
-      border-color: var(--accent);
-    }
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--item);
-      padding: 9px 12px;
-      border-radius: 13px;
-    }
-    .toggle-info { display: flex; flex-direction: column; gap: 2px; }
-    .toggle-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
-    .toggle-desc { font-size: 11px; color: var(--muted); }
-
-    .switch {
-      position: relative;
-      width: 42px;
-      height: 24px;
-      flex-shrink: 0;
-    }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute;
-      inset: 0;
-      background: #2c2c35;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 0.18s;
-    }
-    .slider::before {
-      content: '';
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      left: 3px;
-      top: 3px;
-      background: #fff;
-      border-radius: 50%;
-      transition: transform 0.18s;
-    }
-    .switch input:checked + .slider { background: var(--accent); }
-    .switch input:checked + .slider::before { transform: translateX(18px); }
-
     .vol-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      background: var(--item);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
       padding: 9px 12px;
-      border-radius: 13px;
+      border-radius: var(--r-md);
     }
-    .vol-row input[type="range"] {
-      flex: 1;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-    .vol-val { font-size: 12px; color: var(--muted); min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
-
+    .vol-row input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .vol-val { font-size: 12px; color: var(--text-secondary); min-width: 34px; text-align: right; }
     .actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    .pill-btn {
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--item);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 12px;
-      font-weight: 600;
-      transition: background 0.15s;
+    .laptop-box {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      background: rgba(56, 189, 248, 0.05);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: var(--r-md);
+      padding: 11px;
     }
-    .pill-btn:hover { background: var(--item-hover); }
-    .pill-btn.is-on { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
-    .pill-btn.accent { background: var(--accent); border-color: transparent; color: #000; font-weight: 700; }
-    .pill-btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
-
-    .footer {
-      margin-top: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-    .status-msg { font-size: 12px; color: #4ade80; min-height: 16px; }
   </style>
 </head>
-<body>
+<body data-popup-code="CFG" data-popup-title="Ajustes del Sistema">
   <div class="head">
     <div>
-      <h2>⚙️ Ajustes de Kirby Island</h2>
-      <div class="head-sub">Todo ordenado, cómodo y sin solapamientos</div>
+      <h2><i data-icon="settings" data-size="18"></i>Ajustes</h2>
+      <div class="head-sub">Apariencia, comportamiento del equipo, atajos e integraciones</div>
     </div>
-    <div style="display:flex;gap:6px">
-      <button id="btn-replay-tour" class="pill-btn">🎓 Tour</button>
-      <button id="btn-relaunch" class="pill-btn">↻ Reiniciar app</button>
+    <div class="head-btns">
+      <button id="btn-replay-tour" class="pill-btn small"><i data-icon="book-open" data-size="12"></i>Tour</button>
+      <button id="btn-relaunch" class="pill-btn small"><i data-icon="refresh" data-size="12"></i>Reiniciar</button>
     </div>
   </div>
 
   <!-- 1. APARIENCIA -->
   <div class="card">
-    <div class="card-title">🎨 Apariencia y Pantalla</div>
+    <div class="card-title"><i data-icon="palette" data-size="12"></i>Apariencia y pantalla</div>
     <div class="grid-2">
       <div class="field">
         <span class="lbl">Tema visual</span>
@@ -256,26 +108,26 @@
 
   <!-- 2. BATERÍA, SONIDO Y SISTEMA -->
   <div class="card">
-    <div class="card-title">🔋 Batería, Sonido y Sistema</div>
+    <div class="card-title"><i data-icon="battery" data-size="12"></i>Batería, sonido y sistema</div>
     <div class="field">
       <span class="lbl">Tipo de equipo</span>
       <div class="seg-row" id="profile-group">
-        <button class="seg-btn" data-val="desktop">🖥️ Sobremesa</button>
-        <button class="seg-btn" data-val="laptop">💻 Portátil</button>
+        <button class="seg-btn" data-val="desktop"><i data-icon="monitor" data-size="12"></i>Sobremesa</button>
+        <button class="seg-btn" data-val="laptop"><i data-icon="laptop" data-size="12"></i>Portátil</button>
       </div>
     </div>
-    <div id="laptop-options-box" style="display:none;flex-direction:column;gap:8px;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.2);border-radius:12px;padding:10px">
+    <div id="laptop-options-box" class="laptop-box">
       <div class="field">
-        <span class="lbl">⚡ Plan al estar enchufado</span>
+        <span class="lbl">Plan al estar enchufado</span>
         <div class="seg-row" id="laptop-plan-group">
-          <button class="seg-btn" data-val="balanced">⚖️ Equilibrado</button>
-          <button class="seg-btn" data-val="high">⚡ Máximo Rendimiento</button>
+          <button class="seg-btn" data-val="balanced">Equilibrado</button>
+          <button class="seg-btn" data-val="high">Máximo rendimiento</button>
         </div>
       </div>
-      <div class="toggle-row" style="border-top:1px solid rgba(255,255,255,0.08);padding-top:8px">
+      <div class="toggle-row">
         <div class="toggle-info">
-          <span class="toggle-name">🔋 Activar Modo Ahorro al desenchufar</span>
-          <span class="toggle-desc">Al quitar el cargador: Kirby al mínimo, baja brillo al 35%, pausa red y activa ahorro real.</span>
+          <span class="toggle-name">Modo ahorro al desenchufar</span>
+          <span class="toggle-desc">Al quitar el cargador: Kirby al mínimo, brillo al 35% y ahorro real de Windows.</span>
         </div>
         <label class="switch"><input id="set-laptop-unplug-saver" type="checkbox" /><span class="slider"></span></label>
       </div>
@@ -303,20 +155,24 @@
     </div>
 
     <div class="vol-row">
-      <span class="lbl">🔊 Volumen de Kirby</span>
+      <i data-icon="volume" data-size="13" style="color:var(--text-secondary)"></i>
+      <span class="lbl">Volumen de Kirby</span>
       <input id="set-sound-vol" type="range" min="2" max="50" value="18" />
-      <span id="vol-pct" class="vol-val">18%</span>
+      <span id="vol-pct" class="vol-val mono">18%</span>
     </div>
 
-    <div class="field">
-      <span class="lbl">Aviso de app sin uso (minutos)</span>
-      <input id="set-idle-min" type="number" min="5" max="480" />
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <span class="toggle-name"><i data-icon="bell" data-size="13"></i>Notificaciones y Apps sin uso</span>
+        <span id="notifs-summary" class="toggle-desc">Configura avisos por app, excepciones por modo y notificaciones de Windows.</span>
+      </div>
+      <button id="btn-open-notifs-popup" class="pill-btn accent small">Configurar<i data-icon="arrow-right" data-size="12"></i></button>
     </div>
   </div>
 
   <!-- 3. ATAJOS Y GOOGLE -->
   <div class="card">
-    <div class="card-title">⌨️ Atajos y Google Calendar</div>
+    <div class="card-title"><i data-icon="command" data-size="12"></i>Atajos y Google Calendar</div>
     <div class="grid-2">
       <div class="field">
         <span class="lbl">Atajo Pánico (minimizar todo)</span>
@@ -332,10 +188,12 @@
       <input id="set-ics-url" type="text" placeholder="https://calendar.google.com/calendar/ical/..." />
     </div>
     <div class="actions-row">
-      <button id="btn-google-creds" class="pill-btn">🔑 Google JSON</button>
-      <button id="btn-google-auth" class="pill-btn">☁️ Conectar Google</button>
-      <button id="btn-open-kirby" class="pill-btn">📁 Carpeta Kirbys</button>
-      <button id="btn-open-sounds" class="pill-btn">🔊 Carpeta Sonidos</button>
+      <button id="btn-google-creds" class="pill-btn small"><i data-icon="key" data-size="12"></i>Google JSON</button>
+      <button id="btn-google-auth" class="pill-btn small"><i data-icon="cloud" data-size="12"></i>Conectar Google</button>
+      <button id="btn-open-kirby" class="pill-btn small"><i data-icon="folder" data-size="12"></i>Carpeta Kirbys</button>
+      <button id="btn-open-sounds" class="pill-btn small"><i data-icon="volume" data-size="12"></i>Carpeta Sonidos</button>
+      <button id="btn-export-profile" class="pill-btn small" title="Guardar copia de tus modos, ajustes, reglas y notas para llevarla a otro PC"><i data-icon="download" data-size="12"></i>Exportar perfil</button>
+      <button id="btn-import-profile" class="pill-btn small" title="Cargar un perfil exportado desde otro PC"><i data-icon="arrow-up" data-size="12"></i>Importar perfil</button>
     </div>
   </div>
 
@@ -347,6 +205,7 @@
     </div>
   </div>
 
+  <script src="icons.js"></script>
   <script>
     let currentState = null;
     let selectedTheme = 'neon';
@@ -406,8 +265,10 @@
       const credsBtn = document.getElementById('btn-google-creds');
       const authBtn = document.getElementById('btn-google-auth');
       if (st?.googleStatus) {
-        credsBtn.textContent = st.googleStatus.hasCreds ? '🔑 JSON ✓' : '🔑 Google JSON';
-        authBtn.textContent = st.googleStatus.connected ? '☁️ Google conectado ✓' : '☁️ Conectar Google';
+        const keyIco = window.KirbyIcons ? window.KirbyIcons.span('key', 12) : '';
+        const cloudIco = window.KirbyIcons ? window.KirbyIcons.span('cloud', 12) : '';
+        credsBtn.innerHTML = `${keyIco}<span>${st.googleStatus.hasCreds ? 'JSON cargado' : 'Google JSON'}</span>`;
+        authBtn.innerHTML = `${cloudIco}<span>${st.googleStatus.connected ? 'Google conectado' : 'Conectar Google'}</span>`;
         authBtn.classList.toggle('is-on', Boolean(st.googleStatus.connected));
       }
     }
@@ -451,7 +312,12 @@
       const vol = Math.round((s.soundVolume ?? 0.18) * 100);
       document.getElementById('set-sound-vol').value = vol;
       document.getElementById('vol-pct').textContent = `${vol}%`;
-      document.getElementById('set-idle-min').value = s.idleMinutes || 60;
+      const idleOn = Boolean(s.idleNotifyEnabled);
+      const winOn = s.winNotifsEnabled !== false;
+      const sumEl = document.getElementById('notifs-summary');
+      if (sumEl) {
+        sumEl.textContent = `Apps sin uso: ${idleOn ? `ON (${s.idleMinutes || 60}m)` : 'OFF'} · Windows: ${winOn ? 'ON' : 'OFF'}`;
+      }
       document.getElementById('set-battery').value = s.batteryThreshold || 20;
       document.getElementById('set-panic').value = s.panicShortcut || 'CommandOrControl+Shift+H';
       document.getElementById('set-toggle').value = s.toggleShortcut || 'CommandOrControl+Shift+Space';
@@ -459,8 +325,24 @@
       syncGoogleButtons(st);
     });
 
+    document.getElementById('btn-open-notifs-popup').onclick = () => {
+      window.kirbyAPI.openNotificationsPopup({ tab: 'idle' });
+    };
     document.getElementById('btn-open-kirby').onclick = () => window.kirbyAPI.openKirbyFolder();
     document.getElementById('btn-open-sounds').onclick = () => window.kirbyAPI.openSoundsFolder();
+    document.getElementById('btn-export-profile').onclick = async () => {
+      const res = await window.kirbyAPI.exportProfile();
+      if (res?.ok) showStatus('Perfil exportado correctamente');
+    };
+    document.getElementById('btn-import-profile').onclick = async () => {
+      const res = await window.kirbyAPI.importProfile();
+      if (res?.ok) {
+        showStatus('Perfil importado · recargando...');
+        setTimeout(() => location.reload(), 450);
+      } else if (res?.error) {
+        showStatus(res.error);
+      }
+    };
     document.getElementById('btn-relaunch').onclick = () => window.kirbyAPI.relaunchApp();
     document.getElementById('btn-replay-tour').onclick = () => {
       window.kirbyAPI.openOnboardingPopup();
@@ -505,7 +387,6 @@
         soundEnabled: document.getElementById('set-sound').checked,
         soundVolume: Math.max(0.02, Math.min(0.5, (Number(document.getElementById('set-sound-vol').value) || 18) / 100)),
         openAtLogin: document.getElementById('set-autostart').checked,
-        idleMinutes: Number(document.getElementById('set-idle-min').value) || 60,
         batteryThreshold: Number(document.getElementById('set-battery').value) || 20,
         panicShortcut: document.getElementById('set-panic').value.trim() || 'CommandOrControl+Shift+H',
         toggleShortcut: document.getElementById('set-toggle').value.trim() || 'CommandOrControl+Shift+Space',

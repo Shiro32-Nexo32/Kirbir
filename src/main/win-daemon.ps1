@@ -39,6 +39,71 @@ public class KirbyDaemonNative {
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
     [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
     [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+    [DllImport("user32.dll")] public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct INPUT {
+        public uint type;
+        public InputUnion u;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    public struct InputUnion {
+        [FieldOffset(0)] public MOUSEINPUT mi;
+        [FieldOffset(0)] public KEYBDINPUT ki;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MOUSEINPUT {
+        public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public UIntPtr dwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct KEYBDINPUT {
+        public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public UIntPtr dwExtraInfo;
+    }
+
+    public static void SendUnicodeText(string text) {
+        if (string.IsNullOrEmpty(text)) return;
+        foreach (char ch in text) {
+            if (ch == '\r') continue;
+            if (ch == '\n') {
+                keybd_event(0x0D, 0, 0, UIntPtr.Zero);
+                keybd_event(0x0D, 0, 2, UIntPtr.Zero);
+                continue;
+            }
+            var inputs = new INPUT[2];
+            inputs[0].type = 1;
+            inputs[0].u.ki.wVk = 0;
+            inputs[0].u.ki.wScan = (ushort)ch;
+            inputs[0].u.ki.dwFlags = 0x0004; // KEYEVENTF_UNICODE
+            inputs[1].type = 1;
+            inputs[1].u.ki.wVk = 0;
+            inputs[1].u.ki.wScan = (ushort)ch;
+            inputs[1].u.ki.dwFlags = 0x0004 | 0x0002; // KEYEVENTF_UNICODE | KEYEVENTF_KEYUP
+            SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
+        }
+    }
+
+    public static void KeyDown(byte vk) {
+        if (vk != 0) keybd_event(vk, 0, 0, UIntPtr.Zero);
+    }
+
+    public static void KeyUp(byte vk) {
+        if (vk != 0) keybd_event(vk, 0, 2, UIntPtr.Zero);
+    }
+
+    public static void TapKey(byte vk) {
+        if (vk != 0) {
+            keybd_event(vk, 0, 0, UIntPtr.Zero);
+            keybd_event(vk, 0, 2, UIntPtr.Zero);
+        }
+    }
+
+    public static void ReleaseAllModifiers() {
+        byte[] mods = new byte[] { 0x12, 0x11, 0x10, 0x5B };
+        foreach (byte m in mods) keybd_event(m, 0, 2, UIntPtr.Zero);
+    }
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT lpPoint);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, int dx, int dy, int dwData, UIntPtr dwExtraInfo);
@@ -430,6 +495,30 @@ public class KirbyDaemonNative {
 $wsShell = New-Object -ComObject WScript.Shell
 $shellApp = New-Object -ComObject Shell.Application
 
+$vkMap = @{
+    "alt" = 0x12; "ctrl" = 0x11; "control" = 0x11; "shift" = 0x10; "win" = 0x5B; "meta" = 0x5B
+    "tab" = 0x09; "enter" = 0x0D; "escape" = 0x1B; "esc" = 0x1B; "space" = 0x20
+    "backspace" = 0x08; "delete" = 0x2E; "del" = 0x2E; "insert" = 0x2D
+    "home" = 0x24; "end" = 0x23; "pgup" = 0x21; "pageup" = 0x21; "pgdn" = 0x22; "pagedown" = 0x22
+    "left" = 0x25; "arrowleft" = 0x25; "up" = 0x26; "arrowup" = 0x26
+    "right" = 0x27; "arrowright" = 0x27; "down" = 0x28; "arrowdown" = 0x28
+    "f1" = 0x70; "f2" = 0x71; "f3" = 0x72; "f4" = 0x73; "f5" = 0x74; "f6" = 0x75
+    "f7" = 0x76; "f8" = 0x77; "f9" = 0x78; "f10" = 0x79; "f11" = 0x7A; "f12" = 0x7B
+    "printscreen" = 0x2C
+}
+
+function Resolve-Vk([string]$name) {
+    if ([string]::IsNullOrWhiteSpace($name)) { return [byte]0 }
+    $k = $name.Trim().ToLowerInvariant()
+    if ($vkMap.ContainsKey($k)) { return [byte]$vkMap[$k] }
+    if ($k.Length -eq 1) {
+        $ch = $k[0]
+        if ($ch -ge 'a' -and $ch -le 'z') { return [byte]([int][char]::ToUpperInvariant($ch)) }
+        if ($ch -ge '0' -and $ch -le '9') { return [byte]([int]$ch) }
+    }
+    return [byte]0
+}
+
 $keyMap = @{
     "f" = "f"; "k" = "k"; "j" = "j"; "l" = "l"; "m" = "m"; "c" = "c"; "b" = "b"; "w" = "w"
     "f5" = "{F5}"; "shift_f5" = "+{F5}"; "space" = " "; "enter" = "{ENTER}"; "escape" = "{ESC}"
@@ -665,12 +754,57 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
             "input_type" {
                 $txt = [string]$p.text
                 if (-not [string]::IsNullOrEmpty($txt)) {
-                    Set-Clipboard -Value $txt
-                    [System.Windows.Forms.SendKeys]::SendWait("^v")
+                    [KirbyDaemonNative]::SendUnicodeText($txt)
                 }
                 if ($p.pressEnter) {
-                    Start-Sleep -Milliseconds 50
-                    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+                    Start-Sleep -Milliseconds 35
+                    [KirbyDaemonNative]::TapKey(0x0D)
+                }
+                $data = $true
+            }
+            "input_char" {
+                $txt = [string]$p.text
+                if (-not [string]::IsNullOrEmpty($txt)) {
+                    [KirbyDaemonNative]::SendUnicodeText($txt)
+                }
+                $data = $true
+            }
+            "input_combo" {
+                $mods = @()
+                if ($p.modifiers) {
+                    foreach ($m in $p.modifiers) {
+                        $vkM = Resolve-Vk ([string]$m)
+                        if ($vkM -ne 0) { $mods += $vkM }
+                    }
+                }
+                $vkKey = Resolve-Vk ([string]$p.key)
+                $rep = [math]::Max(1, [math]::Min(12, [int]($p.repeat)))
+                if ($rep -lt 1) { $rep = 1 }
+                try {
+                    foreach ($m in $mods) { [KirbyDaemonNative]::KeyDown($m) }
+                    if ($mods.Count -gt 0) { Start-Sleep -Milliseconds 25 }
+                    for ($i = 0; $i -lt $rep; $i++) {
+                        if ($vkKey -ne 0) { [KirbyDaemonNative]::TapKey($vkKey) }
+                        if ($rep -gt 1 -and $i -lt ($rep - 1)) { Start-Sleep -Milliseconds 65 }
+                    }
+                    if ($mods.Count -gt 0) { Start-Sleep -Milliseconds 25 }
+                } finally {
+                    for ($i = $mods.Count - 1; $i -ge 0; $i--) {
+                        [KirbyDaemonNative]::KeyUp($mods[$i])
+                    }
+                }
+                $data = $true
+            }
+            "input_hold" {
+                $k = [string]$p.key
+                if ($k -eq "release_all") {
+                    [KirbyDaemonNative]::ReleaseAllModifiers()
+                } else {
+                    $vkH = Resolve-Vk $k
+                    if ($vkH -ne 0) {
+                        if ($p.down) { [KirbyDaemonNative]::KeyDown($vkH) }
+                        else { [KirbyDaemonNative]::KeyUp($vkH) }
+                    }
                 }
                 $data = $true
             }

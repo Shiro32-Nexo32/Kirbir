@@ -3,40 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <title>Historial Portapapeles · Kirby Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
-    body { background: #09090b; color: #f4f4f5; padding: 16px; display: flex; flex-direction: column; gap: 12px; height: 100vh; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-sans); }
+    body { background: var(--bg-canvas); color: var(--text-primary); padding: 18px; display: flex; flex-direction: column; gap: 12px; height: 100vh; }
     .head { display: flex; justify-content: space-between; align-items: center; }
-    h2 { font-size: 16px; font-weight: 700; }
+    h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
     .row { display: flex; gap: 6px; align-items: center; }
     input[type="text"] {
-      flex: 1; background: #141418; border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 10px; padding: 7px 10px; color: #fff; font-size: 13px; outline: none;
+      flex: 1; background: var(--bg-elevated); border: 1px solid var(--border-default);
+      border-radius: var(--r-sm); padding: 7px 10px; color: var(--text-primary); font-size: 12.5px; outline: none;
     }
-    input[type="text"]:focus { border-color: #38bdf8; }
+    input[type="text"]:focus { border-color: var(--accent); }
     button {
-      border: none; border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 600;
-      background: #1c1c24; color: #f4f4f5; cursor: pointer;
+      border: 1px solid var(--border-default); border-radius: var(--r-sm); padding: 6px 11px; font-size: 12px; font-weight: 600;
+      background: var(--bg-elevated); color: var(--text-primary); cursor: pointer;
     }
-    button:hover { background: #272732; }
-    button.accent { background: #38bdf8; color: #000; }
-    button.active { background: #ff5da2; color: #fff; }
-    button.danger { background: rgba(239,68,68,0.18); color: #f87171; }
-    .list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
-    .list::-webkit-scrollbar { width: 0; }
+    button:hover { background: var(--bg-hover); }
+    button.accent { background: var(--accent); border-color: transparent; color: #ffffff; font-weight: 700; }
+    button.active { background: var(--accent); border-color: transparent; color: #ffffff; }
+    button.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+    .list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 2px; }
+    .list::-webkit-scrollbar { width: 4px; }
     .clip-card {
-      background: #141418; border: 1px solid rgba(255,255,255,0.08); border-radius: 13px;
+      background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--r-md);
       padding: 10px; display: flex; align-items: center; gap: 10px;
     }
-    .clip-thumb { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: #000; flex-shrink: 0; }
+    .clip-thumb { width: 48px; height: 48px; border-radius: var(--r-sm); object-fit: cover; background: #000; flex-shrink: 0; }
     .clip-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-    .clip-title { font-size: 13px; font-weight: 600; color: #f4f4f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .clip-sub { font-size: 11px; color: #71717a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .clip-title { font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .clip-sub { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   </style>
 </head>
-<body>
+<body data-popup-code="CLP" data-popup-title="Historial Portapapeles">
   <div class="head">
-    <h2>📋 Últimos 10 Clips (Texto e Imágenes)</h2>
+    <h2>Historial del Portapapeles</h2>
     <button id="btn-capture" class="accent">+ Capturar ahora</button>
   </div>
 
@@ -54,6 +58,7 @@
 
   <div id="list" class="list"></div>
 
+  <script src="icons.js"></script>
   <script>
     let state = null;
     let filter = 'all';
@@ -87,7 +92,7 @@
         }
         const body = document.createElement('div');
         body.className = 'clip-body';
-        const isUrl = item.type !== 'image' && /^https?:\\/\\//i.test(item.text || '');
+        const isUrl = item.type !== 'image' && /^https?:\/\//i.test(item.text || '');
         const t = document.createElement('div');
         t.className = 'clip-title';
         t.textContent = (isUrl ? '🌐 ' : '') + (item.label || item.text || 'Clip');

@@ -28,6 +28,9 @@ let noteWindow = null;
 let pendingNoteId = null;
 let onboardingWindow = null;
 let tourWindow = null;
+let notificationsWindow = null;
+let notifDetailWindow = null;
+let pendingNotifDetail = null;
 let tray = null;
 let appData = null;
 let currentWindowMode = 'collapsed'; // 'collapsed' | 'pill' | 'expanded'
@@ -156,9 +159,13 @@ function applyLaptopPluggedPerformance() {
 }
 
 const lastSeenActive = new Map(); // processName.toLowerCase() -> timestamp
-const ignoredIdleApps = new Set();
+const ignoredIdleApps = new Set(); // temporary session snooze (resets when app returns to foreground)
 const snoozedForbiddenApps = new Set();
 const dismissedNotifIds = new Set();
+const lastAlertNotifAt = new Map(); // sig -> timestamp (anti-spam cooldown)
+const seenWinNotifApps = new Set(); // friendly app names seen from Windows toast DB
+const appAliasMap = new Map(); // lowercased name/process -> Set of normalized aliases
+let appAliasesLoaded = false;
 let prevWinTweaksBeforeMode = null;
 let prevTransparencyBeforeBattery = null;
 let prevChargingState = null;
@@ -186,13 +193,91 @@ function getSoundAssets() {
   return result;
 }
 
-function pushKirbyNotification(app, title, body = '', mood = 'idle', extra = {}) {
-  const key = `${app}:${title}:${body}`;
-  const recent = runtime.kirbyNotifications[0];
-  if (recent && `${recent.app}:${recent.title}:${recent.body}` === key && Date.now() - recent.timestamp < 60000) return;
+function normalizeAppKey(val) {
+  return String(val || '').trim().toLowerCase().replace(/\.exe$/i, '');
+}
+
+async function ensureAppAliases() {
+  if (appAliasesLoaded) return;
+  try {
+    const apps = await winBridge.getInstalledApps();
+    for (const a of (apps || [])) {
+      const nKey = normalizeAppKey(a.name);
+      const pKey = normalizeAppKey(a.process);
+      if (nKey && pKey) {
+        if (!appAliasMap.has(nKey)) appAliasMap.set(nKey, new Set());
+        if (!appAliasMap.has(pKey)) appAliasMap.set(pKey, new Set());
+        appAliasMap.get(nKey).add(pKey);
+        appAliasMap.get(pKey).add(nKey);
+      }
+    }
+    appAliasesLoaded = true;
+  } catch {}
+}
+
+function getAppKeysWithAliases(val) {
+  const base = normalizeAppKey(val);
+  const out = new Set();
+  if (!base) return out;
+  out.add(base);
+  const mapped = appAliasMap.get(base);
+  if (mapped) {
+    for (const alias of mapped) out.add(alias);
+  }
+  return out;
+}
+
+function matchesAppRule(target, list, rawAppId = '') {
+  if (!Array.isArray(list) || list.length === 0) return false;
+  const targetKeys = getAppKeysWithAliases(target);
+  const rawLower = String(rawAppId || '').toLowerCase();
+  for (const entry of list) {
+    const entryKeys = getAppKeysWithAliases(entry);
+    for (const ek of entryKeys) {
+      if (targetKeys.has(ek)) return true;
+      if (rawLower && ek.length >= 4 && rawLower.includes(ek)) return true;
+    }
+  }
+  return false;
+}
+
+function evaluateIdleRule(procName, activeMode, settings) {
+  const modePolicy = activeMode?.idleNotifyMode || 'inherit';
+  const idleEnabledForContext = modePolicy === 'off'
+    ? false
+    : (modePolicy === 'on' ? true : Boolean(settings?.idleNotifyEnabled));
+
+  if (!idleEnabledForContext) {
+    return { notify: false, reason: modePolicy === 'off' ? 'mode_off' : 'global_off' };
+  }
+  if (activeMode && matchesAppRule(procName, activeMode.idleIgnoredApps)) {
+    return { notify: false, reason: 'mode_ignored' };
+  }
+  if (activeMode && matchesAppRule(procName, activeMode.idleAllowedApps)) {
+    return { notify: true, reason: 'mode_allowed' };
+  }
+  if (settings?.idleFilterMode === 'allowlist') {
+    const allowed = matchesAppRule(procName, settings.idleAllowedApps);
+    return { notify: allowed, reason: allowed ? 'global_allowed' : 'not_in_allowlist' };
+  }
+  const ignored = matchesAppRule(procName, settings?.idleIgnoredApps ?? settings?.whitelistedApps);
+  return { notify: !ignored, reason: ignored ? 'global_ignored' : 'global_default' };
+}
+
+function pushKirbyNotification(appName, title, body = '', mood = 'idle', extra = {}) {
+  const dedupKey = extra.sig || `${appName}:${title}:${body}`;
+  const cooldownMs = extra.cooldownMs || 60000;
+  if (extra.sig) {
+    const lastTs = lastAlertNotifAt.get(dedupKey) || 0;
+    if (Date.now() - lastTs < cooldownMs) return;
+    lastAlertNotifAt.set(dedupKey, Date.now());
+  } else {
+    const recent = runtime.kirbyNotifications[0];
+    if (recent && `${recent.app}:${recent.title}:${recent.body}` === dedupKey && Date.now() - recent.timestamp < cooldownMs) return;
+  }
   runtime.kirbyNotifications.unshift({
     id: `k_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-    app,
+    app: appName,
     title,
     body,
     mood,
@@ -203,6 +288,21 @@ function pushKirbyNotification(app, title, body = '', mood = 'idle', extra = {})
   if (runtime.kirbyNotifications.length > 25) {
     runtime.kirbyNotifications.length = 25;
   }
+}
+
+function filterWindowsNotifications(rawList) {
+  const settings = appData?.settings || {};
+  if (settings.winNotifsEnabled === false) return [];
+  const clearedAt = Number(settings.clearedNotifsAt) || 0;
+  const muted = Array.isArray(settings.winNotifsMutedApps) ? settings.winNotifsMutedApps : [];
+  for (const n of (rawList || [])) {
+    if (n?.app) seenWinNotifApps.add(n.app);
+  }
+  return (rawList || []).filter((n) => (
+    !dismissedNotifIds.has(n.id) &&
+    (!n.timestamp || n.timestamp > clearedAt) &&
+    !matchesAppRule(n.app || '', muted, n.appId || '')
+  ));
 }
 
 function getKirbyAssets() {
@@ -227,8 +327,8 @@ function getOverlayBounds() {
   const idx = Number(appData?.settings?.displayIndex) || 0;
   const display = displays[idx] || screen.getPrimaryDisplay();
   const { x: areaX, y: areaY, width: screenW } = display.workArea;
-  const w = 740;
-  const h = 280;
+  const w = 768;
+  const h = 276;
   const x = Math.round(areaX + (screenW - w) / 2);
   return { x, y: areaY, width: w, height: h };
 }
@@ -349,6 +449,8 @@ async function runWatcherTick() {
     if (runtime.lowPowerActive) deactivateLaptopLowPower();
   }
 
+  const now = Date.now();
+
   // Skip heavy background polling when Laptop Low-Power Offline Mode is active
   if (runtime.lowPowerActive) {
     runtime.nowPlaying = null;
@@ -396,25 +498,31 @@ async function runWatcherTick() {
     } catch {}
   }
 
-  const now = Date.now();
-  const fgLower = (snap.foregroundName || '').toLowerCase();
+  const fgLower = normalizeAppKey(snap.foregroundName || '');
   if (fgLower) {
     lastSeenActive.set(fgLower, now);
+    ignoredIdleApps.delete(fgLower);
+    lastAlertNotifAt.delete(`idle:${fgLower}`);
   }
 
-  // Track running windowed processes
-  const whitelist = new Set((appData.settings.whitelistedApps || []).map((s) => s.toLowerCase()));
-  const idleThresholdMs = (Number(appData.settings.idleMinutes) || 60) * 60 * 1000;
+  // Track running windowed processes with opt-in global + per-mode idle rules
+  const activeMode = runtime.activeModeId
+    ? appData.modes.find((m) => m.id === runtime.activeModeId)
+    : null;
+  const idleThresholdMs = Math.max(1, Number(appData.settings.idleMinutes) || 60) * 60 * 1000;
+  const minRamMb = Math.max(0, Number(appData.settings.idleMinRamMb ?? 40));
   let foundIdle = null;
 
   for (const proc of runtime.processes) {
-    const key = proc.name.toLowerCase();
+    const key = normalizeAppKey(proc.name);
     if (!lastSeenActive.has(key)) {
       lastSeenActive.set(key, now);
     }
-    if (whitelist.has(key) || ignoredIdleApps.has(key)) continue;
+    if (ignoredIdleApps.has(key)) continue;
+    const rule = evaluateIdleRule(proc.name, activeMode, appData.settings);
+    if (!rule.notify) continue;
     const elapsed = now - lastSeenActive.get(key);
-    if (elapsed >= idleThresholdMs && proc.ramMb >= 40) {
+    if (elapsed >= idleThresholdMs && (proc.ramMb || 0) >= minRamMb) {
       foundIdle = { ...proc, idleMinutes: Math.floor(elapsed / 60000) };
       break;
     }
@@ -424,10 +532,9 @@ async function runWatcherTick() {
   // Anti-procrastination check (apps + window titles like Instagram/TikTok)
   let foundForbidden = null;
   let foundKeyword = null;
-  if (runtime.activeModeId) {
-    const mode = appData.modes.find((m) => m.id === runtime.activeModeId);
-    if (mode && Array.isArray(mode.forbiddenApps) && mode.forbiddenApps.length > 0) {
-      const forbiddenSet = new Set(mode.forbiddenApps.map((s) => s.toLowerCase()));
+  if (activeMode) {
+    if (Array.isArray(activeMode.forbiddenApps) && activeMode.forbiddenApps.length > 0) {
+      const forbiddenSet = new Set(activeMode.forbiddenApps.map((s) => s.toLowerCase()));
       for (const proc of runtime.processes) {
         const key = proc.name.toLowerCase();
         if (forbiddenSet.has(key) && !snoozedForbiddenApps.has(key)) {
@@ -436,12 +543,12 @@ async function runWatcherTick() {
         }
       }
     }
-    if (mode && Array.isArray(mode.forbiddenKeywords) && mode.forbiddenKeywords.length > 0) {
+    if (Array.isArray(activeMode.forbiddenKeywords) && activeMode.forbiddenKeywords.length > 0) {
       const titlesToCheck = [
         snap.foregroundTitle || '',
         ...runtime.processes.map((p) => p.title || '')
       ].filter(Boolean);
-      for (const kw of mode.forbiddenKeywords) {
+      for (const kw of activeMode.forbiddenKeywords) {
         const kwLower = kw.toLowerCase();
         if (snoozedForbiddenApps.has(`kw:${kwLower}`)) continue;
         const matchedTitle = titlesToCheck.find((t) => t.toLowerCase().includes(kwLower));
@@ -455,15 +562,30 @@ async function runWatcherTick() {
   runtime.procrastinationAlertApp = foundForbidden;
   runtime.procrastinationKeywordAlert = foundKeyword;
   if (foundKeyword) {
-    pushKirbyNotification('Kirby Estudio', '¡Tienes que estudiar!', `${foundKeyword.keyword} detectado`, 'angry');
+    pushKirbyNotification('Kirby Estudio', '¡Tienes que estudiar!', `${foundKeyword.keyword} detectado`, 'angry', {
+      sig: `kw:${foundKeyword.keyword.toLowerCase()}`,
+      cooldownMs: 10 * 60 * 1000
+    });
   } else if (foundForbidden) {
-    pushKirbyNotification('Kirby Escudo', `${foundForbidden.name} abierto`, 'Modo activo en curso', 'angry');
+    pushKirbyNotification('Kirby Escudo', `${foundForbidden.name} abierto`, 'Modo activo en curso', 'angry', {
+      sig: `app:${normalizeAppKey(foundForbidden.name)}`,
+      cooldownMs: 10 * 60 * 1000
+    });
   }
   if (foundIdle) {
-    pushKirbyNotification('Vigilante PC', `${foundIdle.name} sin uso`, `${foundIdle.idleMinutes} min · ${foundIdle.ramMb} MB RAM`, 'idle');
+    pushKirbyNotification(
+      'Apps sin uso',
+      `${foundIdle.name} sin uso`,
+      `${foundIdle.idleMinutes} min · ${foundIdle.ramMb} MB RAM`,
+      'idle',
+      {
+        sig: `idle:${normalizeAppKey(foundIdle.name)}`,
+        cooldownMs: 30 * 60 * 1000
+      }
+    );
   }
 
-  // Trigger alert sound once when a new alert state appears
+  // Trigger alert sound + activity pill once when a new alert state appears
   const alertSig = foundKeyword
     ? `kw:${foundKeyword.keyword}`
     : foundForbidden
@@ -472,30 +594,62 @@ async function runWatcherTick() {
         ? `idle:${foundIdle.name}`
         : '';
   if (alertSig && alertSig !== runtime.__lastAlertSig && mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('alert:push', { type: 'alert', sig: alertSig });
+    if (foundKeyword) {
+      mainWindow.webContents.send('alert:push', {
+        type: 'alert',
+        kind: 'keyword',
+        title: `¡Concentración! ${foundKeyword.keyword}`,
+        body: 'Distracción detectada',
+        mood: 'angry',
+        sig: alertSig
+      });
+    } else if (foundForbidden) {
+      mainWindow.webContents.send('alert:push', {
+        type: 'alert',
+        kind: 'forbidden',
+        title: `${foundForbidden.name} abierto`,
+        body: activeMode ? `Modo ${activeMode.name}` : 'Modo activo',
+        mood: 'angry',
+        sig: alertSig
+      });
+    } else if (foundIdle) {
+      mainWindow.webContents.send('alert:push', {
+        type: 'alert',
+        kind: 'idle',
+        title: `${foundIdle.name} sin uso`,
+        body: `${foundIdle.idleMinutes}m · ${foundIdle.ramMb} MB`,
+        app: foundIdle.name,
+        pid: foundIdle.pid,
+        idleMinutes: foundIdle.idleMinutes,
+        ramMb: foundIdle.ramMb,
+        mood: 'chill',
+        sig: alertSig
+      });
+    }
   }
   runtime.__lastAlertSig = alertSig;
 
-  // Refresh Windows Toast Notifications every 2 ticks (saves Python spawns on battery)
-  if (watcherTick === 1 || watcherTick % 2 === 0) {
+  // Refresh Windows Toast Notifications every 2 ticks (skip completely when disabled)
+  if (appData.settings.winNotifsEnabled === false) {
+    runtime.windowsNotifications = [];
+  } else if (watcherTick === 1 || watcherTick % 2 === 0) {
     const rawWinNotifs = await winBridge.getWindowsNotifications();
-    const clearedAt = Number(appData.settings.clearedNotifsAt) || 0;
-    const filteredNotifs = rawWinNotifs.filter((n) => (
-      !dismissedNotifIds.has(n.id) && (!n.timestamp || n.timestamp > clearedAt)
-    ));
+    const filteredNotifs = filterWindowsNotifications(rawWinNotifs);
     if (!winNotifsSeeded) {
       for (const n of filteredNotifs) seenWinNotifIds.add(n.id);
       winNotifsSeeded = true;
     } else {
-      const fresh = filteredNotifs.find((n) => !seenWinNotifIds.has(n.id));
+      const freshList = filteredNotifs.filter((n) => !seenWinNotifIds.has(n.id));
       for (const n of filteredNotifs) seenWinNotifIds.add(n.id);
-      if (fresh && mainWindow && !mainWindow.isDestroyed()) {
+      if (freshList.length > 0 && mainWindow && !mainWindow.isDestroyed()) {
+        const fresh = freshList[0];
         const textJoin = `${fresh.app || ''} ${fresh.title || ''} ${fresh.body || ''}`.toLowerCase();
         const isBtIncoming = /bluetooth|emparejar|pair|solicitud de conexi|device to pair|add a device/.test(textJoin);
         const label = fresh.app ? `${fresh.app}: ${fresh.title}` : fresh.title;
+        const extra = freshList.length > 1 ? ` (+${freshList.length - 1} más)` : '';
         mainWindow.webContents.send('alert:push', {
           type: isBtIncoming ? 'bt-incoming' : 'notif',
-          title: label,
+          title: `${label}${extra}`,
           body: fresh.body || '',
           mood: isBtIncoming ? 'chill' : 'auch'
         });
@@ -948,18 +1102,57 @@ app.on('second-instance', () => {
   }
 });
 
+function resolveUwpAppIconDataUrl(appIdOrName) {
+  return new Promise((resolve) => {
+    const { execFile } = require('child_process');
+    const clean = String(appIdOrName || '').replace(/^shell:AppsFolder\\/i, '').split('!')[0].replace(/'/g, '');
+    if (!clean) return resolve(null);
+    const ps = `
+      $p = Get-AppxPackage | Where-Object { $_.PackageFamilyName -eq '${clean}' -or $_.Name -like '*${clean}*' } | Select-Object -First 1
+      if ($p -and $p.InstallLocation -and (Test-Path $p.InstallLocation)) {
+        $f = Get-ChildItem -Path $p.InstallLocation -Recurse -Include '*Square44x44Logo*targetsize-48*.png','*AppList*targetsize-48*.png','*Square44x44Logo*.png','*AppList*.png','*Logo*.png' -ErrorAction SilentlyContinue |
+             Where-Object { $_.Name -notmatch 'contrast|unplated_alt' } | Select-Object -First 1
+        if ($f) { [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName)) }
+      }
+    `;
+    execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], { timeout: 4500, windowsHide: true }, (err, stdout) => {
+      if (err || !stdout || !stdout.trim()) return resolve(null);
+      resolve(`data:image/png;base64,${stdout.trim()}`);
+    });
+  });
+}
+
 async function refreshQuickAppIcons() {
   const apps = await winBridge.getInstalledApps();
   const icons = {};
+  const sysFallbacks = {
+    'administrador de tareas': 'C:\\Windows\\System32\\Taskmgr.exe',
+    'task manager': 'C:\\Windows\\System32\\Taskmgr.exe',
+    'spotify': path.join(process.env.APPDATA || '', 'Spotify', 'Spotify.exe')
+  };
   for (const name of (appData.quickLaunchApps || [])) {
     const lower = name.toLowerCase();
     const match = apps.find((a) => a.name.toLowerCase() === lower || a.process.toLowerCase() === lower);
-    const iconTarget = match?.exePath && match.exePath.toLowerCase().endsWith('.exe') ? match.exePath : null;
+    let iconTarget = match?.exePath && match.exePath.toLowerCase().endsWith('.exe') ? match.exePath : null;
+    if ((!iconTarget || !fs.existsSync(iconTarget)) && sysFallbacks[lower] && fs.existsSync(sysFallbacks[lower])) {
+      iconTarget = sysFallbacks[lower];
+    }
+    if (!iconTarget && match?.target && match.target.toLowerCase().endsWith('.lnk') && fs.existsSync(match.target)) {
+      iconTarget = match.target;
+    }
     if (iconTarget && fs.existsSync(iconTarget)) {
       try {
         const img = await app.getFileIcon(iconTarget, { size: 'normal' });
-        if (!img.isEmpty()) icons[name] = img.toDataURL();
+        if (!img.isEmpty()) {
+          icons[name] = img.toDataURL();
+          continue;
+        }
       } catch {}
+    }
+    if (process.platform === 'win32') {
+      const uwpKey = match?.target && /^shell:AppsFolder\\/i.test(match.target) ? match.target : name;
+      const dataUrl = await resolveUwpAppIconDataUrl(uwpKey);
+      if (dataUrl) icons[name] = dataUrl;
     }
   }
   runtime.quickAppIcons = icons;
@@ -968,6 +1161,9 @@ async function refreshQuickAppIcons() {
 app.whenReady().then(() => {
   if (!gotLock) return;
   appData = store.loadData();
+  for (const id of (appData.settings.dismissedWinNotifIds || [])) {
+    dismissedNotifIds.add(id);
+  }
   winBridge.warmDaemon();
   applyAutoStart(appData.settings.openAtLogin !== false);
   createWindow();
@@ -978,8 +1174,9 @@ app.whenReady().then(() => {
 
   syncGoogleCalendarEvents().then(() => broadcastState());
   syncWeather().then(() => broadcastState());
-  // Pre-warm installed apps cache & icons in background
+  // Pre-warm installed apps cache, aliases & icons in background
   setTimeout(async () => {
+    await ensureAppAliases();
     await refreshQuickAppIcons();
     broadcastState();
   }, 1500);
@@ -1074,19 +1271,81 @@ ipcMain.handle('settings:save', async (_e, newSettings) => {
   return appData.settings;
 });
 
+ipcMain.handle('settings:export-profile', async () => {
+  const res = await dialog.showSaveDialog({
+    title: 'Exportar perfil de Kirby Island',
+    defaultPath: path.join(app.getPath('downloads'), `kirby-perfil-${new Date().toISOString().slice(0, 10)}.json`),
+    filters: [{ name: 'Perfil Kirby JSON', extensions: ['json'] }]
+  });
+  if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+  const payload = {
+    version: 3,
+    exportedAt: new Date().toISOString(),
+    settings: {
+      ...appData.settings,
+      pinnedFolderPath: '' // keep machine-specific folder path local
+    },
+    modes: appData.modes,
+    quickLaunchApps: appData.quickLaunchApps,
+    pinnedWebs: appData.pinnedWebs,
+    notes: appData.notes,
+    todos: appData.todos,
+    localEvents: appData.localEvents
+  };
+  fs.writeFileSync(res.filePath, JSON.stringify(payload, null, 2), 'utf-8');
+  return { ok: true, path: res.filePath };
+});
+
+ipcMain.handle('settings:import-profile', async () => {
+  const res = await dialog.showOpenDialog({
+    title: 'Importar perfil de Kirby Island',
+    filters: [{ name: 'Perfil Kirby JSON', extensions: ['json'] }],
+    properties: ['openFile']
+  });
+  if (res.canceled || !res.filePaths?.[0]) return { ok: false, canceled: true };
+  try {
+    const raw = JSON.parse(fs.readFileSync(res.filePaths[0], 'utf-8'));
+    if (!raw || typeof raw !== 'object' || (!raw.settings && !raw.modes)) {
+      return { ok: false, error: 'El archivo no parece un perfil válido de Kirby Island.' };
+    }
+    const merged = store.hydrateData({
+      ...appData,
+      ...raw,
+      settings: {
+        ...appData.settings,
+        ...(raw.settings || {}),
+        pinnedFolderPath: appData.settings.pinnedFolderPath || raw.settings?.pinnedFolderPath || ''
+      },
+      fileShelf: appData.fileShelf,
+      mobileOutbox: appData.mobileOutbox,
+      clipboardVault: appData.clipboardVault
+    });
+    appData = merged;
+    store.saveData(appData);
+    applyAutoStart(appData.settings.openAtLogin !== false);
+    registerPanicShortcut();
+    await refreshQuickAppIcons();
+    broadcastState();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Error leyendo el JSON' };
+  }
+});
+
 ipcMain.handle('settings:open-popup', () => {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.focus();
     return true;
   }
   settingsWindow = new BrowserWindow({
-    width: 620,
-    height: 675,
+    width: 640,
+    height: 690,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: true,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#06070a',
     title: 'Ajustes · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1111,9 +1370,10 @@ ipcMain.handle('winlab:open-popup', () => {
     height: 700,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: true,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#06070a',
     title: 'Windows Lab · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1139,12 +1399,13 @@ ipcMain.handle('bt:open-popup', () => {
   }
   bluetoothWindow = new BrowserWindow({
     width: 560,
-    height: 600,
+    height: 610,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: true,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#121318',
     title: 'Bluetooth · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1181,13 +1442,14 @@ ipcMain.handle('modes:open-editor', (_e, modeId) => {
     return true;
   }
   modeEditorWindow = new BrowserWindow({
-    width: 560,
-    height: 700,
+    width: 580,
+    height: 720,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: true,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#06070a',
     title: 'Editar Modo · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1277,7 +1539,9 @@ ipcMain.handle('mode:activate', async (_e, modeId, sleepOptions) => {
     }
   }
 
+  runtime.__lastAlertSig = '';
   Promise.allSettled(tasks);
+  setTimeout(() => runWatcherTick(), 250);
   return true;
 });
 
@@ -1288,6 +1552,7 @@ ipcMain.handle('mode:stop', async () => {
   runtime.rewardAchieved = false;
   runtime.procrastinationAlertApp = null;
   snoozedForbiddenApps.clear();
+  runtime.__lastAlertSig = '';
   await winBridge.setDoNotDisturb(false);
   if (prevWinTweaksBeforeMode) {
     const restore = {
@@ -1299,6 +1564,7 @@ ipcMain.handle('mode:stop', async () => {
     winBridge.setWindowsTweaks(restore).catch(() => {});
   }
   broadcastState();
+  setTimeout(() => runWatcherTick(), 200);
   return true;
 });
 
@@ -1339,8 +1605,52 @@ ipcMain.handle('watcher:kill-app', async (_e, target) => {
 });
 
 ipcMain.handle('watcher:ignore-idle', (_e, name) => {
-  if (name) ignoredIdleApps.add(name.toLowerCase());
+  if (name) ignoredIdleApps.add(normalizeAppKey(name));
   runtime.idleAlertApp = null;
+  runtime.__lastAlertSig = '';
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('watcher:ignore-idle-scope', async (_e, payload) => {
+  const name = String(payload?.name || '').trim();
+  const scope = payload?.scope || 'session';
+  const modeId = payload?.modeId || runtime.activeModeId;
+  if (!name) return false;
+  const key = normalizeAppKey(name);
+
+  if (scope === 'global') {
+    const ignored = new Set((appData.settings.idleIgnoredApps || []).map((s) => String(s)));
+    if (![...ignored].some((x) => normalizeAppKey(x) === key)) {
+      ignored.add(name);
+    }
+    appData.settings.idleIgnoredApps = [...ignored];
+    appData.settings.whitelistedApps = [...ignored];
+    appData.settings.idleAllowedApps = (appData.settings.idleAllowedApps || []).filter((x) => normalizeAppKey(x) !== key);
+    store.saveData(appData);
+    pushKirbyNotification('Apps sin uso', `${name} silenciada (global)`, 'Puedes cambiarlo en Ajustes → Notificaciones', 'chill');
+  } else if (scope === 'mode' && modeId) {
+    const mode = appData.modes.find((m) => m.id === modeId);
+    if (mode) {
+      if (!Array.isArray(mode.idleIgnoredApps)) mode.idleIgnoredApps = [];
+      if (!Array.isArray(mode.idleAllowedApps)) mode.idleAllowedApps = [];
+      if (!mode.idleIgnoredApps.some((x) => normalizeAppKey(x) === key)) {
+        mode.idleIgnoredApps.push(name);
+      }
+      mode.idleAllowedApps = mode.idleAllowedApps.filter((x) => normalizeAppKey(x) !== key);
+      store.saveData(appData);
+      pushKirbyNotification('Apps sin uso', `${name} silenciada en ${mode.name}`, 'Solo mientras esté activo ese modo', 'chill');
+    } else {
+      ignoredIdleApps.add(key);
+    }
+  } else {
+    ignoredIdleApps.add(key);
+  }
+
+  runtime.idleAlertApp = null;
+  runtime.__lastAlertSig = '';
+  lastAlertNotifAt.delete(`idle:${key}`);
+  await runWatcherTick();
   broadcastState();
   return true;
 });
@@ -1485,13 +1795,14 @@ ipcMain.handle('stats:open-popup', () => {
     return true;
   }
   statsWindow = new BrowserWindow({
-    width: 460,
-    height: 430,
+    width: 470,
+    height: 440,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: false,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#06070a',
     title: 'Estadísticas del PC · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1511,12 +1822,13 @@ ipcMain.handle('tasks:open-popup', () => {
   }
   taskWindow = new BrowserWindow({
     width: 460,
-    height: 390,
+    height: 410,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: false,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#06070a',
     title: 'Añadir · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1538,12 +1850,13 @@ ipcMain.handle('detail:open-popup', (_e, payload) => {
   }
   detailWindow = new BrowserWindow({
     width: 480,
-    height: 430,
+    height: 450,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: true,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#121318',
     title: 'Detalle · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1564,13 +1877,14 @@ ipcMain.handle('clipboard:open-popup', () => {
     return true;
   }
   clipboardWindow = new BrowserWindow({
-    width: 490,
-    height: 520,
+    width: 500,
+    height: 540,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: true,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#06070a',
     title: 'Historial Portapapeles · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1591,13 +1905,14 @@ ipcMain.handle('notes:open-popup', (_e, noteId = null) => {
     return true;
   }
   noteWindow = new BrowserWindow({
-    width: 490,
-    height: 520,
+    width: 500,
+    height: 530,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: true,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#06070a',
     title: 'Nota Rápida · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1636,6 +1951,56 @@ ipcMain.handle('notes:delete-item', (_e, id) => {
   return appData.notes;
 });
 
+function formatNoteTxt(note) {
+  const title = String(note?.title || 'Sin título').trim() || 'Sin título';
+  const body = String(note?.body || '');
+  let header = `${title}\r\n${'='.repeat(Math.min(48, title.length))}\r\n`;
+  if (note?.eventRef?.title) {
+    const d = note.eventRef.start ? new Date(note.eventRef.start).toLocaleString('es-ES') : '';
+    header += `Evento: ${note.eventRef.title}${d ? ` (${d})` : ''}\r\n`;
+  }
+  return `${header}\r\n${body}\r\n`;
+}
+
+function sanitizeTxtFilename(title) {
+  const clean = String(title || 'nota_kirby').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 60);
+  return `${clean || 'nota_kirby'}.txt`;
+}
+
+ipcMain.handle('notes:export-txt', async (_e, note) => {
+  const fileName = sanitizeTxtFilename(note?.title);
+  const res = await dialog.showSaveDialog({
+    title: 'Guardar nota como .txt',
+    defaultPath: path.join(app.getPath('downloads'), fileName),
+    filters: [{ name: 'Archivo de texto', extensions: ['txt'] }]
+  });
+  if (res.canceled || !res.filePath) return false;
+  fs.writeFileSync(res.filePath, formatNoteTxt(note), 'utf-8');
+  return true;
+});
+
+ipcMain.handle('notes:send-to-mobile', (_e, note) => {
+  const outboxDir = path.join(app.getPath('userData'), 'mobile-outbox');
+  fs.mkdirSync(outboxDir, { recursive: true });
+  const base = sanitizeTxtFilename(note?.title);
+  let dest = path.join(outboxDir, base);
+  if (fs.existsSync(dest)) {
+    const stem = path.basename(base, '.txt');
+    dest = path.join(outboxDir, `${stem}_${Date.now()}.txt`);
+  }
+  fs.writeFileSync(dest, formatNoteTxt(note), 'utf-8');
+  appData.mobileOutbox.unshift({
+    id: `mob_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name: path.basename(dest),
+    path: dest,
+    sentAt: Date.now()
+  });
+  store.saveData(appData);
+  broadcastState();
+  pushKirbyNotification('📱 Nota enviada al móvil', path.basename(dest), 'Disponible en Control Kirby', 'chill');
+  return true;
+});
+
 ipcMain.handle('notes:jump-to-date', (_e, isoDate) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('ui:jump-date', isoDate);
@@ -1651,13 +2016,14 @@ function openOnboardingPopup() {
     return true;
   }
   onboardingWindow = new BrowserWindow({
-    width: 620,
-    height: 550,
+    width: 630,
+    height: 575,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: false,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#121318',
     title: 'Bienvenido · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1807,13 +2173,14 @@ function openMobilePopupWindow() {
     return true;
   }
   mobileWindow = new BrowserWindow({
-    width: 410,
-    height: 410,
+    width: 420,
+    height: 455,
     icon: getAppIconPath(),
     center: true,
+    frame: false,
     resizable: false,
     autoHideMenuBar: true,
-    backgroundColor: '#09090b',
+    backgroundColor: '#121318',
     title: 'Móvil & QR · Kirby Island',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -1949,8 +2316,44 @@ function ensureMobileServerStarted() {
       else if (action === 'audio_device' && value) await winBridge.switchAudioDevice(value);
       else if (action === 'remote_key' && value) await winBridge.sendRemoteKey(value);
       else if (action === 'remote_type' && value) await winBridge.typeRemoteText(value.text, value.enter !== false);
+      else if (action === 'remote_char' && value) await winBridge.sendRemoteUnicode(value);
+      else if (action === 'remote_combo' && value) await winBridge.sendRemoteCombo(value);
+      else if (action === 'remote_hold' && value) await winBridge.setRemoteKeyHold(value);
       else if (action === 'launch_app' && value) await winBridge.launchAppsBatch([value]);
       else if (action === 'open_url' && value) await winBridge.openExternalTarget(value);
+      else if (action === 'add_note' && value) {
+        const text = String(value.text || value || '').trim();
+        if (text) {
+          if (!Array.isArray(appData.notes)) appData.notes = [];
+          const firstLine = text.split('\n')[0].slice(0, 32) || 'Desde Móvil';
+          appData.notes.unshift({
+            id: `note_${Date.now()}`,
+            title: String(value.title || '').trim() || firstLine,
+            body: text,
+            color: '#ff4fa8',
+            updatedAt: new Date().toISOString()
+          });
+          store.saveData(appData);
+          pushKirbyNotification('Control Kirby', 'Nota recibida del móvil', firstLine, 'chill');
+          broadcastState();
+        }
+      } else if (action === 'add_clip' && value) {
+        const text = String(value || '').trim();
+        if (text) {
+          appData.clipboardVault.unshift({
+            id: String(Date.now()),
+            type: 'text',
+            label: text.slice(0, 42),
+            text,
+            pinned: false,
+            createdAt: new Date().toISOString()
+          });
+          trimUnpinnedClipboard();
+          store.saveData(appData);
+          pushKirbyNotification('Control Kirby', 'Texto/Enlace guardado del móvil', text.slice(0, 42), 'chill');
+          broadcastState();
+        }
+      }
       else if (action === 'mode') {
         const m = appData.modes.find((x) => x.id === value);
         if (m) {
@@ -2099,17 +2502,22 @@ ipcMain.handle('assets:open-sounds-folder', () => {
 });
 
 ipcMain.handle('notifications:refresh', async () => {
+  if (appData.settings.winNotifsEnabled === false) {
+    runtime.windowsNotifications = [];
+    broadcastState();
+    return { ok: true, count: 0, meta: winBridge.getWindowsNotifsMeta() };
+  }
   const rawWinNotifs = await winBridge.getWindowsNotifications();
-  const clearedAt = Number(appData.settings.clearedNotifsAt) || 0;
-  runtime.windowsNotifications = rawWinNotifs.filter((n) => (
-    !dismissedNotifIds.has(n.id) && (!n.timestamp || n.timestamp > clearedAt)
-  ));
+  runtime.windowsNotifications = filterWindowsNotifications(rawWinNotifs);
   broadcastState();
-  return true;
+  return { ok: true, count: runtime.windowsNotifications.length, meta: winBridge.getWindowsNotifsMeta() };
 });
 
 ipcMain.handle('notifications:clear', () => {
   appData.settings.clearedNotifsAt = Date.now();
+  appData.settings.dismissedWinNotifIds = [];
+  dismissedNotifIds.clear();
+  lastAlertNotifAt.clear();
   store.saveData(appData);
   runtime.kirbyNotifications = [];
   runtime.windowsNotifications = [];
@@ -2118,9 +2526,247 @@ ipcMain.handle('notifications:clear', () => {
 });
 
 ipcMain.handle('notifications:dismiss', (_e, id) => {
-  if (id) dismissedNotifIds.add(id);
+  if (id) {
+    dismissedNotifIds.add(id);
+    if (id.startsWith('win_')) {
+      const list = Array.isArray(appData.settings.dismissedWinNotifIds) ? appData.settings.dismissedWinNotifIds : [];
+      if (!list.includes(id)) list.push(id);
+      appData.settings.dismissedWinNotifIds = list.slice(-100);
+      store.saveData(appData);
+    }
+  }
   runtime.kirbyNotifications = runtime.kirbyNotifications.filter((n) => n.id !== id);
   runtime.windowsNotifications = runtime.windowsNotifications.filter((n) => n.id !== id);
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('notifications:mute-win-app', async (_e, appName) => {
+  const clean = String(appName || '').trim();
+  if (!clean) return false;
+  const muted = Array.isArray(appData.settings.winNotifsMutedApps) ? [...appData.settings.winNotifsMutedApps] : [];
+  if (!muted.some((x) => normalizeAppKey(x) === normalizeAppKey(clean))) {
+    muted.push(clean);
+  }
+  appData.settings.winNotifsMutedApps = muted;
+  store.saveData(appData);
+  const rawWinNotifs = await winBridge.getWindowsNotifications();
+  runtime.windowsNotifications = filterWindowsNotifications(rawWinNotifs);
+  broadcastState();
+  return true;
+});
+
+ipcMain.handle('notif-detail:open', (_e, payload) => {
+  pendingNotifDetail = payload || null;
+  const winW = 396;
+  const winH = 248;
+
+  const displays = screen.getAllDisplays();
+  const idx = Number(appData?.settings?.displayIndex) || 0;
+  const display = displays[idx] || screen.getPrimaryDisplay();
+  const area = display.workArea;
+
+  let x = Math.round(payload?.anchor?.x ?? (area.x + (area.width - winW) / 2));
+  let y = Math.round(payload?.anchor?.y ?? (area.y + 56));
+  x = Math.max(area.x + 8, Math.min(area.x + area.width - winW - 8, x - 8));
+  y = Math.max(area.y + 8, Math.min(area.y + area.height - winH - 8, y - 8));
+
+  if (notifDetailWindow && !notifDetailWindow.isDestroyed()) {
+    notifDetailWindow.setBounds({ x, y, width: winW, height: winH });
+    notifDetailWindow.webContents.send('notif-detail:update', pendingNotifDetail);
+    notifDetailWindow.show();
+    notifDetailWindow.focus();
+    return true;
+  }
+
+  const openedAt = Date.now();
+  notifDetailWindow = new BrowserWindow({
+    width: winW,
+    height: winH,
+    x,
+    y,
+    icon: getAppIconPath(),
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    hasShadow: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  notifDetailWindow.setAlwaysOnTop(true, 'screen-saver');
+  notifDetailWindow.loadFile(path.join(__dirname, '..', 'renderer', 'notif-detail-popup.html'));
+  notifDetailWindow.on('blur', () => {
+    if (Date.now() - openedAt < 180) return;
+    if (notifDetailWindow && !notifDetailWindow.isDestroyed()) {
+      notifDetailWindow.close();
+    }
+  });
+  notifDetailWindow.on('closed', () => {
+    notifDetailWindow = null;
+  });
+  return true;
+});
+
+ipcMain.handle('notif-detail:get', () => pendingNotifDetail);
+
+ipcMain.handle('notifications:open-popup', (_e, opts = {}) => {
+  const query = {};
+  if (opts?.tab) query.tab = String(opts.tab);
+  if (opts?.modeId) query.modeId = String(opts.modeId);
+  if (notificationsWindow && !notificationsWindow.isDestroyed()) {
+    notificationsWindow.focus();
+    if (Object.keys(query).length > 0) {
+      notificationsWindow.loadFile(path.join(__dirname, '..', 'renderer', 'notifications-popup.html'), { query });
+    }
+    return true;
+  }
+  notificationsWindow = new BrowserWindow({
+    width: 680,
+    height: 710,
+    icon: getAppIconPath(),
+    center: true,
+    frame: false,
+    resizable: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#06070a',
+    title: 'Notificaciones y Apps sin uso · Kirby Island',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  notificationsWindow.loadFile(path.join(__dirname, '..', 'renderer', 'notifications-popup.html'), { query });
+  notificationsWindow.on('closed', () => {
+    notificationsWindow = null;
+  });
+  return true;
+});
+
+ipcMain.handle('notifications:get-data', async () => {
+  await ensureAppAliases();
+  const installedApps = await winBridge.getInstalledApps();
+  const nowTs = Date.now();
+  const runningProcesses = (runtime.processes || []).map((p) => {
+    const key = normalizeAppKey(p.name);
+    const seenAt = lastSeenActive.get(key) || nowTs;
+    return {
+      pid: p.pid,
+      name: p.name,
+      title: p.title || '',
+      ramMb: p.ramMb || 0,
+      idleMinutes: Math.max(0, Math.floor((nowTs - seenAt) / 60000))
+    };
+  });
+  const winApps = [...seenWinNotifApps];
+  for (const n of (runtime.windowsNotifications || [])) {
+    if (n?.app && !winApps.includes(n.app)) winApps.push(n.app);
+  }
+  return {
+    settings: {
+      pillColor: appData.settings.pillColor || '#df07b7',
+      idleNotifyEnabled: Boolean(appData.settings.idleNotifyEnabled),
+      idleMinutes: Number(appData.settings.idleMinutes) || 60,
+      idleMinRamMb: Math.max(0, Number(appData.settings.idleMinRamMb ?? 40)),
+      idleFilterMode: appData.settings.idleFilterMode === 'allowlist' ? 'allowlist' : 'blacklist',
+      idleIgnoredApps: Array.isArray(appData.settings.idleIgnoredApps) ? appData.settings.idleIgnoredApps : [],
+      idleAllowedApps: Array.isArray(appData.settings.idleAllowedApps) ? appData.settings.idleAllowedApps : [],
+      winNotifsEnabled: appData.settings.winNotifsEnabled !== false,
+      winNotifsMutedApps: Array.isArray(appData.settings.winNotifsMutedApps) ? appData.settings.winNotifsMutedApps : []
+    },
+    modes: (appData.modes || []).map((m) => ({
+      id: m.id,
+      name: m.name,
+      emoji: m.emoji || '⚡',
+      color: m.color || '#38bdf8',
+      idleNotifyMode: m.idleNotifyMode || 'inherit',
+      idleIgnoredApps: Array.isArray(m.idleIgnoredApps) ? m.idleIgnoredApps : [],
+      idleAllowedApps: Array.isArray(m.idleAllowedApps) ? m.idleAllowedApps : []
+    })),
+    activeModeId: runtime.activeModeId,
+    runningProcesses,
+    installedApps: (installedApps || []).map((a) => ({
+      name: a.name,
+      process: a.process || a.name
+    })),
+    seenWinApps: winApps.sort((a, b) => a.localeCompare(b)),
+    winNotifsPreview: (runtime.windowsNotifications || []).slice(0, 5),
+    winNotifsMeta: winBridge.getWindowsNotifsMeta()
+  };
+});
+
+ipcMain.handle('notifications:save-config', async (_e, payload) => {
+  if (!payload) return false;
+  const s = payload.settings || {};
+  const dedupeList = (arr) => {
+    const out = [];
+    const seen = new Set();
+    for (const raw of (Array.isArray(arr) ? arr : [])) {
+      const clean = String(raw || '').trim();
+      const k = normalizeAppKey(clean);
+      if (clean && k && !seen.has(k)) {
+        seen.add(k);
+        out.push(clean);
+      }
+    }
+    return out;
+  };
+
+  if (s.idleNotifyEnabled !== undefined) appData.settings.idleNotifyEnabled = Boolean(s.idleNotifyEnabled);
+  if (s.idleMinutes !== undefined) appData.settings.idleMinutes = Math.max(1, Math.min(720, Number(s.idleMinutes) || 60));
+  if (s.idleMinRamMb !== undefined) appData.settings.idleMinRamMb = Math.max(0, Math.min(8192, Number(s.idleMinRamMb) || 0));
+  if (s.idleFilterMode !== undefined) appData.settings.idleFilterMode = s.idleFilterMode === 'allowlist' ? 'allowlist' : 'blacklist';
+  if (Array.isArray(s.idleIgnoredApps)) {
+    const clean = dedupeList(s.idleIgnoredApps);
+    appData.settings.idleIgnoredApps = clean;
+    appData.settings.whitelistedApps = clean;
+  }
+  if (Array.isArray(s.idleAllowedApps)) {
+    appData.settings.idleAllowedApps = dedupeList(s.idleAllowedApps);
+  }
+  if (s.winNotifsEnabled !== undefined) appData.settings.winNotifsEnabled = Boolean(s.winNotifsEnabled);
+  if (Array.isArray(s.winNotifsMutedApps)) {
+    appData.settings.winNotifsMutedApps = dedupeList(s.winNotifsMutedApps);
+  }
+
+  if (Array.isArray(payload.modes)) {
+    for (const upd of payload.modes) {
+      const target = appData.modes.find((m) => m.id === upd.id);
+      if (!target) continue;
+      if (['inherit', 'on', 'off'].includes(upd.idleNotifyMode)) {
+        target.idleNotifyMode = upd.idleNotifyMode;
+      }
+      if (Array.isArray(upd.idleIgnoredApps)) target.idleIgnoredApps = dedupeList(upd.idleIgnoredApps);
+      if (Array.isArray(upd.idleAllowedApps)) target.idleAllowedApps = dedupeList(upd.idleAllowedApps);
+    }
+  }
+
+  store.saveData(appData);
+  // Reset transient alert signature and clear stale idle alert immediately if rule disabled it
+  runtime.__lastAlertSig = '';
+  if (runtime.idleAlertApp) {
+    const activeMode = runtime.activeModeId
+      ? appData.modes.find((m) => m.id === runtime.activeModeId)
+      : null;
+    const rule = evaluateIdleRule(runtime.idleAlertApp.name, activeMode, appData.settings);
+    const minRam = Math.max(0, Number(appData.settings.idleMinRamMb ?? 40));
+    const minMins = Math.max(1, Number(appData.settings.idleMinutes) || 60);
+    if (!rule.notify || (runtime.idleAlertApp.ramMb || 0) < minRam || (runtime.idleAlertApp.idleMinutes || 0) < minMins) {
+      runtime.idleAlertApp = null;
+    }
+  }
+  if (appData.settings.winNotifsEnabled === false) {
+    runtime.windowsNotifications = [];
+  } else {
+    const rawWinNotifs = await winBridge.getWindowsNotifications();
+    runtime.windowsNotifications = filterWindowsNotifications(rawWinNotifs);
+  }
+  await runWatcherTick();
   broadcastState();
   return true;
 });

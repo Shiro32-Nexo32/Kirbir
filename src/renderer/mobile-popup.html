@@ -5,37 +5,68 @@
   <title>Móvil & QR · Kirby Island</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="popup-base.css" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', sans-serif; }
-    ::-webkit-scrollbar { width: 0; height: 0; }
-    body { background: #09090b; color: #fafafa; padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-    h2 { font-size: 17px; font-weight: 700; }
-    .sub { font-size: 12px; color: #a1a1aa; max-width: 340px; line-height: 1.4; }
+    body { align-items: center; text-align: center; gap: 12px; }
+    .sub { font-size: 12px; color: var(--text-secondary); max-width: 340px; line-height: 1.45; }
     .qr-box {
-      width: 196px; height: 196px; background: #ffffff; border-radius: 16px;
-      padding: 10px; display: flex; align-items: center; justify-content: center;
+      width: 196px;
+      height: 196px;
+      background: #ffffff;
+      border-radius: var(--r-lg);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
     }
     .qr-box svg { width: 100%; height: 100%; }
-    .url-pill {
-      font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #38bdf8;
-      background: #141417; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.1);
+    .url-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
     }
-    button { cursor: pointer; border: none; border-radius: 999px; padding: 8px 18px; font-size: 12.5px; font-weight: 600; background: #1e1e24; color: #fafafa; }
+    .url-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--info);
+      background: var(--bg-surface);
+      padding: 6px 12px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-default);
+      user-select: text;
+    }
   </style>
 </head>
-<body>
-  <h2>📱 Conectar Móvil por Wi-Fi</h2>
-  <p class="sub">Escanea este QR con tu teléfono (en el mismo Wi-Fi) para pasar archivos PC ↔ Móvil y controlar música, volumen o modos desde la cama.</p>
+<body data-popup-title="Control Kirby · Wi-Fi">
+  <p class="sub">Escanea con el móvil o abre la dirección desde tu portátil (mismo Wi-Fi) para usar el teclado en vivo, audio, ventanas y archivos.</p>
   <div id="qr-box" class="qr-box">Generando QR...</div>
-  <div id="qr-url" class="url-pill">...</div>
-  <button onclick="window.close()">Cerrar</button>
+  <div class="url-row">
+    <div id="qr-url" class="url-pill">...</div>
+    <button id="btn-copy-url" class="pill-btn small" title="Copiar dirección"><i data-icon="copy" data-size="12"></i><span>Copiar</span></button>
+  </div>
+  <button class="pill-btn" onclick="window.close()">Cerrar</button>
 
+  <script src="icons.js"></script>
   <script>
+    let currentUrl = '';
     window.kirbyAPI.getMobileQr().then(({ url, svg }) => {
-      document.getElementById('qr-url').textContent = url;
-      document.getElementById('qr-box').innerHTML = svg || '<span>Abre la URL de abajo en tu móvil</span>';
+      currentUrl = url || '';
+      document.getElementById('qr-url').textContent = currentUrl;
+      document.getElementById('qr-box').innerHTML = svg || '<span>Abre la URL de abajo en tu navegador</span>';
     });
+    document.getElementById('btn-copy-url').onclick = async () => {
+      if (!currentUrl) return;
+      await window.kirbyAPI.copyClipboardItem(currentUrl);
+      const lbl = document.querySelector('#btn-copy-url span');
+      if (lbl) {
+        lbl.textContent = 'Copiado';
+        setTimeout(() => (lbl.textContent = 'Copiar'), 1400);
+      }
+    };
   </script>
 </body>
 </html>

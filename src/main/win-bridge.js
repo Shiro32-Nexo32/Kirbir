@@ -157,17 +157,71 @@ async function getInstalledApps(forceRefresh = false) {
   }
 }
 
+let lastWinNotifsMeta = { ok: true, error: '', count: 0, checkedAt: 0 };
+
+function getWindowsNotifsMeta() {
+  return lastWinNotifsMeta;
+}
+
 function getWindowsNotifications() {
-  return new Promise((resolve) => {
-    execFile('python', [NOTIFS_SCRIPT], { timeout: 4000, windowsHide: true }, (err, stdout) => {
-      if (err || !stdout) return resolve([]);
+  const execOpts = {
+    timeout: 4500,
+    windowsHide: true,
+    encoding: 'utf8',
+    maxBuffer: 2 * 1024 * 1024,
+    env: { ...process.env, PYTHONIOENCODING: 'utf-8' }
+  };
+
+  const runCandidate = (candidates, idx, resolve) => {
+    if (idx >= candidates.length) {
+      lastWinNotifsMeta = {
+        ok: false,
+        error: 'python_missing',
+        count: 0,
+        checkedAt: Date.now()
+      };
+      return resolve([]);
+    }
+    const [bin, args] = candidates[idx];
+    execFile(bin, args, execOpts, (err, stdout) => {
+      if (err) {
+        if (err.code === 'ENOENT' || err.code === 'EACCES') {
+          return runCandidate(candidates, idx + 1, resolve);
+        }
+        lastWinNotifsMeta = {
+          ok: false,
+          error: err.message || 'python_error',
+          count: 0,
+          checkedAt: Date.now()
+        };
+        return resolve([]);
+      }
+      if (!stdout) {
+        lastWinNotifsMeta = { ok: true, error: '', count: 0, checkedAt: Date.now() };
+        return resolve([]);
+      }
       try {
         const parsed = JSON.parse(stdout.trim());
-        resolve(Array.isArray(parsed) ? parsed : []);
+        const items = Array.isArray(parsed) ? parsed : [];
+        lastWinNotifsMeta = { ok: true, error: '', count: items.length, checkedAt: Date.now() };
+        resolve(items);
       } catch {
+        lastWinNotifsMeta = { ok: false, error: 'parse_error', count: 0, checkedAt: Date.now() };
         resolve([]);
       }
     });
+  };
+
+  return new Promise((resolve) => {
+    runCandidate(
+      [
+        ['python', [NOTIFS_SCRIPT]],
+        ['py', ['-3', NOTIFS_SCRIPT]],
+        ['python3', [NOTIFS_SCRIPT]]
+      ],
+      0,
+      resolve
+    );
   });
 }
 
@@ -615,6 +669,37 @@ async function typeRemoteText(text, pressEnter = true) {
   await runPowerShellFile(WIN_INPUT_SCRIPT, ['-Action', 'type', '-Text', String(text || ''), '-PressEnter', pressEnter ? '$true' : '$false'], 4000);
 }
 
+async function sendRemoteUnicode(text) {
+  const str = String(text || '');
+  if (!str) return;
+  try {
+    await daemonCall('input_char', { text: str }, 2500);
+    return;
+  } catch {}
+  await typeRemoteText(str, false);
+}
+
+async function sendRemoteCombo(payload = {}) {
+  const modifiers = Array.isArray(payload.modifiers) ? payload.modifiers.map(String) : [];
+  const key = String(payload.key || '');
+  const repeat = Math.max(1, Math.min(12, Number(payload.repeat) || 1));
+  try {
+    await daemonCall('input_combo', { modifiers, key, repeat }, 3500);
+    return;
+  } catch {}
+  if (key && modifiers.length === 0) {
+    await sendRemoteKey(key);
+  }
+}
+
+async function setRemoteKeyHold(payload = {}) {
+  const key = String(payload.key || 'release_all');
+  const down = Boolean(payload.down);
+  try {
+    await daemonCall('input_hold', { key, down }, 2500);
+  } catch {}
+}
+
 async function moveRemoteMouse(dx, dy) {
   await runPowerShellFile(WIN_INPUT_SCRIPT, ['-Action', 'mouse_move', '-Dx', String(Math.round(dx || 0)), '-Dy', String(Math.round(dy || 0))], 3000);
 }
@@ -692,11 +777,15 @@ module.exports = {
   moveWindowToMonitor,
   sendRemoteKey,
   typeRemoteText,
+  sendRemoteUnicode,
+  sendRemoteCombo,
+  setRemoteKeyHold,
   moveRemoteMouse,
   clickRemoteMouse,
   scrollRemoteMouse,
   executeSleepAction,
   getWindowsNotifications,
+  getWindowsNotifsMeta,
   getBrowserDownloadsProgress,
   getInstalledApps
 };
