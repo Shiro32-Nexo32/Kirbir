@@ -214,7 +214,7 @@ function setUiMode(next) {
     // Defer IPC refresh until after the 60fps open animation completes
     expandRefreshTimer = setTimeout(() => {
       if (uiMode === 'expanded') refreshQuickAndAudio();
-    }, 260);
+    }, 360);
   } else if (typeof closeSpotlight === 'function') {
     closeSpotlight();
   }
