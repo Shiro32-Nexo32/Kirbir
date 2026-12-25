@@ -750,7 +750,7 @@
     }, { threshold: 0.12 });
     document.querySelectorAll('.slide-left, .slide-right, .slide-up').forEach((el) => observer.observe(el));
 
-    // Pre-download Ko-fi Monster prompt (closing with X proceeds with download)
+    // Pre-download Ko-fi Monster modal (closing with X proceeds with download)
     let pendingDownloadUrl = '';
     let pendingDownloadNewTab = false;
     const kofiBackdrop = document.getElementById('kofi-modal-backdrop');

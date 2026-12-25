@@ -593,7 +593,6 @@ function getAppBadgeColor(name) {
   if (n.includes('discord')) return '#5865F2';
   if (n.includes('code')) return '#007ACC';
   if (n.includes('opera')) return '#FA1E4E';
-  if (n.includes('antigravity')) return '#a855f7';
   return '#3b82f6';
 }
 

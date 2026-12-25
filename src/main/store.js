@@ -33,7 +33,7 @@ const DEFAULT_DATA = {
     clearedNotifsAt: 0,
     whitelistedApps: ['Spotify', 'Discord', 'Opera', 'chrome', 'msedge', 'Code']
   },
-  quickLaunchApps: ['WhatsApp', 'Visual Studio Code', 'Antigravity'],
+  quickLaunchApps: ['WhatsApp', 'Visual Studio Code', 'Spotify'],
   modes: [
     {
       id: 'study',
@@ -45,7 +45,7 @@ const DEFAULT_DATA = {
       spotifyUri: 'spotify:playlist:37i9dQZF1DX8Uebhn9wzrS',
       doNotDisturb: true,
       powerPlan: 'keep',
-      openApps: ['Antigravity'],
+      openApps: [],
       closeApps: [],
       forbiddenApps: ['LeagueClient', 'League of Legends', 'VALORANT', 'VALORANT-Win64-Shipping', 'Steam'],
       forbiddenKeywords: ['Instagram', 'TikTok'],
@@ -84,7 +84,7 @@ const DEFAULT_DATA = {
       spotifyUri: 'spotify:playlist:37i9dQZF1DX5trt9iNuWmX',
       doNotDisturb: true,
       powerPlan: 'keep',
-      openApps: ['Antigravity'],
+      openApps: ['Visual Studio Code'],
       closeApps: [],
       forbiddenApps: ['LeagueClient', 'VALORANT'],
       rewardMinutes: 90,
@@ -134,7 +134,7 @@ const DEFAULT_DATA = {
   localEvents: [],
   fileShelf: [],
   pinnedWebs: [
-    { id: 'w1', title: 'ChatGPT', url: 'https://chatgpt.com' },
+    { id: 'w1', title: 'GitHub', url: 'https://github.com' },
     { id: 'w2', title: 'YouTube', url: 'https://youtube.com' }
   ],
   todos: [],
@@ -160,7 +160,7 @@ function hydrateData(parsed) {
           next = { ...next, forbiddenKeywords: ['Instagram', 'TikTok'] };
         }
         if (next.id === 'code' && next.openApps === undefined) {
-          next = { ...next, openApps: ['Antigravity'] };
+          next = { ...next, openApps: ['Visual Studio Code'] };
         }
         if (next.idleNotifyMode === undefined) {
           next = { ...next, idleNotifyMode: 'inherit' };
